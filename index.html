@@ -119,7 +119,24 @@ async function signInGoogle(){
     showAuth("Google sign-in failed ("+code+"): "+(e && e.message ? e.message : "Please try again."));
   }
 }
-function signOutUser(){auth.signOut().then(()=>location.reload());}
+let userRequestedSignOut=false;
+async function signOutUser(){
+  userRequestedSignOut=true;
+  cloudReady=false;
+  currentUser=null;
+  currentProfile=null;
+  document.getElementById("authStatus").textContent="Signing out…";
+  document.getElementById("signOutBtn").style.display="none";
+  showAuth("You have signed out. Please sign in to continue.");
+  try{
+    await auth.signOut();
+    document.body.classList.remove("viewer-mode");
+    document.querySelectorAll(".view").forEach(v=>v.classList.remove("active"));
+  }catch(e){
+    showAuth("Sign-out failed: "+e.message);
+    document.getElementById("authStatus").textContent="Sign-out error";
+  }
+}
 function isSuperAdminUser(){return !!currentUser&&(currentUser.email||"").toLowerCase()===SUPER_ADMIN_EMAIL;}
 function canEditData(){return isSuperAdminUser()||!!(currentProfile&&currentProfile.status==="approved"&&currentProfile.role==="admin");}
 
@@ -198,17 +215,21 @@ auth.onAuthStateChanged(user=>{
     });
   }else{
     currentUser=null;currentProfile=null;cloudReady=false;
-    document.getElementById("authStatus").textContent="Checking saved sign-in…";
     document.getElementById("signOutBtn").style.display="none";
-
-    // On slower mobile connections Firebase can take a moment to restore
-    // LOCAL persistence. Only show sign-in if the session is still absent.
-    authRestoreTimer=setTimeout(()=>{
-      if(!auth.currentUser){
-        document.getElementById("authStatus").textContent="Not signed in";
-        showAuth("Continue using your department-approved Google account.");
-      }
-    },2500);
+    if(userRequestedSignOut){
+      document.getElementById("authStatus").textContent="Signed out";
+      showAuth("You have signed out. Please sign in to continue.");
+      userRequestedSignOut=false;
+    }else{
+      document.getElementById("authStatus").textContent="Checking saved sign-in…";
+      // Wait briefly for Firebase LOCAL persistence to restore on mobile.
+      authRestoreTimer=setTimeout(()=>{
+        if(!auth.currentUser){
+          document.getElementById("authStatus").textContent="Not signed in";
+          showAuth("Continue using your department-approved Google account.");
+        }
+      },2500);
+    }
   }
 });
 

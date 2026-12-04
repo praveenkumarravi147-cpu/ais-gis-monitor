@@ -129,19 +129,39 @@ function movementOfficer(uid){
  save();renderAll();notify('Officer movement/status saved; historical subscription records retained.');
 }
 function deleteUpload(id){
- if(!id)return notify('This older upload has no deletion reference. Please use a V3-or-later upload record.');
- let u=db.uploads.find(x=>x.id===id);if(!u)return;
- let linked=db.events.filter(e=>e.uploadId===id).length;
- if(!confirm('DELETE '+(u.file||'this workbook')+' for '+monthLabel(u.salaryMonth)+'?\\n\\nThis removes '+linked+' deduction/matching records created by this upload, including confirmed matches and pending reviews. The master register and all other uploads remain. You can then upload the corrected workbook.'))return;
- db.events=db.events.filter(e=>e.uploadId!==id);
- db.uploads=db.uploads.filter(x=>x.id!==id);
- if(Array.isArray(db.reviews))db.reviews=db.reviews.filter(r=>r.uploadId!==id);
- save();
- if($('paymentFile'))$('paymentFile').value='';
- if($('paymentName'))$('paymentName').textContent='No file selected';
- if($('uploadResult'))$('uploadResult').classList.add('hide');
- renderAll();
- notify('Deleted upload and all its matching/payment results. Upload the corrected workbook now.');
+  // New uploads have an ID. Older saved uploads may not, so support those too.
+  let u = db.uploads.find(x => id ? x.id === id : !x.id);
+  if(!u) return notify('This upload record could not be found. Refresh the page and try again.');
+
+  const isLinkedEvent = e => {
+    if (u.id) return e.uploadId === u.id;
+    // Legacy records have no uploadId: match source filename + salary month,
+    // while protecting records already associated with a newer upload.
+    return !e.uploadId &&
+      String(e.file || '') === String(u.file || '') &&
+      String(e.salaryMonth || '') === String(u.salaryMonth || '');
+  };
+
+  const linked = db.events.filter(isLinkedEvent).length;
+  const label = (u.file || 'this workbook') + ' for ' +
+    (monthLabel(u.salaryMonth) || u.salaryMonth || 'unknown month');
+  if(!confirm('DELETE ' + label + '?\n\nThis removes ' + linked +
+    ' deduction/matching records created by this upload, including confirmed matches and pending reviews. ' +
+    'The master register and all other monthly uploads remain unchanged. Continue?')) return;
+
+  db.events = db.events.filter(e => !isLinkedEvent(e));
+  db.uploads = db.uploads.filter(x => x !== u);
+  if(Array.isArray(db.reviews)) {
+    db.reviews = db.reviews.filter(r => u.id ? r.uploadId !== u.id :
+      !(!r.uploadId && String(r.file || '') === String(u.file || '') &&
+        String(r.salaryMonth || '') === String(u.salaryMonth || '')));
+  }
+  save();
+  if($('paymentFile')) $('paymentFile').value = '';
+  if($('paymentName')) $('paymentName').textContent = 'No file selected';
+  if($('uploadResult')) $('uploadResult').classList.add('hide');
+  renderAll();
+  notify('Upload deleted. Its subscription results and matching records have been removed.');
 }
 function renderDistrict(){
  let sel=$('districtMonth');if(!sel)return;

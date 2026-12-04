@@ -107,10 +107,16 @@ function showAuth(message){
   document.getElementById("authScreen").style.display="flex";
   if(message)document.getElementById("authMessage").textContent=message;
 }
-function signInGoogle(){
+async function signInGoogle(){
   const provider=new firebase.auth.GoogleAuthProvider();
   provider.setCustomParameters({prompt:"select_account"});
-  auth.signInWithRedirect(provider).catch(e=>showAuth("Google sign-in error: "+e.message));
+  try {
+    await auth.setPersistence(firebase.auth.Auth.Persistence.LOCAL);
+    await auth.signInWithPopup(provider);
+  } catch(e) {
+    const code=e && e.code ? e.code : "unknown";
+    showAuth("Google sign-in failed ("+code+"): "+(e && e.message ? e.message : "Please try again."));
+  }
 }
 function signOutUser(){auth.signOut().then(()=>location.reload());}
 function isSuperAdminUser(){return !!currentUser&&(currentUser.email||"").toLowerCase()===SUPER_ADMIN_EMAIL;}
@@ -174,7 +180,6 @@ async function setUserAccess(uid,status){
   await cloud.collection("users").doc(uid).update({role,status,updatedAt:firebase.firestore.FieldValue.serverTimestamp()});
   notify("User access updated.");refreshUsers();
 }
-auth.getRedirectResult().catch(e=>showAuth("Sign-in error: "+e.message));
 auth.onAuthStateChanged(user=>{
   if(!user){
     currentUser=null;currentProfile=null;cloudReady=false;

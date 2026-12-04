@@ -4,7 +4,7 @@
 <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js"></script>
-<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore-compat.js"></script><script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-storage-compat.js"></script>
 <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@600;700;800&display=swap" rel="stylesheet">
 <style>
 :root{--navy:#142b49;--blue:#2563eb;--bg:#f3f6fa;--ink:#172437;--muted:#68778b;--line:#e2e8f0;--green:#13845b;--red:#c2413b;--amber:#a96b12}*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:14px 'DM Sans',sans-serif}.layout{display:flex;min-height:100vh}.side{width:245px;background:linear-gradient(180deg,#142b49,#10223b);color:#fff;padding:22px 14px;position:fixed;inset:0 auto 0 0;display:flex;flex-direction:column}.brand{padding:8px 10px 22px;border-bottom:1px solid #ffffff25;font:800 15px Manrope}.brand small{display:block;color:#b7c8dc;font:12px 'DM Sans';margin-top:5px}.nav{margin-top:22px}.nav button{display:block;width:100%;text-align:left;background:none;border:0;color:#cbd7e5;padding:12px;border-radius:9px;margin:3px 0;font-weight:700;cursor:pointer}.nav button.active,.nav button:hover{background:#ffffff1b;color:#fff}.sidefoot{margin-top:auto;border-top:1px solid #ffffff25;padding:14px 9px;color:#aebed1;font-size:11px;line-height:1.6}.main{margin-left:245px;width:calc(100% - 245px);padding:27px;max-width:1600px}.top{display:flex;justify-content:space-between;gap:12px;align-items:center;margin-bottom:22px}.eyebrow{font-size:11px;color:var(--blue);font-weight:800;letter-spacing:1.2px}.top h1{font:800 25px Manrope;margin:5px 0}.muted{color:var(--muted)}.view{display:none}.view.active{display:block}.panel{background:#fff;border:1px solid var(--line);border-radius:13px;padding:19px;margin-bottom:15px;box-shadow:0 7px 25px #142b4909}.panelhead{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:13px}.panel h2{font:800 16px Manrope;margin:0}.btn{border:1px solid var(--line);background:white;color:var(--ink);padding:10px 13px;border-radius:8px;font-weight:700;cursor:pointer}.btn.primary{background:var(--blue);border-color:var(--blue);color:white}.btn.dark{background:var(--navy);border-color:var(--navy);color:white}.btn.danger{color:var(--red)}.btn:disabled{opacity:.45}.cards{display:grid;grid-template-columns:repeat(4,1fr);gap:13px;margin:16px 0}.metric{background:white;border:1px solid var(--line);border-radius:12px;padding:17px}.metric small{color:var(--muted);font-weight:700}.metric strong{display:block;font:800 26px Manrope;margin:7px 0}.metric em{font-style:normal;color:var(--muted);font-size:11px}.grid2{display:grid;grid-template-columns:1fr 1fr;gap:14px}.field{display:flex;flex-direction:column;gap:6px;margin:10px 0}.field label{font-size:12px;font-weight:700;color:#4b5b70}.field input,.field select,.search{border:1px solid #d7e0ea;border-radius:8px;padding:10px;background:white;min-width:0}.drop{display:flex;align-items:center;gap:14px;width:100%;min-height:88px;padding:16px 18px;border:1.5px dashed #9fb3cc;border-radius:12px;background:linear-gradient(135deg,#f8fbff,#eef5ff);text-align:left;cursor:pointer;transition:border-color .18s,background .18s,box-shadow .18s;position:relative;overflow:hidden}
@@ -26,8 +26,9 @@ body.auth-pending .layout{visibility:visible}body.auth-pending #authStatus{visib
 .authcard .btn{width:100%;margin-top:9px}.authbar{display:flex;align-items:center;justify-content:flex-end;gap:9px;flex-wrap:wrap;margin-left:auto}.authbar .authstatus{background:#eef3f9;border:1px solid #dce5ef;border-radius:999px;padding:8px 12px;max-width:260px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.authbar #signOutBtn{background:#142b49;color:#fff;border-color:#142b49;padding:9px 15px}.authbar #signOutBtn:hover{background:#203d61}
 .authstatus{font-size:11px;color:var(--muted);font-weight:700}.user-row{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:11px 0;border-bottom:1px solid var(--line);flex-wrap:wrap}
 .viewer-mode .edit-only{display:none!important}
+html.aisgis-cached-session #signOutBtn{display:inline-block!important}html.aisgis-cached-admin #usersNav{display:block!important}
 </style></head>
-<body class="auth-pending"><div class="layout">
+<body class="auth-pending"><script>try{if(localStorage.getItem("aisgis_signed_in")==="1")document.documentElement.classList.add("aisgis-cached-session");if(localStorage.getItem("aisgis_last_admin_nav")==="1")document.documentElement.classList.add("aisgis-cached-admin")}catch(e){}</script><div class="layout">
 <aside class="side"><div class="brand">AISGIS MONITORING PORTAL<small>Treasuries & Accounts · Tamil Nadu</small></div><nav class="nav">
 <button class="active" data-view="dashboard">▦ Dashboard</button><button data-view="master">♙ Master Data</button><button data-view="upload">⇧ Monthly Upload</button><button data-view="review">☷ Match Review</button><button data-view="history">▤ Officer History & Reports</button><button data-view="users" id="usersNav" style="display:none" aria-hidden="true">♙ User Access</button></nav><div class="sidefoot">AIS Group Insurance Scheme<br>Monthly subscription monitoring<br>Browser-based workspace</div></aside>
 <main class="main"><header class="top"><div><div class="eyebrow">DEPARTMENT MONITORING PORTAL</div><h1 id="title">Dashboard overview</h1><div class="muted" id="subtitle">One permanent master register · cumulative monthly reconciliation</div></div><div class="authbar"><span class="authstatus" id="authStatus">Connecting…</span><button class="btn" id="signOutBtn" onclick="signOutUser()" style="display:none">Sign out</button></div></header>
@@ -42,13 +43,13 @@ body.auth-pending .layout{visibility:visible}body.auth-pending #authStatus{visib
 
 <section class="view edit-only" id="master">
 <div class="panel"><div class="panelhead"><h2>Permanent master officer register</h2><span class="pill neutral" id="masterCount">Not configured</span></div>
-<div class="notice info">Upload your IAS, IPS and IFS master lists once. The portal keeps this reference register in this browser for future monthly uploads. You do not need to upload it every month. Use Replace to update a service list when your official master changes.</div>
+<div class="notice info">Upload your IAS, IPS and IFS master lists once. The officer register and original Excel files are saved to the shared portal cloud archive for access from other authorized browsers and systems. You do not need to upload them every month. Use Replace to update a service list when your official master changes.</div>
 <div class="grid2">
-<div><h3>IAS master list</h3><label class="drop"><span><strong>Select IAS master workbook</strong><small>Excel (.xlsx, .xls) or CSV · Tap Browse files to choose</small></span><input type="file" id="iasFile" accept=".xlsx,.xls,.csv"></label><div class="small" id="iasName" class="file-selected">No file selected</div><button class="btn primary edit-only" onclick="loadMaster('IAS')">Save / Replace IAS master</button> <button class="btn danger edit-only" onclick="deleteMaster('IAS')">Delete IAS master</button><p class="small" id="iasCount">0 IAS officers saved</p></div>
-<div><h3>IPS master list</h3><label class="drop"><span><strong>Select IPS master workbook</strong><small>Excel (.xlsx, .xls) or CSV · Tap Browse files to choose</small></span><input type="file" id="ipsFile" accept=".xlsx,.xls,.csv"></label><div class="small" id="ipsName" class="file-selected">No file selected</div><button class="btn primary edit-only" onclick="loadMaster('IPS')">Save / Replace IPS master</button> <button class="btn danger edit-only" onclick="deleteMaster('IPS')">Delete IPS master</button><p class="small" id="ipsCount">0 IPS officers saved</p></div>
-<div><h3>IFS master list</h3><label class="drop"><span><strong>Select IFS master workbook</strong><small>Excel (.xlsx, .xls) or CSV · Tap Browse files to choose</small></span><input type="file" id="ifsFile" accept=".xlsx,.xls,.csv"></label><div class="small" id="ifsName" class="file-selected">No file selected</div><button class="btn primary edit-only" onclick="loadMaster('IFS')">Save / Replace IFS master</button> <button class="btn danger edit-only" onclick="deleteMaster('IFS')">Delete IFS master</button><p class="small" id="ifsCount">0 IFS officers saved</p></div>
+<div><h3>IAS master list</h3><label class="drop"><span><strong>Select IAS master workbook</strong><small>Excel (.xlsx, .xls) or CSV · Tap Browse files to choose</small></span><input type="file" id="iasFile" accept=".xlsx,.xls,.csv"></label><div class="small" id="iasName" class="file-selected">No file selected</div><button class="btn primary edit-only" onclick="loadMaster('IAS')">Save / Replace IAS master</button> <button class="btn edit-only" onclick="downloadMasterWorkbook('IAS')">↓ Download IAS Excel</button> <button class="btn danger edit-only" onclick="deleteMaster('IAS')">Delete IAS master</button><p class="small" id="iasCount">0 IAS officers saved</p></div>
+<div><h3>IPS master list</h3><label class="drop"><span><strong>Select IPS master workbook</strong><small>Excel (.xlsx, .xls) or CSV · Tap Browse files to choose</small></span><input type="file" id="ipsFile" accept=".xlsx,.xls,.csv"></label><div class="small" id="ipsName" class="file-selected">No file selected</div><button class="btn primary edit-only" onclick="loadMaster('IPS')">Save / Replace IPS master</button> <button class="btn edit-only" onclick="downloadMasterWorkbook('IPS')">↓ Download IPS Excel</button> <button class="btn danger edit-only" onclick="deleteMaster('IPS')">Delete IPS master</button><p class="small" id="ipsCount">0 IPS officers saved</p></div>
+<div><h3>IFS master list</h3><label class="drop"><span><strong>Select IFS master workbook</strong><small>Excel (.xlsx, .xls) or CSV · Tap Browse files to choose</small></span><input type="file" id="ifsFile" accept=".xlsx,.xls,.csv"></label><div class="small" id="ifsName" class="file-selected">No file selected</div><button class="btn primary edit-only" onclick="loadMaster('IFS')">Save / Replace IFS master</button> <button class="btn edit-only" onclick="downloadMasterWorkbook('IFS')">↓ Download IFS Excel</button> <button class="btn danger edit-only" onclick="deleteMaster('IFS')">Delete IFS master</button><p class="small" id="ifsCount">0 IFS officers saved</p></div>
 <div><h3>Master register tools</h3><p class="small">Download a backup of your master register, or clear and re-import if required.</p><button class="btn primary" onclick="exportMaster()">↓ Download master name list (Excel)</button></div></div>
-<div class="notice warn"><b>Data storage:</b> master lists are saved in this browser's local storage, not on GitHub. They remain on this device/browser, not shared with other staff or devices. Do not store sensitive files on a shared/public device. Export backups regularly.</div>
+<div class="notice warn"><b>Cloud file storage:</b> uploaded original workbooks are kept in Firebase Storage and the officer register is synchronized through Firestore. Downloads are available on any authorized browser/system after sign-in. Firebase Storage rules must allow authorized portal users to read and upload files.</div>
 </div>
 <div class="panel"><div class="panelhead"><h2>Saved master officers</h2><input class="search" id="masterSearch" placeholder="Search master name / ID"></div>
 <div class="row" style="margin-bottom:10px"><div class="field"><label>Register status filter</label><select id="masterStatusFilter"><option value="">All officers</option><option>Active</option><option>Retired</option><option>Transferred outside Tamil Nadu</option><option>Excluded from current monitoring</option></select></div></div><div class="tablewrap"><table><thead><tr><th>Officer name (official)</th><th>Service</th><th>IAS ID</th><th>GPF / PRAN</th><th>IFHRMS</th><th>Designation</th><th>Movement / details</th></tr></thead><tbody id="masterRows"><tr><td colspan="6" class="empty">Upload a master list.</td></tr></tbody></table></div></div>
@@ -100,9 +101,24 @@ const firebaseConfig = {
 };
 const SUPER_ADMIN_EMAIL = "praveenkumarravi147@gmail.com";
 firebase.initializeApp(firebaseConfig);
-const auth=firebase.auth(), cloud=firebase.firestore();
+const auth=firebase.auth(), cloud=firebase.firestore(), fileStore=firebase.storage();
 let currentUser=null,currentProfile=null,cloudReady=false,cloudWriteTimer=null;
+
 const sharedStateRef=cloud.collection("portalData").doc("shared").collection("records").doc("main");
+function safeFileName(name){return String(name||"workbook.xlsx").replace(/[^a-z0-9._-]+/gi,"_").slice(0,120)}
+async function archivePortalFile(file,folder,key){
+  const path="portal-files/"+folder+"/"+key+"_"+safeFileName(file.name);
+  await fileStore.ref(path).put(file,{contentType:file.type||"application/octet-stream"});
+  return path;
+}
+async function downloadArchivedFile(path,fileName){
+  try{
+    const url=await fileStore.ref(path).getDownloadURL();
+    const a=document.createElement("a");a.href=url;a.download=safeFileName(fileName||"download.xlsx");a.target="_blank";a.rel="noopener";
+    document.body.appendChild(a);a.click();a.remove();
+  }catch(e){notify("File download failed: "+e.message+". Check Firebase Storage rules and access.");}
+}
+
 
 function showAuth(message){
   document.getElementById("authScreen").style.display="flex";
@@ -122,6 +138,7 @@ async function signInGoogle(){
 }
 let userRequestedSignOut=false;
 async function signOutUser(){
+  try{localStorage.removeItem("aisgis_signed_in");localStorage.removeItem("aisgis_last_admin_nav");}catch(e){}document.documentElement.classList.remove("aisgis-cached-session","aisgis-cached-admin");
   userRequestedSignOut=true;
   cloudReady=false;
   currentUser=null;
@@ -181,7 +198,7 @@ async function onSignedIn(user){
   document.body.classList.remove("auth-pending");
   document.getElementById("authScreen").style.display="none";
   document.getElementById("authStatus").textContent=(currentProfile.role||"admin").toUpperCase()+" · "+user.email;
-  const usersNav=document.getElementById("usersNav");const isAdminNav=isSuperAdminUser();usersNav.style.display=isAdminNav?"inline-block":"none";usersNav.setAttribute("aria-hidden",isAdminNav?"false":"true");if(isAdminNav)localStorage.setItem("aisgis_last_admin_nav","1");else localStorage.removeItem("aisgis_last_admin_nav");
+  const usersNav=document.getElementById("usersNav");const isAdminNav=isSuperAdminUser();usersNav.style.display=isAdminNav?"inline-block":"none";usersNav.setAttribute("aria-hidden",isAdminNav?"false":"true");if(isAdminNav){localStorage.setItem("aisgis_last_admin_nav","1");document.documentElement.classList.add("aisgis-cached-admin")}else{localStorage.removeItem("aisgis_last_admin_nav");document.documentElement.classList.remove("aisgis-cached-admin")}
   document.body.classList.toggle("viewer-mode",!canEditData());
   const viewer=!canEditData();
   document.querySelectorAll('.nav button[data-view="master"],.nav button[data-view="upload"],.nav button[data-view="review"]').forEach(b=>b.style.display=viewer?"none":"");
@@ -206,15 +223,21 @@ async function setUserAccess(uid,status){
 }
 auth.onAuthStateChanged(user=>{
   if(user){
+    try{localStorage.setItem("aisgis_signed_in","1")}catch(e){}
+    document.documentElement.classList.add("aisgis-cached-session");
     document.body.classList.add("auth-pending");
     document.getElementById("authScreen").style.display="none";
     onSignedIn(user).catch(e=>{
       currentUser=null;currentProfile=null;cloudReady=false;
+      try{localStorage.removeItem("aisgis_signed_in");localStorage.removeItem("aisgis_last_admin_nav")}catch(e){}
+      document.documentElement.classList.remove("aisgis-cached-session","aisgis-cached-admin");
       document.getElementById("signOutBtn").style.display="none";
       document.body.classList.remove("auth-pending");
       showAuth("Firebase connection error: "+e.message+". Check project settings and Firestore rules.");
     });
   }else{
+    try{localStorage.removeItem("aisgis_signed_in");localStorage.removeItem("aisgis_last_admin_nav")}catch(e){}
+    document.documentElement.classList.remove("aisgis-cached-session","aisgis-cached-admin");
     currentUser=null;currentProfile=null;cloudReady=false;
     document.getElementById("signOutBtn").style.display="none";
     document.body.classList.remove("auth-pending");
@@ -224,7 +247,7 @@ auth.onAuthStateChanged(user=>{
   }
 });
 
-const DB='ais_gis_monitor_v2';let db={master:[],uploads:[],events:[],reviews:[]};let selectedPayment=null;
+const DB='ais_gis_monitor_v2';let db={master:[],uploads:[],events:[],reviews:[],masterFiles:{}};let selectedPayment=null;
 const $=id=>document.getElementById(id);
 function notify(s){$('toast').textContent=s;$('toast').classList.add('show');setTimeout(()=>$('toast').classList.remove('show'),3000)}
 function save(){
@@ -242,7 +265,27 @@ function readRows(file){return file.arrayBuffer().then(buf=>{let wb=XLSX.read(bu
 function findHeader(rows){for(let i=0;i<Math.min(20,rows.length);i++){let h=rows[i].map(norm);if(h.some(x=>x==='name'||x.includes('officer name')||x.includes('name of the ais officer'))&&(h.some(x=>x.includes('service')||x.includes('gpf')||x.includes('ifhrms')||x.includes('ias id'))))return {i,h:rows[i].map(x=>String(x??''))}}throw Error('Header row not found. The workbook must contain a Name column and officer details.')}
 function ix(headers,terms){let h=headers.map(norm);for(let t of terms){let n=norm(t),i=h.findIndex(x=>x.includes(n));if(i>=0)return i}return -1}
 function parseMaster(rows,service,file){let {i,h}=findHeader(rows),c={name:ix(h,['name of the ais officer','officer name','name']),service:ix(h,['service']),id:ix(h,['ias id no','ias id','officer id']),gpf:ix(h,['gpf no/pran','gpf no','gpf/pran','pran']),ifhrms:ix(h,['ifhrms no','ifhrms']),designation:ix(h,['designation']),office:ix(h,['office / department','name of the office','office'])};let arr=[];for(let r of rows.slice(i+1)){let name=String(r[c.name]??'').trim();if(!name)continue;let sv=c.service>=0?String(r[c.service]||service).toUpperCase():service;arr.push({uid:service+'-'+idNorm(c.id>=0?r[c.id]:'')+'-'+core(name).replace(/ /g,'-')+'-'+(i+1+arr.length),name,service:sv,id:c.id>=0?String(r[c.id]||''):'',gpf:c.gpf>=0?String(r[c.gpf]||''):'',ifhrms:c.ifhrms>=0?String(r[c.ifhrms]||''):'',designation:c.designation>=0?String(r[c.designation]||''):'',office:c.office>=0?String(r[c.office]||''):'',details:Object.fromEntries(h.map((k,j)=>[String(k||('Column '+(j+1))),String(r[j]??'')]).filter(([k,v])=>k&&v!=='')),file,recordStatus:'Active',movement:[]})}return arr}
-async function loadMaster(s){let f=$(`${s.toLowerCase()}File`).files[0];if(!f)return notify('Choose '+s+' master workbook first.');try{let a=parseMaster(await readRows(f),s,f.name);db.master=db.master.filter(x=>x.service!==s).concat(a);save();notify(s+' master saved: '+a.length+' officers');renderAll()}catch(e){notify(e.message)}}
+async function loadMaster(s){
+ let f=$(`${s.toLowerCase()}File`).files[0];if(!f)return notify('Choose '+s+' master workbook first.');
+ try{
+   const key=Date.now()+"_"+Math.random().toString(36).slice(2,8);
+   const storagePath=await archivePortalFile(f,"master/"+s.toLowerCase(),key);
+   let a=parseMaster(await readRows(f),s,f.name);
+   db.master=db.master.filter(x=>x.service!==s).concat(a);
+   db.masterFiles=db.masterFiles||{};
+   db.masterFiles[s]={service:s,file:f.name,storagePath,uploadedAt:new Date().toISOString(),officers:a.length};
+   save();notify(s+' master saved and original Excel archived: '+a.length+' officers');renderAll();
+ }catch(e){notify('Master upload/archive failed: '+e.message+'. Check Firebase Storage setup and rules.');}
+}
+async function downloadMasterWorkbook(service){
+ const meta=(db.masterFiles||{})[service];
+ if(meta&&meta.storagePath)return downloadArchivedFile(meta.storagePath,meta.file||service+'_Master.xlsx');
+ const officers=db.master.filter(x=>x.service===service);
+ if(!officers.length)return notify('No saved '+service+' master list to download.');
+ const rows=officers.map(x=>({'Officer Name':x.name,'Service':x.service,'IAS ID':x.id||'','GPF / PRAN':x.gpf||'','IFHRMS':x.ifhrms||'','Designation':x.designation||'','Office / Department':x.office||'','Register Status':x.recordStatus||'Active','Source File':x.file||'',...(x.details||{})}));
+ const wb=XLSX.utils.book_new();XLSX.utils.book_append_sheet(wb,XLSX.utils.json_to_sheet(rows),service);
+ XLSX.writeFile(wb,service+'_Master_Name_List.xlsx');
+}
 
 function deleteMaster(service){
   const officers = db.master.filter(m => m.service === service);
@@ -256,7 +299,7 @@ function deleteMaster(service){
     '\\nLinked confirmed / matching records: '+linked+
     '\\n\\nThis removes only the saved '+service+' officer master names. Monthly upload history and source deduction records will remain, but records linked to these officers will be moved back to the review queue so they are not incorrectly counted as confirmed. Other service master lists remain unchanged. Continue?')) return;
 
-  db.master = db.master.filter(m => m.service !== service);
+  db.master = db.master.filter(m => m.service !== service); if(db.masterFiles)delete db.masterFiles[service];
   db.events.forEach(e => {
     if(e.masterUid && officerIds.has(e.masterUid)){
       e.masterUid = '';
@@ -281,7 +324,7 @@ function parsePayments(rows,file,salaryMonth,fee){let {i,h}=findHeader(rows),c={
 function candidatesFor(p){return db.master.filter(m=>!p.service||p.service==='AIS'||m.service===p.service).map(m=>{let nameScore=sim(m.name,p.name),ids=[['gpf',m.gpf,p.gpf],['ifhrms',m.ifhrms,p.ifhrms],['id',m.id,p.id]].filter(x=>x[1]&&x[2]);let idMatch=ids.some(x=>idNorm(x[1])===idNorm(x[2]));let conflict=ids.some(x=>idNorm(x[1])!==idNorm(x[2]));let score=idMatch?100:nameScore;return {uid:m.uid,name:m.name,service:m.service,id:m.id,gpf:m.gpf,ifhrms:m.ifhrms,designation:m.designation,score:Math.round(score),nameScore:Math.round(nameScore),idMatch,conflict}}).filter(x=>x.score>=55).sort((a,b)=>b.score-a.score)}
 function paymentEventKey(p){return [p.salaryMonth,p.month,norm(p.name),idNorm(p.gpf),idNorm(p.ifhrms),p.amount,p.file,p.row].join('|')}
 $('paymentFile').onchange=e=>{$('paymentName').textContent=e.target.files[0]?.name||'No file selected'};
-$('process').onclick=async()=>{if(!db.master.length)return notify('First upload your IAS / IPS / IFS master lists in Master Data.');let f=$('paymentFile').files[0],salary=$('salaryMonth').value,fee=Number($('fee').value)||120;if(!f||!salary)return notify('Select salary month and deduction workbook.');try{let sourceWb=XLSX.read(await f.arrayBuffer(),{type:'array',cellDates:true}),workbookSheets=sourceWb.SheetNames.map(name=>({name,rows:XLSX.utils.sheet_to_json(sourceWb.Sheets[name],{header:1,defval:'',raw:false})})),rows=workbookSheets.length?workbookSheets[0].rows:[],parsed=parsePayments(rows,f.name,salary,fee),newEvents=[],uploadId='UP'+Date.now()+'-'+Math.random().toString(36).slice(2,7);for(let p of parsed){p.uploadId=uploadId;p.key=paymentEventKey(p)+'|'+uploadId;let cand=candidatesFor(p);p.candidates=cand;p.status='Pending review';p.masterUid='';if(cand.length&&cand[0].score>=90&&(cand.length===1||cand[0].score-(cand[1]?.score||0)>=8)&&!cand[0].conflict){p.masterUid=cand[0].uid;p.status='Confirmed'}else if(cand.length===0)p.status='Unmatched';else p.status='Needs selection';newEvents.push(p)}db.events.push(...newEvents);db.uploads.push({id:uploadId,salaryMonth:salary,file:f.name,rows:parsed.length,months:[...new Set(parsed.map(x=>x.month))].sort(),time:new Date().toISOString(),workbookSheets});save();$('uploadResult').classList.remove('hide');$('uploadSummary').innerHTML=`<p><b>${parsed.length}</b> deduction month-records read; <b>${newEvents.length}</b> new records added.</p><p>${newEvents.filter(x=>x.status==='Confirmed').length} confirmed automatically (unique 90%+ name / identity match) · ${newEvents.filter(x=>x.status==='Needs selection').length} need manual selection · ${newEvents.filter(x=>x.status==='Unmatched').length} unmatched.</p><p>Detected deduction months: ${[...new Set(parsed.map(x=>x.month))].join(', ')}</p>`;notify('Monthly upload processed');renderAll();go('review')}catch(e){notify(e.message)}};
+$('process').onclick=async()=>{if(!db.master.length)return notify('First upload your IAS / IPS / IFS master lists in Master Data.');let f=$('paymentFile').files[0],salary=$('salaryMonth').value,fee=Number($('fee').value)||120;if(!f||!salary)return notify('Select salary month and deduction workbook.');try{let storagePath=await archivePortalFile(f,'monthly',Date.now()+'_'+Math.random().toString(36).slice(2,8)),sourceWb=XLSX.read(await f.arrayBuffer(),{type:'array',cellDates:true}),workbookSheets=sourceWb.SheetNames.map(name=>({name,rows:XLSX.utils.sheet_to_json(sourceWb.Sheets[name],{header:1,defval:'',raw:false})})),rows=workbookSheets.length?workbookSheets[0].rows:[],parsed=parsePayments(rows,f.name,salary,fee),newEvents=[],uploadId='UP'+Date.now()+'-'+Math.random().toString(36).slice(2,7);for(let p of parsed){p.uploadId=uploadId;p.key=paymentEventKey(p)+'|'+uploadId;let cand=candidatesFor(p);p.candidates=cand;p.status='Pending review';p.masterUid='';if(cand.length&&cand[0].score>=90&&(cand.length===1||cand[0].score-(cand[1]?.score||0)>=8)&&!cand[0].conflict){p.masterUid=cand[0].uid;p.status='Confirmed'}else if(cand.length===0)p.status='Unmatched';else p.status='Needs selection';newEvents.push(p)}db.events.push(...newEvents);db.uploads.push({id:uploadId,salaryMonth:salary,file:f.name,rows:parsed.length,months:[...new Set(parsed.map(x=>x.month))].sort(),time:new Date().toISOString(),storagePath});save();$('uploadResult').classList.remove('hide');$('uploadSummary').innerHTML=`<p><b>${parsed.length}</b> deduction month-records read; <b>${newEvents.length}</b> new records added.</p><p>${newEvents.filter(x=>x.status==='Confirmed').length} confirmed automatically (unique 90%+ name / identity match) · ${newEvents.filter(x=>x.status==='Needs selection').length} need manual selection · ${newEvents.filter(x=>x.status==='Unmatched').length} unmatched.</p><p>Detected deduction months: ${[...new Set(parsed.map(x=>x.month))].join(', ')}</p>`;notify('Monthly upload processed');renderAll();go('review')}catch(e){notify(e.message)}};
 function confirmEvent(index,uid){let e=db.events[index];e.masterUid=uid;e.status='Confirmed';e.remark=e.month!==e.salaryMonth?`${monthLabel(e.month)} deducted in ${monthLabel(e.salaryMonth)} salary`:`${monthLabel(e.month)} deduction recorded`;save();renderAll();notify('Officer match confirmed and payment month updated')}
 function markUnpaid(index){db.events[index].status='Rejected';db.events[index].masterUid='';db.events[index].remark='Candidate rejected; not credited';save();renderAll();notify('Candidate rejected')}
 function monthLabel(m){if(!m)return '';let [y,n]=m.split('-');return ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'][Number(n)-1]+' '+y}
@@ -291,21 +334,19 @@ function esc(s){return String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&l
 function statusFor(uid,month){let ev=db.events.filter(e=>e.masterUid===uid&&e.month===month&&e.status==='Confirmed');return ev.length?{paid:true,events:ev,amount:ev.reduce((a,x)=>a+x.amount,0)}:{paid:false,events:[]}}
 function allMonths(year){return Array.from({length:12},(_,i)=>year+'-'+String(i+1).padStart(2,'0'))}
 function renderUploadRegister(){
- let html=db.uploads.slice().reverse().map(u=>`<tr><td>${esc(monthLabel(u.salaryMonth)||u.salaryMonth)}</td><td>${esc(u.file||'Unnamed workbook')}</td><td>${Number(u.rows)||0}</td><td>${(u.months||[]).map(monthLabel).join(', ')}</td><td>${u.time?new Date(u.time).toLocaleString():''}</td><td><div class="row" style="gap:6px;flex-wrap:nowrap"><button class="btn" ${u.workbookSheets?'':'disabled'} onclick="downloadUploadedWorkbook('${esc(u.id||'')}')">↓ Download Excel</button><button class="btn danger" onclick="deleteUpload('${esc(u.id||'')}')">Delete & correct</button></div></td></tr>`).join('');
+ let html=db.uploads.slice().reverse().map(u=>`<tr><td>${esc(monthLabel(u.salaryMonth)||u.salaryMonth)}</td><td>${esc(u.file||'Unnamed workbook')}</td><td>${Number(u.rows)||0}</td><td>${(u.months||[]).map(monthLabel).join(', ')}</td><td>${u.time?new Date(u.time).toLocaleString():''}</td><td><div class="row" style="gap:6px;flex-wrap:nowrap"><button class="btn" onclick="downloadUploadedWorkbook('${esc(u.id||'')}')">↓ Download Excel</button><button class="btn danger" onclick="deleteUpload('${esc(u.id||'')}')">Delete & correct</button></div></td></tr>`).join('');
  let empty='<tr><td colspan="6" class="empty">No monthly files uploaded yet.</td></tr>';
  if($('uploadLog'))$('uploadLog').innerHTML=html||empty;
  if($('monthlyUploadLog'))$('monthlyUploadLog').innerHTML=html||empty;
  if($('monthlyUploadCount'))$('monthlyUploadCount').textContent=db.uploads.length+' file'+(db.uploads.length===1?'':'s');
 }
-function downloadUploadedWorkbook(id){
+async function downloadUploadedWorkbook(id){
  const u=db.uploads.find(x=>x.id===id);
  if(!u)return notify('Uploaded workbook record not found.');
- if(!Array.isArray(u.workbookSheets)||!u.workbookSheets.length)return notify('This is an older upload. Its original workbook content was not saved, so it cannot be downloaded.');
+ if(u.storagePath)return downloadArchivedFile(u.storagePath,u.file||'Monthly_Upload.xlsx');
+ if(!Array.isArray(u.workbookSheets)||!u.workbookSheets.length)return notify('This older upload has no archived original workbook. Upload it again in the updated version to enable downloads.');
  const wb=XLSX.utils.book_new();
- u.workbookSheets.forEach((s,i)=>{
-   const name=String(s.name||('Sheet'+(i+1))).slice(0,31);
-   XLSX.utils.book_append_sheet(wb,XLSX.utils.aoa_to_sheet(s.rows||[]),name||('Sheet'+(i+1)));
- });
+ u.workbookSheets.forEach((s,i)=>{const name=String(s.name||('Sheet'+(i+1))).slice(0,31);XLSX.utils.book_append_sheet(wb,XLSX.utils.aoa_to_sheet(s.rows||[]),name||('Sheet'+(i+1)));});
  const base=String(u.file||'Monthly_Upload').replace(/\.[^.]+$/,'').replace(/[^a-z0-9_-]+/gi,'_');
  XLSX.writeFile(wb,(base||'Monthly_Upload')+'_download.xlsx');
 }

@@ -19,7 +19,7 @@
 .small{font-size:11px;color:var(--muted)}.notice{padding:12px 14px;border-radius:9px;font-size:12px;line-height:1.6;margin:12px 0}.info{background:#edf5ff;color:#244d82}.warn{background:#fff6e6;color:#80530e}.good{background:#eaf7f0;color:#176344}.pill{display:inline-block;border-radius:20px;padding:5px 9px;font-size:11px;font-weight:800}.ok{background:#e7f6ee;color:var(--green)}.bad{background:#fff0ef;color:var(--red)}.review{background:#fff5e5;color:var(--amber)}.neutral{background:#edf2f7;color:#516176}.tablewrap{overflow:auto;border:1px solid var(--line);border-radius:9px}table{border-collapse:collapse;width:100%;min-width:760px}th,td{padding:10px 11px;border-bottom:1px solid var(--line);font-size:12px;text-align:left;white-space:nowrap}th{background:#f7f9fc;color:#64748b;text-transform:uppercase;font-size:10px;letter-spacing:.5px}tr:last-child td{border:0}.row{display:flex;gap:12px;align-items:end;flex-wrap:wrap}.row>*{flex:1}.empty{text-align:center;color:var(--muted);padding:25px}.progress{height:8px;background:#edf1f6;border-radius:20px;overflow:hidden}.progress i{height:100%;display:block;background:var(--green)}.modal{display:none;position:fixed;inset:0;background:#07162999;z-index:50;padding:18px;overflow:auto}.modal.show{display:flex;align-items:flex-start;justify-content:center}.modalbox{background:white;border-radius:14px;padding:20px;width:min(900px,100%);margin:30px auto;box-shadow:0 20px 60px #0004}.detailgrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}.detail{background:#f7f9fc;padding:10px;border-radius:8px;overflow-wrap:anywhere}.detail small{display:block;color:var(--muted);margin-bottom:4px}.modal table{min-width:600px}.toast{display:none;position:fixed;bottom:18px;right:18px;background:var(--navy);color:white;padding:12px 16px;border-radius:9px;z-index:20}.toast.show{display:block}.candidate{border:1px solid var(--line);border-radius:9px;padding:10px;margin:6px 0;background:#fbfcfe}.candidate label{display:flex;gap:9px;align-items:flex-start;cursor:pointer}.candidate small{display:block;color:var(--muted);margin-top:3px}.hide{display:none!important}
 @media(max-width:850px){.side{width:190px}.main{margin-left:190px;width:calc(100% - 190px);padding:18px}.cards{grid-template-columns:repeat(2,1fr)}}@media(max-width:620px){.drop{min-height:82px;padding:12px;gap:10px}.drop:before{flex-basis:36px;width:36px;height:36px;font-size:21px}.drop:after{padding:8px 9px;font-size:10px}.layout{display:block}.side{position:static;width:100%;padding:12px}.brand{padding:4px 8px 12px}.nav{display:flex;overflow:auto;margin-top:10px}.nav button{white-space:nowrap;width:auto;padding:9px}.sidefoot{display:none}.main{margin:0;width:100%;padding:14px}.top{display:block}.top .btn{margin-top:10px}.grid2{grid-template-columns:1fr}.cards{grid-template-columns:repeat(2,1fr)}}
 
-#authScreen{display:none}
+body.auth-pending .layout{visibility:hidden}#authScreen{display:flex}
 .authscreen{position:fixed;inset:0;background:#f3f6fa;z-index:100;display:flex;align-items:center;justify-content:center;padding:18px}
 .authcard{width:min(460px,100%);background:#fff;border:1px solid var(--line);border-radius:16px;padding:26px;box-shadow:0 18px 55px #142b4918}
 .authcard h2{font:800 21px Manrope;margin:0 0 8px}.authcard p{color:var(--muted);line-height:1.6;font-size:13px}
@@ -27,7 +27,7 @@
 .authstatus{font-size:11px;color:var(--muted);font-weight:700}.user-row{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:11px 0;border-bottom:1px solid var(--line);flex-wrap:wrap}
 .viewer-mode .edit-only{display:none!important}
 </style></head>
-<body><div class="layout">
+<body class="auth-pending"><div class="layout">
 <aside class="side"><div class="brand">AISGIS MONITORING PORTAL<small>Treasuries & Accounts · Tamil Nadu</small></div><nav class="nav">
 <button class="active" data-view="dashboard">▦ Dashboard</button><button data-view="master">♙ Master Data</button><button data-view="upload">⇧ Monthly Upload</button><button data-view="review">☷ Match Review</button><button data-view="history">▤ Officer History & Reports</button><button data-view="users" id="usersNav" style="display:none">♙ User Access</button></nav><div class="sidefoot">AIS Group Insurance Scheme<br>Monthly subscription monitoring<br>Browser-based workspace</div></aside>
 <main class="main"><header class="top"><div><div class="eyebrow">DEPARTMENT MONITORING PORTAL</div><h1 id="title">Dashboard overview</h1><div class="muted" id="subtitle">One permanent master register · cumulative monthly reconciliation</div></div><div class="authbar"><span class="authstatus" id="authStatus">Connecting…</span><button class="btn" id="signOutBtn" onclick="signOutUser()" style="display:none">Sign out</button><button class="btn primary edit-only" onclick="go('upload')">＋ Upload monthly details</button></div></header>
@@ -86,7 +86,7 @@
 <div class="notice warn">For audit use, keep the original Treasury / PAO Excel files and downloaded reports according to departmental retention rules. This browser-based version is not a centrally managed database or an official accounting system.</div>
 </section>
 </main></div><div id="officerModal" class="modal" onclick="if(event.target===this)closeOfficer()"><div class="modalbox"><div class="panelhead"><h2 id="modalTitle">Officer details</h2><button class="btn" onclick="closeOfficer()">Close ✕</button></div><div id="modalBody"></div></div></div><div class="toast" id="toast"></div>
-<div class="authscreen" id="authScreen"><div class="authcard"><div class="eyebrow">AISGIS MONITORING PORTAL</div><h2>Secure staff sign-in</h2><p>Sign in with your Google account. Access is available only to accounts approved by the Super Admin.</p><div class="notice info" id="authMessage">Continue using your department-approved Google account.</div><button class="btn primary" onclick="signInGoogle()">Continue with Google</button></div></div>
+<div class="authscreen" id="authScreen"><div class="authcard"><div class="eyebrow">AISGIS MONITORING PORTAL</div><h2>Secure staff sign-in</h2><p>Sign in with your Google account. Access is available only to accounts approved by the Super Admin.</p><div class="notice info" id="authMessage">Checking your saved sign-in…</div><button class="btn primary" onclick="signInGoogle()">Continue with Google</button></div></div>
 <script>
 
 const firebaseConfig = {
@@ -127,6 +127,7 @@ async function signOutUser(){
   currentProfile=null;
   document.getElementById("authStatus").textContent="Signing out…";
   document.getElementById("signOutBtn").style.display="none";
+  document.body.classList.add("auth-pending");
   showAuth("You have signed out. Please sign in to continue.");
   try{
     await auth.signOut();
@@ -160,6 +161,7 @@ async function onSignedIn(user){
   currentUser=user;
   document.getElementById("signOutBtn").style.display="inline-block";
   const ref=cloud.collection("users").doc(user.uid),snap=await ref.get();
+  if(!auth.currentUser||auth.currentUser.uid!==user.uid||userRequestedSignOut)return;
   if(isSuperAdminUser()){
     currentProfile={email:user.email,role:"admin",status:"approved",displayName:user.displayName||""};
     await ref.set({...currentProfile,updatedAt:firebase.firestore.FieldValue.serverTimestamp()},{merge:true});
@@ -172,7 +174,10 @@ async function onSignedIn(user){
     showAuth("Your account ("+user.email+") is registered but awaits Super Admin approval.");
     return;
   }
-  await loadSharedData();cloudReady=true;
+  await loadSharedData();
+  if(!auth.currentUser||auth.currentUser.uid!==user.uid||userRequestedSignOut)return;
+  cloudReady=true;
+  document.body.classList.remove("auth-pending");
   document.getElementById("authScreen").style.display="none";
   document.getElementById("authStatus").textContent=(currentProfile.role||"admin").toUpperCase()+" · "+user.email;
   document.getElementById("usersNav").style.display=isSuperAdminUser()?"inline-block":"none";
@@ -198,38 +203,23 @@ async function setUserAccess(uid,status){
   await cloud.collection("users").doc(uid).update({role,status,updatedAt:firebase.firestore.FieldValue.serverTimestamp()});
   notify("User access updated.");refreshUsers();
 }
-let authRestoreTimer=null;
-let authRestoreStarted=false;
-
 auth.onAuthStateChanged(user=>{
-  authRestoreStarted=true;
-  if(authRestoreTimer){clearTimeout(authRestoreTimer);authRestoreTimer=null;}
-
   if(user){
-    // A saved Firebase session exists. Do not show the sign-in panel while
-    // the user's profile and shared portal data are being restored.
-    document.getElementById("authScreen").style.display="flex";
-    document.getElementById("authMessage").textContent="Restoring your secure session…";
+    document.body.classList.add("auth-pending");
+    showAuth("Restoring your secure session…");
     onSignedIn(user).catch(e=>{
+      currentUser=null;currentProfile=null;cloudReady=false;
+      document.getElementById("signOutBtn").style.display="none";
+      document.body.classList.remove("auth-pending");
       showAuth("Firebase connection error: "+e.message+". Check project settings and Firestore rules.");
     });
   }else{
     currentUser=null;currentProfile=null;cloudReady=false;
     document.getElementById("signOutBtn").style.display="none";
-    if(userRequestedSignOut){
-      document.getElementById("authStatus").textContent="Signed out";
-      showAuth("You have signed out. Please sign in to continue.");
-      userRequestedSignOut=false;
-    }else{
-      document.getElementById("authStatus").textContent="Checking saved sign-in…";
-      // Wait briefly for Firebase LOCAL persistence to restore on mobile.
-      authRestoreTimer=setTimeout(()=>{
-        if(!auth.currentUser){
-          document.getElementById("authStatus").textContent="Not signed in";
-          showAuth("Continue using your department-approved Google account.");
-        }
-      },2500);
-    }
+    document.body.classList.remove("auth-pending");
+    document.getElementById("authStatus").textContent="Not signed in";
+    showAuth("Continue using your department-approved Google account.");
+    userRequestedSignOut=false;
   }
 });
 

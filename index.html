@@ -252,7 +252,7 @@ async function onSignedIn(user){
         document.body.classList.remove("portal-authenticated");
         document.body.classList.add("auth-pending");
         document.getElementById("authStatus").textContent="Access revoked";
-        showAuth("Your AISGIS access was revoked or is pending. Please contact the Super Admin.");
+        showAuth(profileSnap.exists&&profileSnap.data().status==="blocked"?"This Google account is BLOCKED by the Super Admin.":profileSnap.exists&&profileSnap.data().status==="revoked"?"Your AISGIS access was revoked by the Super Admin.":"Your AISGIS access is pending. Please contact the Super Admin.");
         auth.signOut().catch(e=>console.warn("Sign-out after access revocation failed:",e));
       }else{
         const liveProfile=profileSnap.data();
@@ -271,7 +271,7 @@ async function onSignedIn(user){
   if(!isSuperAdminUser()&&currentProfile.status!=="approved"){
     document.body.classList.remove("portal-authenticated");
     document.getElementById("authStatus").textContent="Pending approval";
-    showAuth(currentProfile.status==="revoked"?"Your AISGIS access has been revoked by the Super Admin. You may request approval again.":"Your account ("+user.email+") is registered but awaits Super Admin approval.");
+    showAuth(currentProfile.status==="blocked"?"This Google account is BLOCKED by the Super Admin. Sign-in is not allowed.":currentProfile.status==="revoked"?"Your AISGIS access has been revoked by the Super Admin.":"Your account ("+user.email+") is registered but awaits Super Admin approval.");
     return;
   }
   await loadSharedData();
@@ -308,34 +308,46 @@ function refreshUsers(){
       const status=(u.status||"pending").toLowerCase();
       const isApproved=status==="approved";
       const isRevoked=status==="revoked"||status==="rejected";
-      const pillClass=isApproved?"active":isRevoked?"revoked":"pending";
-      const statusLabel=isApproved?`ACTIVE · ${role.toUpperCase()}`:isRevoked?"REVOKED":"PENDING APPROVAL";
+      const isBlocked=status==="blocked";
+      const pillClass=isApproved?"active":isBlocked||isRevoked?"revoked":"pending";
+      const statusLabel=isApproved?`ACTIVE · ${role.toUpperCase()}`:isBlocked?"BLOCKED":isRevoked?"REVOKED":"PENDING APPROVAL";
+      const isSuper=(u.email||"").toLowerCase()===SUPER_ADMIN_EMAIL;
       const sessionLine=`<span class="session-meta"><strong>Session:</strong> ${u.sessionActive?"Active now":"Inactive"}<br><strong>Started:</strong> ${fmtTime(u.sessionStartedAt)}${u.sessionActive&&u.sessionStartedAt?` · <strong>Elapsed:</strong> ${fmtDuration(u.sessionStartedAt)}`:""}<br><strong>Last sign-out:</strong> ${fmtTime(u.sessionEndedAt)}</span>`;
-      return `<div class="user-row"><div style="min-width:180px;flex:1"><b>${esc(u.email||"")}</b><div style="margin-top:7px"><span class="access-status ${pillClass}">${statusLabel}</span></div>${sessionLine}</div><div class="row" style="flex:0 1 auto;align-items:center"><select id="role-${u.uid}" class="search"><option value="viewer" ${role==="viewer"?"selected":""}>Viewer</option><option value="admin" ${role==="admin"?"selected":""}>Admin</option></select><button class="btn primary" onclick="setUserAccess('${u.uid}','approved')">${isApproved?"Save / Update":"Approve / Re-approve"}</button><button class="btn danger" onclick="setUserAccess('${u.uid}','revoked')">${isRevoked?"Revoked":"Revoke"}</button></div></div>`;
+      const controls=isSuper?`<span class="session-meta">Super Admin protected</span>`:`<select id="role-${u.uid}" class="search"><option value="viewer" ${role==="viewer"?"selected":""}>Viewer</option><option value="admin" ${role==="admin"?"selected":""}>Admin</option></select><button class="btn primary" onclick="setUserAccess('${u.uid}','approved')">${isApproved?"Save / Update":"Approve again"}</button><button class="btn danger" onclick="setUserAccess('${u.uid}','revoked')">Revoke</button><button class="btn danger" onclick="setUserAccess('${u.uid}','blocked')">${isBlocked?"Blocked":"Block"}</button><button class="btn" onclick="removeUserAccess('${u.uid}')">Remove</button>`;
+      return `<div class="user-row"><div style="min-width:180px;flex:1"><b>${esc(u.email||"")}</b><div style="margin-top:7px"><span class="access-status ${pillClass}">${statusLabel}</span></div>${sessionLine}</div><div class="row" style="flex:0 1 auto;align-items:center;flex-wrap:wrap">${controls}</div></div>`;
     }).join("")||'<div class="empty">No registered accounts.</div>';
   }).catch(e=>notify("Could not load users: "+e.message));
 }
 async function setUserAccess(uid,status){
   if(!isSuperAdminUser()){notify("Only the Super Admin can change account access.");return;}
-  if(!["approved","pending","revoked"].includes(status)){notify("Invalid access status.");return;}
+  if(!["approved","pending","revoked","blocked"].includes(status)){notify("Invalid access status.");return;}
+  const userDoc=cloud.collection("users").doc(uid);
   const role=document.getElementById("role-"+uid)?.value||"viewer";
   const row=document.getElementById("role-"+uid)?.closest(".user-row");
   const buttons=row?row.querySelectorAll("button"):[];
-  const button=buttons[status==="approved"?0:1];
-  if(button){button.disabled=true;button.textContent=status==="approved"?"Saving…":"Revoking…";}
+  const button=status==="approved"?buttons[0]:status==="revoked"?buttons[1]:buttons[2];
+  if(button){button.disabled=true;button.textContent=status==="approved"?"Saving…":status==="blocked"?"Blocking…":"Revoking…";}
   try{
-    await cloud.collection("users").doc(uid).update({
-      role:role,
-      status:status,
-      updatedAt:firebase.firestore.FieldValue.serverTimestamp(),
-      updatedBy:(currentUser.email||"").toLowerCase()
-    });
-    notify(status==="approved"?(role==="viewer"?"Viewer access is ACTIVE and saved.":"Admin access is ACTIVE and saved."):"User access REVOKED. Their active session will be blocked.");
+    await userDoc.update({role:role,status:status,updatedAt:firebase.firestore.FieldValue.serverTimestamp(),updatedBy:(currentUser.email||"").toLowerCase()});
+    notify(status==="approved"?(role==="viewer"?"Viewer access is ACTIVE and saved.":"Admin access is ACTIVE and saved."):status==="blocked"?"User BLOCKED. They cannot sign in to AISGIS.":"User access REVOKED. Their active session will be blocked.");
     await refreshUsers();
   }catch(e){
     notify("Access update failed: "+(e.code||"error")+" — "+e.message+" Check Firestore rules.");
-    if(button){button.disabled=false;button.textContent=status==="approved"?"Approve / Re-approve":"Revoke";}
+    if(button){button.disabled=false;button.textContent=status==="approved"?"Approve again":status==="blocked"?"Block":"Revoke";}
   }
+}
+async function removeUserAccess(uid){
+  if(!isSuperAdminUser()){notify("Only the Super Admin can remove accounts.");return;}
+  const userDoc=cloud.collection("users").doc(uid);
+  try{
+    const snap=await userDoc.get();
+    const email=(snap.exists?snap.data().email:"")||"";
+    if(email.toLowerCase()===SUPER_ADMIN_EMAIL){notify("The Super Admin account cannot be removed.");return;}
+    if(!confirm("Remove "+(email||"this user")+" from the User Access list? Removed users will be automatically approved as Viewer if they sign in again. Choose Block instead to prevent future sign-in."))return;
+    await userDoc.delete();
+    notify("User removed from the access list. They can sign in again as Viewer unless you block them.");
+    await refreshUsers();
+  }catch(e){notify("Remove failed: "+(e.code||"error")+" — "+e.message+" Check Firestore rules.");}
 }
 auth.onAuthStateChanged(user=>{
   if(user){

@@ -171,13 +171,18 @@ async function signOutUser(){
 function isSuperAdminUser(){return !!currentUser&&(currentUser.email||"").toLowerCase()===SUPER_ADMIN_EMAIL;}
 function canEditData(){return isSuperAdminUser()||!!(currentProfile&&currentProfile.status==="approved"&&currentProfile.role==="admin");}
 
+function withTimeout(promise,ms,label){
+  let timer;
+  const timeout=new Promise((_,reject)=>{timer=setTimeout(()=>reject(new Error(label+" timed out after "+Math.round(ms/1000)+" seconds. Check internet/Firebase connectivity and try again.")),ms);});
+  return Promise.race([promise,timeout]).finally(()=>clearTimeout(timer));
+}
 async function loadSharedData(){
-  const snap=await sharedStateRef.get();
+  const snap=await withTimeout(sharedStateRef.get(),15000,"Loading shared AISGIS data");
   if(snap.exists&&snap.data().payload){
     db={...db,...snap.data().payload};
     try{localStorage.setItem(DB,JSON.stringify(db));}catch(e){}
   }else if(canEditData()){
-    await sharedStateRef.set({payload:db,updatedAt:firebase.firestore.FieldValue.serverTimestamp(),updatedBy:currentUser.email});
+    await withTimeout(sharedStateRef.set({payload:db,updatedAt:firebase.firestore.FieldValue.serverTimestamp(),updatedBy:currentUser.email}),15000,"Initializing shared AISGIS data");
   }
 }
 async function pushSharedData(){
@@ -190,14 +195,14 @@ async function pushSharedData(){
 async function onSignedIn(user){
   currentUser=user;
   document.getElementById("signOutBtn").style.display="inline-block";document.getElementById("signOutBtn").setAttribute("aria-label","Sign out of AISGIS portal");
-  const ref=cloud.collection("users").doc(user.uid),snap=await ref.get();
+  const ref=cloud.collection("users").doc(user.uid),snap=await withTimeout(ref.get(),15000,"Verifying department account");
   if(!auth.currentUser||auth.currentUser.uid!==user.uid||userRequestedSignOut)return;
   if(isSuperAdminUser()){
     currentProfile={email:user.email,role:"admin",status:"approved",displayName:user.displayName||""};
-    await ref.set({...currentProfile,updatedAt:firebase.firestore.FieldValue.serverTimestamp()},{merge:true});
+    await withTimeout(ref.set({...currentProfile,updatedAt:firebase.firestore.FieldValue.serverTimestamp()},{merge:true}),15000,"Saving administrator profile");
   }else if(!snap.exists){
     currentProfile={email:user.email,role:"viewer",status:"pending",displayName:user.displayName||""};
-    await ref.set({...currentProfile,createdAt:firebase.firestore.FieldValue.serverTimestamp()});
+    await withTimeout(ref.set({...currentProfile,createdAt:firebase.firestore.FieldValue.serverTimestamp()}),15000,"Registering department account");
   }else currentProfile=snap.data();
   if(!isSuperAdminUser()&&currentProfile.status!=="approved"){
     document.getElementById("authStatus").textContent="Pending approval";
@@ -246,8 +251,10 @@ auth.onAuthStateChanged(user=>{
       currentUser=user;cloudReady=false;
       document.getElementById("authScreen").style.display="none";
       document.getElementById("bootScreen").classList.add("show");
-      document.querySelector("#bootScreen .bootbox p").textContent="Could not restore your dashboard data: "+e.message+". Your Google sign-in is retained. Check connection and refresh again.";
+      document.querySelector("#bootScreen .bootbox p").textContent="AISGIS could not finish account/data verification: "+e.message+" Your Google session is still active. Check internet access and Firebase Firestore rules, then tap Retry.";
       document.querySelector("#bootScreen .bootspinner").style.display="none";
+      let retry=document.getElementById("aisgisRestoreRetry");
+      if(!retry){retry=document.createElement("button");retry.id="aisgisRestoreRetry";retry.className="btn primary";retry.textContent="Retry";retry.style.cssText="margin-top:18px;padding:12px 24px;border-radius:9px";retry.onclick=()=>location.reload();document.querySelector("#bootScreen .bootbox").appendChild(retry);}
       document.body.classList.add("auth-pending");
     });
   }else{

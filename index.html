@@ -228,9 +228,18 @@ async function onSignedIn(user){
     currentProfile={email:user.email,role:"admin",status:"approved",displayName:user.displayName||""};
     await ref.set({...currentProfile,updatedAt:firebase.firestore.FieldValue.serverTimestamp()},{merge:true});
   }else if(!snap.exists){
-    currentProfile={email:user.email,role:"viewer",status:"pending",displayName:user.displayName||""};
-    await ref.set({...currentProfile,createdAt:firebase.firestore.FieldValue.serverTimestamp()});
-  }else currentProfile=snap.data();
+    // Automatically grant new Google sign-ins Viewer access.
+    currentProfile={email:user.email,role:"viewer",status:"approved",displayName:user.displayName||""};
+    await ref.set({...currentProfile,createdAt:firebase.firestore.FieldValue.serverTimestamp()},{merge:true});
+  }else{
+    currentProfile=snap.data();
+    // Automatically approve existing pending accounts as Viewer.
+    // Never auto-restore revoked accounts or override an Admin's chosen role.
+    if(currentProfile.status==="pending"){
+      currentProfile={...currentProfile,role:"viewer",status:"approved",displayName:currentProfile.displayName||user.displayName||""};
+      await ref.set({...currentProfile,updatedAt:firebase.firestore.FieldValue.serverTimestamp()},{merge:true});
+    }
+  }
 
   // Keep the active session in sync with Admin changes (approve, role change, revoke).
   if(userAccessUnsubscribe){try{userAccessUnsubscribe()}catch(e){}userAccessUnsubscribe=null;}

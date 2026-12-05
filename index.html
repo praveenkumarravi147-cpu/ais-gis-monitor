@@ -110,6 +110,13 @@ html.aisgis-cached-session #signOutBtn{display:inline-block!important}html.aisgi
 .dtools select{border:1px solid #d7e0ea;border-radius:8px;padding:9px;background:#fff}
 .dofficers tbody tr{cursor:pointer}.dofficers tbody tr:hover td{background:#f3f7fd}
 </style>
+<style>
+.retalert{border-radius:10px;padding:12px 14px;margin:12px 0;font-size:13px;line-height:1.6;cursor:pointer;border:1px solid}
+.retalert.red{background:#fef1f0;border-color:#f3c3bf;color:#9b2c26}
+.retalert.amber{background:#fff7e8;border-color:#f0d9a8;color:#8a5a0c}
+.retalert b{font-weight:800}
+.pill.ret{background:#fde8e6;color:#9b2c26}.pill.soon{background:#fff0d6;color:#8a5a0c}.pill.na{background:#eef1f5;color:#68778b}
+</style>
 </head>
 <body class="auth-pending"><script>try{if(localStorage.getItem("aisgis_signed_in")==="1")document.documentElement.classList.add("aisgis-cached-session");if(localStorage.getItem("aisgis_last_admin_nav")==="1")document.documentElement.classList.add("aisgis-cached-admin")}catch(e){}</script><div class="layout">
 <aside class="side"><div class="brand">AISGIS MONITORING PORTAL<small>Treasuries & Accounts · Tamil Nadu</small></div><nav class="nav">
@@ -119,6 +126,12 @@ html.aisgis-cached-session #signOutBtn{display:inline-block!important}html.aisgi
 <section class="view active" id="dashboard">
 <div id="setup" class="notice info">First-time setup: upload your IAS, IPS and IFS master lists in Master Data. After saving them, monthly uploads will only require deduction details.</div>
 <div class="cards"><div class="metric"><small>Master officers</small><strong id="total">0</strong><em>IAS + IPS + IFS</em></div><div class="metric"><small>Paid (selected month)</small><strong id="paid">0</strong><em id="paidSub">Confirmed officers</em></div><div class="metric"><small>Pending (selected month)</small><strong id="pending">0</strong><em>Not yet recorded as deducted</em></div><div class="metric"><small>Amount collected (selected month)</small><strong id="amount">₹0</strong><em>Confirmed deductions, all services</em></div></div>
+<div id="retireAlert"></div>
+<div class="panel" id="retirePanel"><div class="panelhead"><h2>Retirement watch (age 60)</h2><span class="small">From date of birth in master list</span></div>
+<div class="row" style="align-items:flex-end"><div class="field"><label>Show</label><select id="retireFilter"><option value="current">Retiring this month</option><option value="next3">Next 3 months</option><option value="next12">Next 12 months</option><option value="past">Retired earlier, still Active in master</option><option value="nodob">DOB missing / unreadable</option></select></div><div class="field"><label>Service</label><select id="retireService"><option value="">All services</option><option>IAS</option><option>IPS</option><option>IFS</option></select></div><div class="field"><button class="btn dark" onclick="downloadRetirement()">↓ Download Excel</button></div></div>
+<div id="retireSummary" class="small" style="margin:4px 0 8px"></div>
+<div class="tablewrap"><table><thead><tr><th>Officer</th><th>Service</th><th>Designation</th><th>Date of birth</th><th>Retirement date</th><th>Status</th></tr></thead><tbody id="retireRows"><tr><td colspan="6" class="empty">Upload master list to see retirements.</td></tr></tbody></table></div>
+<p class="small">Rule used: retirement on the afternoon of the last day of the month in which the officer attains 60; if born on the 1st of a month, on the last day of the previous month (AIS retirement rules). Please verify against official orders.</p></div>
 <div class="panel" id="svcPanel"><div class="panelhead"><h2>Service-wise monthly position</h2><div class="row" style="align-items:center"><button class="btn dark" onclick="downloadMonthReport()">↓ Month report (Excel)</button><label class="small" for="dashMonth">Subscription month</label><select id="dashMonth" style="padding:9px;border:1px solid var(--line);border-radius:8px"></select></div></div>
 <div id="svcCards" class="cards3"></div>
 <div id="svcDetail"></div>
@@ -693,7 +706,7 @@ function showOfficer(uid){
  let m=db.master.find(x=>x.uid===uid);if(!m)return;
  let ev=db.events.filter(e=>e.masterUid===uid).sort((a,b)=>(a.month||'').localeCompare(b.month||''));
  $('modalTitle').textContent=m.name+' · '+m.service+' · '+(m.recordStatus||'Active');
- let base={ 'Official name':m.name,'Service':m.service,'IAS / IPS / IFS ID':m.id,'GPF / PRAN':m.gpf,'IFHRMS ID':m.ifhrms,'Designation':m.designation,'Office':m.office,'Current register status':m.recordStatus||'Active','Master source file':m.file};
+ let base={ 'Official name':m.name,'Service':m.service,'IAS / IPS / IFS ID':m.id,'GPF / PRAN':m.gpf,'IFHRMS ID':m.ifhrms,'Designation':m.designation,'Office':m.office,'Current register status':m.recordStatus||'Active','Date of birth':(findDOB(m).date?fmtD(findDOB(m).date):findDOB(m).raw),'Retirement date (age 60)':(findDOB(m).date?fmtD(retireDate(findDOB(m).date)):''),'Master source file':m.file};
  let pay=ev.map(e=>`<tr><td>${esc(monthLabel(e.month))}</td><td>${esc(monthLabel(e.salaryMonth))}</td><td>₹${Number(e.amount||0).toLocaleString('en-IN')}</td><td>${esc(e.district)}</td><td>${esc(e.token)}</td><td>${esc(e.settlementDate)}</td><td>${esc(e.remark||e.status)}</td><td><button class="btn" onclick="showEventDetails('${esc(e.uploadId||'')}',${db.events.indexOf(e)})">All Excel fields</button></td></tr>`).join('');
  $('modalBody').innerHTML=`<h3>Officer register details</h3><div class="detailgrid">${detailHtml(base)}${detailHtml(m.details)}</div><h3 style="margin-top:22px">Monthly deduction history</h3><div class="tablewrap"><table><thead><tr><th>Subscription month</th><th>Salary month</th><th>Amount</th><th>District / PAO</th><th>Token</th><th>Settlement date</th><th>Remarks</th><th>Source details</th></tr></thead><tbody>${pay||'<tr><td colspan="8">No confirmed deductions linked to this officer.</td></tr>'}</tbody></table></div><h3 style="margin-top:22px">Officer movement history</h3><div>${(m.movement||[]).map(x=>`<p class="detail">${esc(x.date)} · <b>${esc(x.status)}</b> · ${esc(x.note)}</p>`).join('')||'<p class="small">No movement recorded.</p>'}</div>`;
  $('officerModal').classList.add('show');
@@ -824,7 +837,82 @@ function downloadDistrict(){
  XLSX.writeFile(wb,'GIS_'+d.replace(/[^A-Za-z0-9]+/g,'_')+'_'+monthLabel(month).replace(' ','-')+'.xlsx');
 }
 $('districtRows').addEventListener('click',e=>{const tr=e.target.closest('tr.distrow');if(tr)openDistrict(tr.dataset.d)});
-function renderAll(){renderDashboard();renderMaster();renderReview();renderHistory();renderUploadRegister();renderDistrict()}
+
+/* ===== Retirement watch (age 60) ===== */
+const MON3=['jan','feb','mar','apr','may','jun','jul','aug','sep','oct','nov','dec'];
+function parseDOB(v){
+ if(v==null)return null;let t=String(v).trim();if(!t)return null;let d,mo,y,m;
+ if(/^\d{4,5}(\.\d+)?$/.test(t)&&Number(t)>10000&&Number(t)<80000){let dt=new Date(Math.round((Number(t)-25569)*86400000));return new Date(Date.UTC(dt.getUTCFullYear(),dt.getUTCMonth(),dt.getUTCDate()));}
+ if(m=t.match(/^(\d{4})[-\/.](\d{1,2})[-\/.](\d{1,2})/)){y=+m[1];mo=+m[2];d=+m[3];}
+ else if(m=t.match(/^(\d{1,2})[-\/.\s]+(\d{1,2})[-\/.\s]+(\d{2,4})/)){d=+m[1];mo=+m[2];y=+m[3];if(y<100)y+=(y<=10?2000:1900);}
+ else if(m=t.match(/^(\d{1,2})[-\/.\s]+([A-Za-z]{3})[A-Za-z]*[-\/.,\s]+(\d{2,4})/)){d=+m[1];mo=MON3.indexOf(m[2].toLowerCase())+1;y=+m[3];if(y<100)y+=(y<=10?2000:1900);}
+ else return null;
+ if(!(mo>=1&&mo<=12&&d>=1&&d<=31&&y>1900&&y<2100))return null;
+ return new Date(Date.UTC(y,mo-1,d));
+}
+function findDOB(m){
+ for(const [k,v] of Object.entries(m.details||{})){const n=norm(k);if(n==='dob'||n.includes('date of birth')||n.includes('birth')||n==='d o b')return {raw:v,date:parseDOB(v)};}
+ return {raw:'',date:null};
+}
+function retireDate(dob){ // last day of month of 60th birthday; born on 1st -> last day of previous month
+ let y=dob.getUTCFullYear()+60,mo=dob.getUTCMonth();
+ if(dob.getUTCDate()===1)mo-=1;
+ return new Date(Date.UTC(y,mo+1,0));
+}
+function fmtD(d){return d?String(d.getUTCDate()).padStart(2,'0')+'-'+MON3[d.getUTCMonth()].replace(/^./,c=>c.toUpperCase())+'-'+d.getUTCFullYear():''}
+function retireList(){
+ const now=new Date(),cur=Date.UTC(now.getFullYear(),now.getMonth(),1);
+ return db.master.filter(m=>(m.recordStatus||'Active')==='Active').map(m=>{
+  const b=findDOB(m),r=b.date?retireDate(b.date):null;
+  let diff=null;if(r)diff=(r.getUTCFullYear()-now.getFullYear())*12+(r.getUTCMonth()-now.getMonth());
+  return {m,raw:b.raw,dob:b.date,ret:r,diff};
+ });
+}
+function retireStatus(x){
+ if(!x.ret)return '<span class="pill na">DOB not readable</span>';
+ if(x.diff<0)return '<span class="pill ret">Retired – update register</span>';
+ if(x.diff===0)return '<span class="pill ret">Retiring this month</span>';
+ if(x.diff<=3)return '<span class="pill soon">In '+x.diff+' month'+(x.diff>1?'s':'')+'</span>';
+ return '<span class="pill na">In '+x.diff+' months</span>';
+}
+function retireFiltered(){
+ const f=$('retireFilter')?.value||'current',sv=$('retireService')?.value||'';
+ return retireList().filter(x=>(!sv||x.m.service===sv)).filter(x=>{
+  if(f==='nodob')return !x.ret;
+  if(!x.ret)return false;
+  if(f==='current')return x.diff===0;
+  if(f==='next3')return x.diff>=0&&x.diff<=3;
+  if(f==='next12')return x.diff>=0&&x.diff<=12;
+  if(f==='past')return x.diff<0;
+  return false;
+ }).sort((a,b)=>(a.ret?a.ret.getTime():9e15)-(b.ret?b.ret.getTime():9e15)||String(a.m.name).localeCompare(String(b.m.name)));
+}
+let retireToasted=false;
+function renderRetirement(){
+ if(!$('retireRows'))return;
+ const all=retireList(),cur=all.filter(x=>x.ret&&x.diff===0),past=all.filter(x=>x.ret&&x.diff<0),nxt=all.filter(x=>x.ret&&x.diff===1),nodob=all.filter(x=>!x.ret);
+ const mname=new Date().toLocaleString('en-GB',{month:'long',year:'numeric'});
+ let h='';
+ if(cur.length)h+=`<div class="retalert red" onclick="setRetireFilter('current')"><b>🔔 ${cur.length} officer${cur.length>1?'s':''} retiring in ${mname}:</b> ${cur.slice(0,6).map(x=>esc(x.m.name)+' ('+x.m.service+', '+fmtD(x.ret)+')').join('; ')}${cur.length>6?' …':''} <u>Tap to view</u></div>`;
+ if(past.length)h+=`<div class="retalert amber" onclick="setRetireFilter('past')"><b>⚠ ${past.length} officer${past.length>1?'s':''} past age-60 retirement date but still Active in master.</b> Please update their status in Master Data. <u>Tap to view</u></div>`;
+ if(nxt.length)h+=`<div class="retalert amber" onclick="setRetireFilter('next3')"><b>ℹ ${nxt.length} officer${nxt.length>1?'s':''} retiring next month.</b> <u>Tap to view</u></div>`;
+ if(all.length&&nodob.length===all.length)h+=`<div class="retalert amber">Date of birth column was not found in the master list, so retirement dates cannot be shown. Re-upload the master list with a "Date of Birth" column.</div>`;
+ $('retireAlert').innerHTML=h;
+ if(cur.length&&!retireToasted){retireToasted=true;notify('🔔 '+cur.length+' officer(s) retiring this month');}
+ const rows=retireFiltered();
+ $('retireSummary').textContent=`${rows.length} officer${rows.length===1?'':'s'} shown · ${cur.length} retiring in ${mname} · ${nodob.length} with DOB missing/unreadable`;
+ $('retireRows').innerHTML=rows.slice(0,1000).map(x=>`<tr><td><b>${esc(x.m.name)}</b></td><td>${esc(x.m.service)}</td><td>${esc(x.m.designation)}</td><td>${x.dob?fmtD(x.dob):esc(x.raw)}</td><td><b>${x.ret?fmtD(x.ret):'—'}</b></td><td>${retireStatus(x)}</td></tr>`).join('')||'<tr><td colspan="6" class="empty">No officers in this view.</td></tr>';
+}
+function setRetireFilter(v){$('retireFilter').value=v;renderRetirement();$('retirePanel').scrollIntoView({behavior:'smooth'})}
+function downloadRetirement(){
+ const rows=retireFiltered();if(!rows.length)return notify('No officers in this view.');
+ const label=$('retireFilter').options[$('retireFilter').selectedIndex].text;
+ const data=rows.map((x,i)=>({'Sl.No':i+1,Name:x.m.name,Service:x.m.service,'IAS ID':x.m.id,'GPF / PRAN':x.m.gpf,IFHRMS:x.m.ifhrms,Designation:x.m.designation,Office:x.m.office,'Date of birth':x.dob?fmtD(x.dob):x.raw,'Retirement date (age 60)':x.ret?fmtD(x.ret):'','Status':x.ret?(x.diff<0?'Retired – still Active in master':x.diff===0?'Retiring this month':'Retiring in '+x.diff+' months'):'DOB not readable'}));
+ const wb=XLSX.utils.book_new();XLSX.utils.book_append_sheet(wb,XLSX.utils.json_to_sheet(data),xlName('Retirement'));
+ XLSX.writeFile(wb,'GIS_Retirement_'+label.replace(/[^A-Za-z0-9]+/g,'_')+'_'+new Date().toISOString().slice(0,10)+'.xlsx');
+}
+$('retireFilter').onchange=renderRetirement;$('retireService').onchange=renderRetirement;
+function renderAll(){renderDashboard();renderRetirement();renderMaster();renderReview();renderHistory();renderUploadRegister();renderDistrict()}
 $('masterSearch').oninput=renderMaster;if($('masterStatusFilter'))$('masterStatusFilter').onchange=renderMaster;if($('districtMonth'))$('districtMonth').onchange=renderDistrict;if($('districtService'))$('districtService').onchange=renderDistrict;['historySearch','historyService','historyYear'].forEach(id=>$(id).addEventListener(id==='historySearch'?'input':'change',renderHistory));
 function exportMaster(){
  if(!db.master.length)return notify('No master list to export.');

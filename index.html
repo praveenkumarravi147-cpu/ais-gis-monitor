@@ -72,30 +72,39 @@ html.aisgis-cached-session #signOutBtn{display:inline-block!important}html.aisgi
 .svcwarn{margin-top:8px;font-size:12px;color:#991b1b;background:#fef2f2;border:1px solid #fecaca;border-radius:8px;padding:6px 8px}
 .svctap{cursor:pointer;border-radius:8px;padding:9px 6px}.svctap:hover,.svcsel{background:#eef4ff}.svctap b{font-size:20px}.svcwarn{cursor:pointer}
 @media(max-width:760px){.cards3{grid-template-columns:1fr}}
-
-/* ===== Hamburger sidebar toggle + PRAVEEN watermark ===== */
-.topleft{display:flex;align-items:flex-start;gap:12px;min-width:0}
-.hamb{flex:0 0 auto;width:44px;height:44px;border:0;border-radius:10px;background:var(--navy);color:#fff;font-size:24px;line-height:1;cursor:pointer;display:flex;align-items:center;justify-content:center;margin-top:2px}
-.hamb:active{transform:scale(.95)}
-.side{position:fixed!important;inset:0 auto 0 0!important;width:260px!important;max-width:85vw;z-index:9000;transform:translateX(-105%);transition:transform .25s ease;overflow-y:auto;box-shadow:none;padding:22px 14px!important}
-body.nav-open .side{transform:translateX(0);box-shadow:6px 0 30px #0006}
-.side .nav{display:block!important;overflow:visible!important;margin-top:22px!important}
-.side .nav button{display:block!important;width:100%!important;white-space:normal!important;padding:12px!important}
-.side .sidefoot{display:block!important}
-.sideback{display:none;position:fixed;inset:0;background:#0007;z-index:8999}
-body.nav-open .sideback{display:block}
-.layout{display:block!important}
-.main{margin-left:0!important;width:100%!important;max-width:none!important}
-body::after{content:"";position:fixed;inset:0;z-index:99999;pointer-events:none;opacity:.14;
-background-image:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='260' height='190'><text x='130' y='95' text-anchor='middle' dominant-baseline='middle' transform='rotate(-30 130 95)' font-family='Arial,sans-serif' font-size='30' font-weight='800' letter-spacing='4' fill='%23808080'>PRAVEEN</text></svg>");
-background-repeat:repeat}
-@media print{body::after{opacity:.1}}
+</style>
+<style>
+/* ===== Hamburger menu + Pages by PRAVEEN ===== */
+.menubtn{display:inline-flex;align-items:center;justify-content:center;width:42px;height:42px;margin:0 0 12px;border:1px solid var(--line);border-radius:10px;background:#fff;color:var(--navy);font-size:22px;line-height:1;cursor:pointer;box-shadow:0 3px 10px #142b4912}
+.menubtn:active{background:#eef3f9}
+.scrim{display:none;position:fixed;inset:0;background:#0b1626aa;z-index:999}
+.creator{margin-top:18px;padding-top:14px;border-top:1px solid #ffffff25}
+.creator .chead{font:800 11px Manrope;letter-spacing:1.2px;color:#8fb0d6;padding:0 10px 8px}
+.creator a{display:block;color:#cbd7e5;text-decoration:none;padding:10px 12px;border-radius:9px;margin:3px 0;font-weight:700;font-size:13px}
+.creator a:hover{background:#ffffff1b;color:#fff}
+.creator a small{display:block;font-weight:400;color:#8fa6c0;font-size:11px;margin-top:2px}
+.creator .cby{padding:8px 10px 0;font-size:11px;color:#8fa6c0}
+.side{overflow-y:auto}
+@media(max-width:1100px){
+ .side{position:fixed!important;inset:0 auto 0 0!important;width:275px!important;height:100%;padding:22px 14px!important;transform:translateX(-105%);transition:transform .25s ease;z-index:1000}
+ body.nav-open .side{transform:none;box-shadow:8px 0 30px #00000055}
+ body.nav-open .scrim{display:block}
+ .main{margin-left:0!important;width:100%!important}
+ .nav{display:block!important;overflow:visible!important;margin-top:22px!important}
+ .nav button{width:100%!important;white-space:normal!important;padding:12px!important}
+ .sidefoot{display:block!important}
+ .layout{display:flex!important}
+}
+@media(min-width:1101px){
+ body.side-collapsed .side{display:none}
+ body.side-collapsed .main{margin-left:0;width:100%}
+}
 </style>
 </head>
-<body class="auth-pending"><script>try{if(localStorage.getItem("aisgis_signed_in")==="1")document.documentElement.classList.add("aisgis-cached-session");if(localStorage.getItem("aisgis_last_admin_nav")==="1")document.documentElement.classList.add("aisgis-cached-admin")}catch(e){}</script><div class="layout"><div class="sideback" onclick="toggleSide(false)"></div>
+<body class="auth-pending"><script>try{if(localStorage.getItem("aisgis_signed_in")==="1")document.documentElement.classList.add("aisgis-cached-session");if(localStorage.getItem("aisgis_last_admin_nav")==="1")document.documentElement.classList.add("aisgis-cached-admin")}catch(e){}</script><div class="layout">
 <aside class="side"><div class="brand">AISGIS MONITORING PORTAL<small>Treasuries & Accounts · Tamil Nadu</small></div><nav class="nav">
-<button class="active" data-view="dashboard">▦ Dashboard</button><button data-view="master">♙ Master Data</button><button data-view="upload">⇧ Monthly Upload</button><button data-view="review">☷ Match Review</button><button data-view="history">▤ Officer History & Reports</button><button data-view="users" id="usersNav" style="display:none" aria-hidden="true">♙ User Access</button></nav><div class="sidefoot">AIS Group Insurance Scheme<br>Monthly subscription monitoring<br>Browser-based workspace</div></aside>
-<main class="main"><header class="top"><div class="topleft"><button class="hamb" id="hambBtn" aria-label="Menu" onclick="toggleSide()">☰</button><div><div class="eyebrow">DEPARTMENT MONITORING PORTAL</div><h1 id="title">Dashboard overview</h1><div class="muted" id="subtitle">One permanent master register · cumulative monthly reconciliation</div></div></div><div class="authbar"><span class="authstatus" id="authStatus">Connecting…</span><button class="btn" id="signOutBtn" onclick="signOutUser()" style="display:none">Sign out</button></div></header>
+<button class="active" data-view="dashboard">▦ Dashboard</button><button data-view="master">♙ Master Data</button><button data-view="upload">⇧ Monthly Upload</button><button data-view="review">☷ Match Review</button><button data-view="history">▤ Officer History & Reports</button><button data-view="users" id="usersNav" style="display:none" aria-hidden="true">♙ User Access</button></nav><div class="creator"><div class="chead">PAGES BY PRAVEEN</div><div id="praveenPages"></div><div class="cby">Site created by PRAVEEN</div></div><div class="sidefoot">AIS Group Insurance Scheme<br>Monthly subscription monitoring<br>Browser-based workspace</div></aside>
+<div class="scrim" id="scrim"></div><main class="main"><header class="top"><div><button class="menubtn" id="menuBtn" type="button" aria-label="Open menu" aria-expanded="false">☰</button><div class="eyebrow">DEPARTMENT MONITORING PORTAL</div><h1 id="title">Dashboard overview</h1><div class="muted" id="subtitle">One permanent master register · cumulative monthly reconciliation</div></div><div class="authbar"><span class="authstatus" id="authStatus">Connecting…</span><button class="btn" id="signOutBtn" onclick="signOutUser()" style="display:none">Sign out</button></div></header>
 
 <section class="view active" id="dashboard">
 <div id="setup" class="notice info">First-time setup: upload your IAS, IPS and IFS master lists in Master Data. After saving them, monthly uploads will only require deduction details.</div>
@@ -763,6 +772,36 @@ function exportMaster(){
 }
 function downloadReport(){if(!db.master.length)return notify('No master data.');let y=$('historyYear').value||'2026',months=allMonths(y);let rows=db.master.map(m=>{let o={Officer:m.name,Service:m.service,IAS_ID:m.id,GPF_PRAN:m.gpf,IFHRMS:m.ifhrms};months.forEach(mon=>{let x=statusFor(m.uid,mon);o[monthLabel(mon)]=x.paid?`PAID ₹${x.amount}`:'PENDING';if(x.paid)o[monthLabel(mon)+' Remarks']=x.events.map(e=>e.remark).join('; ')});o['Paid months']=new Set(db.events.filter(e=>e.masterUid===m.uid&&e.status==='Confirmed'&&e.month.startsWith(y)).map(e=>e.month)).size;return o});let wb=XLSX.utils.book_new();XLSX.utils.book_append_sheet(wb,XLSX.utils.json_to_sheet(rows),'Officer Month History');XLSX.utils.book_append_sheet(wb,XLSX.utils.json_to_sheet(db.uploads),'Upload Log');XLSX.writeFile(wb,'AIS_GIS_'+y+'_Officer_Month_History.xlsx')}
 load();renderAll();
-</script><script>function toggleSide(f){document.body.classList.toggle("nav-open",typeof f==="boolean"?f:undefined)}
-document.addEventListener("click",function(e){if(e.target.closest&&e.target.closest(".side .nav button"))toggleSide(false)});
-document.addEventListener("keydown",function(e){if(e.key==="Escape")toggleSide(false)});</script></body></html>
+</script><script>
+/* ===== Menu toggle + Pages by PRAVEEN ===== */
+/* Add or edit your pages here: {name, url, note} */
+const PRAVEEN_PAGES=[
+  {name:"AISGIS Monitoring Portal",url:"./",note:"This site"}
+  /* ,{name:"Your other page",url:"https://avi147-cpu.github.io/your-page/",note:"short note"} */
+];
+(function(){
+  const body=document.body,btn=document.getElementById("menuBtn"),scrim=document.getElementById("scrim");
+  const mobile=()=>window.matchMedia("(max-width:1100px)").matches;
+  function setOpen(o){
+    if(mobile()){body.classList.toggle("nav-open",o);}
+    else{body.classList.toggle("side-collapsed",!o);}
+    btn.setAttribute("aria-expanded",o?"true":"false");
+  }
+  function isOpen(){return mobile()?body.classList.contains("nav-open"):!body.classList.contains("side-collapsed");}
+  btn.addEventListener("click",()=>setOpen(!isOpen()));
+  scrim.addEventListener("click",()=>setOpen(false));
+  document.addEventListener("keydown",e=>{if(e.key==="Escape"&&mobile())setOpen(false);});
+  document.querySelector(".side").addEventListener("click",e=>{
+    if(mobile()&&e.target.closest(".nav button, .creator a"))setOpen(false);
+  });
+  window.addEventListener("resize",()=>{body.classList.remove("nav-open");});
+  const box=document.getElementById("praveenPages");
+  PRAVEEN_PAGES.forEach(p=>{
+    const a=document.createElement("a");a.href=p.url;
+    if(!/^\.\/?$/.test(p.url)){a.target="_blank";a.rel="noopener";}
+    a.textContent="↗ "+p.name;
+    if(p.note){const s=document.createElement("small");s.textContent=p.note;a.appendChild(s);}
+    box.appendChild(a);
+  });
+})();
+</script></body></html>

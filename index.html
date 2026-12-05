@@ -109,7 +109,7 @@ html.aisgis-cached-session #bootScreen{display:flex!important}html.aisgis-cached
       if(!boot)return;
       boot.classList.add("show");
       const msg=boot.querySelector(".bootbox p");
-      if(msg)msg.textContent="AISGIS is taking too long to connect to Firebase Authentication. Check your internet connection, confirm Firebase is configured for this website domain, and retry.";
+      if(msg)msg.textContent="Firebase Authentication has not finished restoring this browser session. This may happen when Chrome's saved Firebase persistence is unavailable. Try Retry; if it repeats, clear site data for this website and sign in again.";
       const spin=boot.querySelector(".bootspinner");if(spin)spin.style.display="none";
       let btn=document.getElementById("aisgisRestoreRetry");
       if(!btn){btn=document.createElement("button");btn.id="aisgisRestoreRetry";btn.className="btn primary";btn.textContent="Retry";btn.style.cssText="margin-top:18px;padding:12px 24px;border-radius:9px";btn.onclick=function(){location.reload()};boot.querySelector(".bootbox").appendChild(btn);}
@@ -135,6 +135,16 @@ const SUPER_ADMIN_EMAIL = "praveenkumarravi147@gmail.com";
 firebase.initializeApp(firebaseConfig);
 const auth=firebase.auth(), cloud=firebase.firestore(), fileStore=firebase.storage();
 let currentUser=null,currentProfile=null,cloudReady=false,cloudWriteTimer=null;
+// Try LOCAL persistence first, then SESSION/NONE if browser site storage is unavailable.
+async function initializeAuthPersistence(){
+  const modes=[firebase.auth.Auth.Persistence.LOCAL,firebase.auth.Auth.Persistence.SESSION,firebase.auth.Auth.Persistence.NONE];
+  let lastError=null;
+  for(const mode of modes){
+    try{await withTimeout(auth.setPersistence(mode),7000,"Firebase persistence initialization");return mode;}
+    catch(e){lastError=e;}
+  }
+  throw lastError||new Error("Firebase Auth persistence could not be initialized.");
+}
 
 const sharedStateRef=cloud.collection("portalData").doc("shared").collection("records").doc("main");
 function safeFileName(name){return String(name||"workbook.xlsx").replace(/[^a-z0-9._-]+/gi,"_").slice(0,120)}
@@ -261,7 +271,11 @@ async function setUserAccess(uid,status){
   await cloud.collection("users").doc(uid).update({role,status,updatedAt:firebase.firestore.FieldValue.serverTimestamp()});
   notify("User access updated.");refreshUsers();
 }
-auth.onAuthStateChanged(user=>{
+let authObserverStarted=false;
+function startAuthObserver(){
+ if(authObserverStarted)return;
+ authObserverStarted=true;
+ auth.onAuthStateChanged(user=>{
   if(user){
     try{localStorage.setItem("aisgis_signed_in","1")}catch(e){}
     document.documentElement.classList.add("aisgis-cached-session");
@@ -287,8 +301,17 @@ auth.onAuthStateChanged(user=>{
     showAuth("Continue using your department-approved Google account.");
     userRequestedSignOut=false;
   }
-});
 
+ });
+}
+initializeAuthPersistence().then(startAuthObserver).catch(error=>{
+ const boot=document.getElementById("bootScreen");
+ boot.classList.add("show");
+ document.querySelector("#bootScreen .bootbox p").textContent="Firebase session storage could not initialize: "+error.message+" Please enable site storage for this GitHub Pages website and retry.";
+ document.querySelector("#bootScreen .bootspinner").style.display="none";
+ let retry=document.getElementById("aisgisRestoreRetry");
+ if(!retry){retry=document.createElement("button");retry.id="aisgisRestoreRetry";retry.className="btn primary";retry.textContent="Retry";retry.style.cssText="margin-top:18px;padding:12px 24px;border-radius:9px";retry.onclick=()=>location.reload();document.querySelector("#bootScreen .bootbox").appendChild(retry);}
+});
 const DB='ais_gis_monitor_v2';let db={master:[],uploads:[],events:[],reviews:[],masterFiles:{}};let selectedPayment=null;
 const $=id=>document.getElementById(id);
 function notify(s){$('toast').textContent=s;$('toast').classList.add('show');setTimeout(()=>$('toast').classList.remove('show'),3000)}

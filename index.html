@@ -192,6 +192,7 @@ html.dark-mode [style*="color:#142b49"],html.dark-mode [style*="color:#991b1b"]{
 <button class="active" data-view="dashboard">▦ Dashboard</button><button data-view="master">♙ Master Data</button><button data-view="upload">⇧ Monthly Upload</button><button data-view="review">☷ Match Review</button><button data-view="history">▤ Officer History & Reports</button><button data-view="backup">⛁ Backup & Restore</button><button data-view="users" id="usersNav" style="display:none" aria-hidden="true">♙ User Access</button></nav><div class="creator"><div class="chead">PAGES BY PRAVEEN</div><div id="praveenPages"></div><div class="cby">Site created by PRAVEEN</div></div><div class="sidefoot">AIS Group Insurance Scheme<br>Monthly subscription monitoring<br>Browser-based workspace</div></aside>
 <div class="scrim" id="scrim"></div><main class="main"><header class="top"><div><button class="menubtn" id="menuBtn" type="button" aria-label="Open menu" aria-expanded="false">☰</button><div class="eyebrow">DEPARTMENT MONITORING PORTAL</div><h1 id="title">Dashboard overview</h1><div class="muted" id="subtitle">One permanent master register · cumulative monthly reconciliation</div></div><div class="authbar"><span class="authstatus" id="authStatus">Connecting…</span><button class="btn" id="signOutBtn" onclick="signOutUser()" style="display:none">Sign out</button><button class="iconbtn" id="settingsBtn" type="button" onclick="openSettings()" aria-label="Settings" aria-haspopup="dialog" title="Settings"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9 a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3 a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06 a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg></button></div></header>
 
+<div id="cmpAlert" class="edit-only"></div>
 <section class="view active" id="dashboard">
 <div id="setup" class="notice info">First-time setup: upload your IAS, IPS and IFS master lists in Master Data. After saving them, monthly uploads will only require deduction details.</div>
 <div class="cards"><div class="metric"><small>Master officers</small><strong id="total">0</strong><em>IAS + IPS + IFS</em></div><div class="metric"><small>Paid (selected month)</small><strong id="paid">0</strong><em id="paidSub">Confirmed officers</em></div><div class="metric"><small>Pending (selected month)</small><strong id="pending">0</strong><em>Not yet recorded as deducted</em></div><div class="metric"><small>Amount collected (selected month)</small><strong id="amount">₹0</strong><em>Confirmed deductions, all services</em></div></div>
@@ -213,6 +214,10 @@ html.dark-mode [style*="color:#142b49"],html.dark-mode [style*="color:#991b1b"]{
 </section>
 
 <section class="view edit-only" id="master">
+<div class="panel" id="cmpPanel"><div class="panelhead"><h2>Compare with current official list</h2></div>
+<div class="notice info">Select an official Tamil Nadu cadre list (Excel or CSV) with a <b>Name</b> column and at least one of Service, ID, GPF/PRAN or Designation. Your master list is not changed.</div>
+<div class="row"><div class="field"><label for="cmpService">Service in this file</label><select id="cmpService"><option>IAS</option><option>IPS</option><option>IFS</option></select></div><div class="field"><label for="cmpFile">Official list file</label><input type="file" id="cmpFile" accept=".xlsx,.xls,.csv"></div></div>
+<div id="cmpResult"></div></div>
 <div class="panel"><div class="panelhead"><h2>Permanent master officer register</h2><span class="pill neutral" id="masterCount">Not configured</span></div>
 <div class="notice info">Upload your IAS, IPS and IFS master lists once. The officer register and original Excel files are saved to the shared portal cloud archive for access from other authorized browsers and systems. You do not need to upload them every month. Use Replace to update a service list when your official master changes.</div>
 <div class="grid2">
@@ -1248,5 +1253,52 @@ const PRAVEEN_PAGES=[
     notify('Settings reset to defaults');
   };
   applySettings();syncControls();
+})();
+</script><script>
+/* ===== Compare official list with master ===== */
+(function(){
+  const KEY='aisgis_compare_v1';
+  const read=()=>{try{return JSON.parse(localStorage.getItem(KEY)||'{}')}catch(e){return {}}};
+  function compare(rows,service){
+    const {i,h}=findHeaderLoose(rows);
+    const c={name:ix(h,['name of the ais officer','officer name','name']),service:ix(h,['service']),id:ix(h,['ias id','ips id','ifs id','officer id','id no']),gpf:ix(h,['gpf','pran']),designation:ix(h,['designation']),office:ix(h,['office','department'])};
+    const get=(r,k)=>c[k]>=0?String(r[c[k]]??'').trim():'';
+    const off=rows.slice(i+1).map(r=>({name:get(r,'name'),sv:(get(r,'service')||service).toUpperCase(),id:get(r,'id'),gpf:get(r,'gpf'),designation:get(r,'designation'),office:get(r,'office')})).filter(o=>o.name&&o.sv===service);
+    if(!off.length)throw Error('No '+service+' officers found in this file.');
+    const mine=db.master.filter(m=>m.service===service&&(m.recordStatus||'Active')==='Active');
+    const used=new Set(),match=new Map();
+    const take=(o,m)=>{match.set(o,m);used.add(m)};
+    for(const k of ['id','gpf'])off.forEach(o=>{if(match.has(o)||!idNorm(o[k]))return;const m=mine.find(m=>!used.has(m)&&idNorm(m[k])===idNorm(o[k]));if(m)take(o,m)});
+    off.forEach(o=>{if(match.has(o))return;const m=mine.find(m=>!used.has(m)&&core(m.name)===core(o.name));if(m)take(o,m)});
+    const out=[],row=(type,o,m,note)=>out.push({Result:type,Service:service,'Official list name':o?o.name:'','Master list name':m?m.name:'',Designation:(o||m).designation||'',Office:(o||m).office||'',Remarks:note||''});
+    off.forEach(o=>{
+      const m=match.get(o);
+      if(m){const d=['designation','office'].filter(k=>o[k]&&norm(o[k])!==norm(m[k])).map(k=>k+': "'+(m[k]||'blank')+'" → "'+o[k]+'"');if(d.length)row('Details differ',o,m,d.join('; '));return}
+      let best=null,sc=0;mine.forEach(x=>{if(!used.has(x)){const v=sim(o.name,x.name);if(v>sc){sc=v;best=x}}});
+      if(sc>=75){used.add(best);row('Check spelling',o,best,Math.round(sc)+'% name match')}else row('Missing in master',o,null);
+    });
+    mine.filter(m=>!used.has(m)).forEach(m=>row('Not in official list',null,m,'Verify transfer, retirement or spelling'));
+    return {out,total:off.length,mine:mine.length,at:new Date().toLocaleString('en-IN')};
+  }
+  const count=(r,t)=>r.out.filter(x=>x.Result===t).length;
+  function render(){
+    const all=read(),list=Object.entries(all);
+    $('cmpAlert').innerHTML=list.map(([sv,r])=>{const n=count(r,'Missing in master');return n?'<div class="retalert red" role="alert" onclick="go(\'master\')"><b>⚠ '+n+' '+esc(sv)+' officer'+(n>1?'s':'')+' in the official list missing from your master.</b> Checked '+esc(r.at)+'. <u>Tap to view</u></div>':''}).join('');
+    $('cmpResult').innerHTML=list.map(([sv,r])=>'<h3>'+esc(sv)+' · checked '+esc(r.at)+'</h3><div class="dchips">'+[['Official list',r.total],['Active in master',r.mine],...['Missing in master','Check spelling','Details differ','Not in official list'].map(t=>[t,count(r,t)])].map(a=>'<div class="dchip">'+a[0]+'<b>'+a[1]+'</b></div>').join('')+'</div>'+(r.out.length?'<div class="tablewrap" style="max-height:360px"><table><thead><tr><th>Result</th><th>Official list name</th><th>Master list name</th><th>Designation</th><th>Office</th><th>Remarks</th></tr></thead><tbody>'+r.out.map(x=>'<tr>'+['Result','Official list name','Master list name','Designation','Office','Remarks'].map(k=>'<td>'+esc(x[k])+'</td>').join('')+'</tr>').join('')+'</tbody></table></div>':'<div class="notice good">No differences found.</div>')).join('')+(list.length?'<div class="stbtns"><button class="btn dark" type="button" onclick="cmpDownload()">↓ Download differences (Excel)</button><button class="btn" type="button" onclick="cmpClear()">Clear results</button></div>':'');
+  }
+  window.cmpDownload=()=>{const wb=XLSX.utils.book_new();Object.entries(read()).forEach(([sv,r])=>XLSX.utils.book_append_sheet(wb,XLSX.utils.json_to_sheet(r.out),sv));XLSX.writeFile(wb,'AISGIS_List_Comparison.xlsx')};
+  window.cmpClear=()=>{localStorage.removeItem(KEY);render()};
+  $('cmpFile').addEventListener('change',async e=>{
+    const f=e.target.files[0],sv=$('cmpService').value;if(!f)return;
+    try{
+      if(!db.master.some(m=>m.service===sv))throw Error('Upload your '+sv+' master list first.');
+      const r=compare(await readRows(f),sv),all=read();all[sv]=r;
+      try{localStorage.setItem(KEY,JSON.stringify(all))}catch(x){throw Error('Could not save the result on this device.')}
+      render();const n=count(r,'Missing in master');
+      alert(n?'⚠ '+n+' '+sv+' officer(s) missing from your master list:\n\n'+r.out.filter(x=>x.Result==='Missing in master').slice(0,15).map(x=>'• '+x['Official list name']).join('\n')+(n>15?'\n…and '+(n-15)+' more':''):'No '+sv+' names are clearly missing. Check the results table for other differences.');
+    }catch(err){alert('Comparison failed: '+err.message)}
+    e.target.value='';
+  });
+  render();
 })();
 </script></body></html>

@@ -19,10 +19,16 @@
 .small{font-size:11px;color:var(--muted)}.notice{padding:12px 14px;border-radius:9px;font-size:12px;line-height:1.6;margin:12px 0}.info{background:#edf5ff;color:#244d82}.warn{background:#fff6e6;color:#80530e}.good{background:#eaf7f0;color:#176344}.pill{display:inline-block;border-radius:20px;padding:5px 9px;font-size:11px;font-weight:800}.ok{background:#e7f6ee;color:var(--green)}.bad{background:#fff0ef;color:var(--red)}.review{background:#fff5e5;color:var(--amber)}.neutral{background:#edf2f7;color:#516176}.tablewrap{overflow:auto;border:1px solid var(--line);border-radius:9px}table{border-collapse:collapse;width:100%;min-width:760px}th,td{padding:10px 11px;border-bottom:1px solid var(--line);font-size:12px;text-align:left;white-space:nowrap}th{background:#f7f9fc;color:#64748b;text-transform:uppercase;font-size:10px;letter-spacing:.5px}tr:last-child td{border:0}.row{display:flex;gap:12px;align-items:end;flex-wrap:wrap}.row>*{flex:1}.empty{text-align:center;color:var(--muted);padding:25px}.progress{height:8px;background:#edf1f6;border-radius:20px;overflow:hidden}.progress i{height:100%;display:block;background:var(--green)}.modal{display:none;position:fixed;inset:0;background:#07162999;z-index:50;padding:18px;overflow:auto}.modal.show{display:flex;align-items:flex-start;justify-content:center}.modalbox{background:white;border-radius:14px;padding:20px;width:min(900px,100%);margin:30px auto;box-shadow:0 20px 60px #0004}.detailgrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}.detail{background:#f7f9fc;padding:10px;border-radius:8px;overflow-wrap:anywhere}.detail small{display:block;color:var(--muted);margin-bottom:4px}.modal table{min-width:600px}.toast{display:none;position:fixed;bottom:18px;right:18px;background:var(--navy);color:white;padding:12px 16px;border-radius:9px;z-index:20}.toast.show{display:block}.candidate{border:1px solid var(--line);border-radius:9px;padding:10px;margin:6px 0;background:#fbfcfe}.candidate label{display:flex;gap:9px;align-items:flex-start;cursor:pointer}.candidate small{display:block;color:var(--muted);margin-top:3px}.hide{display:none!important}
 @media(max-width:850px){.side{width:190px}.main{margin-left:190px;width:calc(100% - 190px);padding:18px}.cards{grid-template-columns:repeat(2,1fr)}}@media(max-width:620px){.drop{min-height:82px;padding:12px;gap:10px}.drop:before{flex-basis:36px;width:36px;height:36px;font-size:21px}.drop:after{padding:8px 9px;font-size:10px}.layout{display:block}.side{position:static;width:100%;padding:12px}.brand{padding:4px 8px 12px}.nav{display:flex;overflow:auto;margin-top:10px}.nav button{white-space:nowrap;width:auto;padding:9px}.sidefoot{display:none}.main{margin:0;width:100%;padding:14px}.top{display:block}.top .btn{margin-top:10px}.grid2{grid-template-columns:1fr}.cards{grid-template-columns:repeat(2,1fr)}}
 
-body.auth-pending .layout{display:none!important}body.auth-pending #authScreen{display:flex!important}body.auth-pending #authStatus{visibility:hidden}#authScreen{display:none}
-.authscreen{position:fixed;inset:0;z-index:1000;display:flex;align-items:center;justify-content:center;padding:clamp(12px,3vw,32px);background:linear-gradient(135deg,#06172b35,#0a315535 55%,#071a2b45),url('https://images.unsplash.com/photo-1524492412937-b28074a5d7da?auto=format&fit=crop&w=2000&q=85') center/cover no-repeat}
+
+#bootScreen{display:none;position:fixed;inset:0;z-index:1100;align-items:center;justify-content:center;padding:24px;background:linear-gradient(145deg,#071a2b,#0b3152 60%,#06172b);color:#fff;text-align:center}
+#bootScreen.show{display:flex}
+.bootbox{width:min(420px,100%);padding:34px 28px;border:1px solid #ffffff35;border-radius:22px;background:#ffffff0d;box-shadow:0 24px 70px #0004}
+.bootbrand{font:800 32px Manrope;color:#60a5fa;letter-spacing:-1px}.bootbox h2{font:800 21px Manrope;margin:16px 0 8px}.bootbox p{font-size:13px;line-height:1.7;color:#d5e5f4}
+.bootspinner{width:34px;height:34px;border:3px solid #ffffff35;border-top-color:#60a5fa;border-radius:50%;margin:22px auto 0;animation:ais-spin .8s linear infinite}@keyframes ais-spin{to{transform:rotate(360deg)}}
+\nbody.auth-pending .layout{display:none!important}body.auth-pending #authStatus{visibility:hidden}#authScreen{display:none}
+.authscreen{position:fixed;inset:0;z-index:1000;display:flex;align-items:center;justify-content:center;padding:clamp(12px,3vw,32px);background:linear-gradient(135deg,#071a2b 0%,#0b3152 55%,#06172b 100%)}
 .authcard{width:min(1040px,100%);min-height:590px;display:grid;grid-template-columns:1.08fr .92fr;overflow:hidden;background:#fff;border:1px solid #ffffff55;border-radius:26px;padding:0;box-shadow:0 32px 100px #0006}
-.authvisual{position:relative;display:flex;flex-direction:column;justify-content:space-between;padding:clamp(24px,4vw,48px);color:white;background:linear-gradient(155deg,#082644c9,#0c4777a8 60%,#092b49d4),url('https://images.unsplash.com/photo-1524492412937-b28074a5d7da?auto=format&fit=crop&w=1400&q=85') center/cover}
+.authvisual{position:relative;display:flex;flex-direction:column;justify-content:space-between;padding:clamp(24px,4vw,48px);color:white;background:linear-gradient(155deg,#082644d9,#0c4777b8 60%,#092b49e3),url('https://images.unsplash.com/photo-1597040663342-45b6af3d8a37?auto=format&fit=crop&w=1400&q=85') center/cover}
 .authvisual:after{content:'';position:absolute;inset:0;background:linear-gradient(0deg,#061a30a8,transparent 60%);pointer-events:none}
 .authvisual>*{position:relative;z-index:1}
 .authvisual .brandchip{font:800 12px Manrope;letter-spacing:1.7px;border:1px solid #ffffff55;border-radius:30px;padding:10px 14px;width:max-content;background:#ffffff18;backdrop-filter:blur(8px)}
@@ -31,7 +37,7 @@ body.auth-pending .layout{display:none!important}body.auth-pending #authScreen{d
 .authbar{display:flex;align-items:center;justify-content:flex-end;gap:9px;flex-wrap:wrap;margin-left:auto}.authbar .authstatus{background:#eef3f9;border:1px solid #dce5ef;border-radius:999px;padding:8px 12px;max-width:260px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.authbar #signOutBtn{background:#142b49;color:#fff;border-color:#142b49;padding:9px 15px}.authbar #signOutBtn:hover{background:#203d61}
 .authstatus{font-size:11px;color:var(--muted);font-weight:700}.user-row{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:11px 0;border-bottom:1px solid var(--line);flex-wrap:wrap}
 .viewer-mode .edit-only{display:none!important}
-html.aisgis-cached-session #signOutBtn{display:inline-block!important}html.aisgis-cached-admin #usersNav{display:block!important}
+html.aisgis-cached-session #bootScreen{display:flex!important}html.aisgis-cached-session #authScreen{display:none!important}html.aisgis-cached-session #signOutBtn{display:inline-block!important}html.aisgis-cached-admin #usersNav{display:block!important}
 @media(max-width:700px){.authcard{grid-template-columns:1fr;min-height:auto;max-width:490px;max-height:calc(100dvh - 24px);overflow:auto}.authvisual{padding:22px 24px;min-height:190px}.authvisual h1{font-size:25px}.authvisual p{margin:8px 0;font-size:12px;line-height:1.6}.authvisual .visualfoot{display:none}.authform{padding:26px 24px}.authscreen{padding:12px}}@media(max-width:380px){.authvisual{min-height:160px}.authform{padding:20px}.authform .authbrandmark{font-size:29px}.authcard h2{font-size:23px}}
 </style></head>
 <body class="auth-pending"><script>try{if(localStorage.getItem("aisgis_signed_in")==="1")document.documentElement.classList.add("aisgis-cached-session");if(localStorage.getItem("aisgis_last_admin_nav")==="1")document.documentElement.classList.add("aisgis-cached-admin")}catch(e){}</script><div class="layout">
@@ -93,7 +99,7 @@ html.aisgis-cached-session #signOutBtn{display:inline-block!important}html.aisgi
 <div class="notice warn">For audit use, keep the original Treasury / PAO Excel files and downloaded reports according to departmental retention rules. This browser-based version is not a centrally managed database or an official accounting system.</div>
 </section>
 </main></div><div id="officerModal" class="modal" onclick="if(event.target===this)closeOfficer()"><div class="modalbox"><div class="panelhead"><h2 id="modalTitle">Officer details</h2><button class="btn" onclick="closeOfficer()">Close ✕</button></div><div id="modalBody"></div></div></div><div class="toast" id="toast"></div>
-<div class="authscreen" id="authScreen"><div class="authcard"><section class="authvisual"><div class="brandchip">AISGIS · TAMIL NADU</div><div><h1>GIS Subscription<br>Monitoring Portal</h1><p>Intelligent monitoring for the AIS Group Insurance Scheme. Track monthly subscriptions, reconcile treasury deductions, and review officer-wise records in one secure workspace.</p></div><div class="visualfoot">TREASURIES & ACCOUNTS · TAMIL NADU</div></section><section class="authform"><div class="authbrandmark">AIS<span style="color:#142b49">GIS</span></div><div class="eyebrow">SECURE DEPARTMENT ACCESS</div><h2>Welcome back</h2><p>Sign in with your department-approved Google account to continue to the monitoring dashboard.</p><div class="notice info" id="authMessage">Checking your saved sign-in…</div><button class="btn primary" onclick="signInGoogle()">Continue with Google</button><div class="authfoot">🔒 Authorized staff access only<br>Secure sign-in · AIS Group Insurance Scheme</div></section></div></div>
+<div id="bootScreen" aria-live="polite"><div class="bootbox"><div class="bootbrand">AIS<span style="color:#fff">GIS</span></div><h2>Restoring your secure workspace</h2><p>Verifying your department access and loading the dashboard. Please wait…</p><div class="bootspinner"></div></div></div><div class="authscreen" id="authScreen"><div class="authcard"><section class="authvisual"><div class="brandchip">AISGIS · TAMIL NADU</div><div><h1>GIS Subscription<br>Monitoring Portal</h1><p>Intelligent monitoring for the AIS Group Insurance Scheme. Track monthly subscriptions, reconcile treasury deductions, and review officer-wise records in one secure workspace.</p></div><div class="visualfoot">TREASURIES & ACCOUNTS · TAMIL NADU</div></section><section class="authform"><div class="authbrandmark">AIS<span style="color:#142b49">GIS</span></div><div class="eyebrow">SECURE DEPARTMENT ACCESS</div><h2>Welcome back</h2><p>Sign in with your department-approved Google account to continue to the monitoring dashboard.</p><div class="notice info" id="authMessage">Checking your saved sign-in…</div><button class="btn primary" onclick="signInGoogle()">Continue with Google</button><div class="authfoot">🔒 Authorized staff access only<br>Secure sign-in · AIS Group Insurance Scheme</div></section></div></div>
 <script>
 
 const firebaseConfig = {
@@ -208,8 +214,11 @@ async function onSignedIn(user){
   document.body.classList.toggle("viewer-mode",!canEditData());
   const viewer=!canEditData();
   document.querySelectorAll('.nav button[data-view="master"],.nav button[data-view="upload"],.nav button[data-view="review"]').forEach(b=>b.style.display=viewer?"none":"");
-  if(viewer&&["master","upload","review","users"].includes(document.querySelector(".view.active")?.id))go("dashboard");
-  renderAll();
+  let savedView="dashboard";
+  try{savedView=localStorage.getItem("aisgis_current_view")||"dashboard"}catch(e){}
+  if(viewer&&["master","upload","review","users"].includes(savedView))savedView="dashboard";
+  if(savedView==="users"&&!isSuperAdminUser())savedView="dashboard";
+  go(savedView);
 }
 function refreshUsers(){
   if(!isSuperAdminUser())return;
@@ -232,16 +241,14 @@ auth.onAuthStateChanged(user=>{
     try{localStorage.setItem("aisgis_signed_in","1")}catch(e){}
     document.documentElement.classList.add("aisgis-cached-session");
     document.body.classList.add("auth-pending");
-    showAuth("Restoring your secure AISGIS session…");
-    document.getElementById("authMessage").textContent="Restoring your secure AISGIS session. Please wait…";
-    document.querySelector("#authScreen .btn").style.display="none";
+    document.getElementById("authScreen").style.display="none";
     onSignedIn(user).catch(e=>{
-      currentUser=null;currentProfile=null;cloudReady=false;
-      try{localStorage.removeItem("aisgis_signed_in");localStorage.removeItem("aisgis_last_admin_nav")}catch(e){}
-      document.documentElement.classList.remove("aisgis-cached-session","aisgis-cached-admin");
-      document.getElementById("signOutBtn").style.display="none";
-      document.body.classList.remove("auth-pending");
-      showAuth("Firebase connection error: "+e.message+". Check project settings and Firestore rules.");
+      currentUser=user;cloudReady=false;
+      document.getElementById("authScreen").style.display="none";
+      document.getElementById("bootScreen").classList.add("show");
+      document.querySelector("#bootScreen .bootbox p").textContent="Could not restore your dashboard data: "+e.message+". Your Google sign-in is retained. Check connection and refresh again.";
+      document.querySelector("#bootScreen .bootspinner").style.display="none";
+      document.body.classList.add("auth-pending");
     });
   }else{
     try{localStorage.removeItem("aisgis_signed_in");localStorage.removeItem("aisgis_last_admin_nav")}catch(e){}
@@ -263,7 +270,7 @@ function save(){
   if(cloudReady&&canEditData()){clearTimeout(cloudWriteTimer);cloudWriteTimer=setTimeout(pushSharedData,500);}
 }
 function load(){try{db={...db,...JSON.parse(localStorage.getItem(DB)||'{}')}}catch(e){}}
-function go(v){if(!canEditData()&&['master','upload','review','users'].includes(v))return;if(v==='users'&&!isSuperAdminUser())return;document.querySelectorAll('.view').forEach(x=>x.classList.toggle('active',x.id===v));document.querySelectorAll('.nav button').forEach(x=>x.classList.toggle('active',x.dataset.view===v));let t={dashboard:['Dashboard overview','One permanent master register · cumulative monthly reconciliation'],master:['Master Data Management','Upload IAS / IPS / IFS once · replace only when the official list changes'],upload:['Monthly Upload & Reconciliation','Upload salary-month deduction details only'],review:['Match Review','Manually confirm ambiguous officer-name matches'],history:['Officer History & Reports','Month-wise payment status, district reports, upload corrections and arrears remarks'],users:['User Access Management','Approve Google accounts and assign Admin / Viewer roles']};$('title').textContent=t[v][0];$('subtitle').textContent=t[v][1];renderAll();if(v==='users')refreshUsers()}
+function go(v){if(!canEditData()&&['master','upload','review','users'].includes(v))return;if(v==='users'&&!isSuperAdminUser())return;try{localStorage.setItem("aisgis_current_view",v)}catch(e){}document.querySelectorAll('.view').forEach(x=>x.classList.toggle('active',x.id===v));document.querySelectorAll('.nav button').forEach(x=>x.classList.toggle('active',x.dataset.view===v));let t={dashboard:['Dashboard overview','One permanent master register · cumulative monthly reconciliation'],master:['Master Data Management','Upload IAS / IPS / IFS once · replace only when the official list changes'],upload:['Monthly Upload & Reconciliation','Upload salary-month deduction details only'],review:['Match Review','Manually confirm ambiguous officer-name matches'],history:['Officer History & Reports','Month-wise payment status, district reports, upload corrections and arrears remarks'],users:['User Access Management','Approve Google accounts and assign Admin / Viewer roles']};$('title').textContent=t[v][0];$('subtitle').textContent=t[v][1];renderAll();if(v==='users')refreshUsers()}
 document.querySelectorAll('.nav button').forEach(b=>b.onclick=()=>go(b.dataset.view));
 function norm(s){return String(s??'').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/\([^)]*\)/g,' ').replace(/\b(dr|thiru|tmt|selvi|shri|sri|smt|mr|mrs|ms|miss|kumari)\b/g,' ').replace(/[^a-z0-9]/g,' ').replace(/\s+/g,' ').trim()}
 function core(s){return norm(s).split(' ').filter(t=>t.length>1).join(' ')}

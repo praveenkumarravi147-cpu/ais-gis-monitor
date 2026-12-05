@@ -74,6 +74,14 @@ html.aisgis-cached-session #signOutBtn{display:inline-block!important}html.aisgi
 @media(max-width:760px){.cards3{grid-template-columns:1fr}}
 </style>
 <style>
+/* ===== History sub-tabs + S.NO ===== */
+.htabs{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:0 0 14px}
+.htab{border:1px solid var(--line);background:#fff;color:var(--navy);border-radius:12px;padding:12px 6px;font:700 12.5px Manrope,system-ui,sans-serif;line-height:1.3;cursor:pointer;text-align:center;box-shadow:0 3px 10px #142b4910}
+.htab small{display:block;font-weight:600;font-size:10px;color:var(--muted);margin-top:2px}
+.htab.active{background:var(--navy);color:#fff;border-color:var(--navy)}
+.htab.active small{color:#c9d6e8}
+.hpane{display:none}.hpane.active{display:block}
+th.sno,td.sno{width:46px;min-width:46px;text-align:center;color:var(--muted);font-weight:700}
 /* ===== Hamburger menu + Pages by PRAVEEN ===== */
 .menubtn{display:inline-flex;align-items:center;justify-content:center;width:42px;height:42px;margin:0 0 12px;border:1px solid var(--line);border-radius:10px;background:#fff;color:var(--navy);font-size:22px;line-height:1;cursor:pointer;box-shadow:0 3px 10px #142b4912}
 .menubtn:active{background:#eef3f9}
@@ -168,7 +176,7 @@ html.aisgis-cached-session #signOutBtn{display:inline-block!important}html.aisgi
 <div class="panel hide" id="uploadResult"><h2>Upload processed</h2><div id="uploadSummary"></div><button class="btn dark" onclick="go('review')">Review possible name matches</button></div>
 <div class="panel"><div class="panelhead"><h2>Uploaded monthly files – correction / deletion</h2><span class="pill neutral" id="monthlyUploadCount">0 files</span></div>
 <div class="notice warn">If a monthly Excel file was incorrect, delete that upload here first. All matching results and deduction records created by that file will be removed. Then upload the corrected Excel for the same month. Your master register and other monthly uploads will remain unchanged.</div>
-<div class="tablewrap"><table><thead><tr><th>Salary month</th><th>Uploaded file</th><th>Rows</th><th>Deduction months</th><th>Uploaded on</th><th>Action</th></tr></thead><tbody id="monthlyUploadLog"><tr><td colspan="6" class="empty">No monthly files uploaded yet.</td></tr></tbody></table></div></div>
+<div class="tablewrap"><table><thead><tr><th class="sno">S.NO</th><th>Salary month</th><th>Uploaded file</th><th>Rows</th><th>Deduction months</th><th>Uploaded on</th><th>Action</th></tr></thead><tbody id="monthlyUploadLog"><tr><td colspan="7" class="empty">No monthly files uploaded yet.</td></tr></tbody></table></div></div>
 </section>
 
 <section class="view edit-only" id="review">
@@ -196,13 +204,20 @@ html.aisgis-cached-session #signOutBtn{display:inline-block!important}html.aisgi
 </div>
 </section>
 <section class="view" id="history">
+<div class="htabs" id="histTabs"><button type="button" class="htab active" data-h="hOfficer">Officer-wise<small>Month history</small></button><button type="button" class="htab" data-h="hDistrict">District / PAO<small>Monthly position</small></button><button type="button" class="htab" data-h="hUpload">Upload log<small>Correction / deletion</small></button></div>
+<div class="hpane active" id="hOfficer">
 <div class="panel"><div class="panelhead"><h2>Officer-wise month history</h2><button class="btn primary" onclick="downloadReport()">↓ Download Excel report</button></div>
 <div class="row"><div class="field"><label>Search officer / ID / district</label><input class="search" id="historySearch" placeholder="Search"></div><div class="field"><label>Service</label><select id="historyService"><option value="">All services</option><option>IAS</option><option>IPS</option><option>IFS</option></select></div><div class="field"><label>Year</label><select id="historyYear"><option value="2026">2026</option><option value="2027">2027</option><option value="2025">2025</option></select></div></div>
-<div class="tablewrap"><table><thead id="historyHead"><tr><th>Officer</th><th>Service</th></tr></thead><tbody id="historyRows"><tr><td class="empty">No master data.</td></tr></tbody></table></div></div>
+<div class="tablewrap"><table><thead id="historyHead"><tr><th class="sno">S.NO</th><th>Officer</th><th>Service</th></tr></thead><tbody id="historyRows"><tr><td class="empty">No master data.</td></tr></tbody></table></div></div>
+</div>
+<div class="hpane" id="hDistrict">
 <div class="panel"><div class="panelhead"><h2>District-wise monthly position</h2><span class="small">Based on uploaded deduction records · tap a district / PAO to see officers</span></div>
 <div class="row"><div class="field"><label>Salary upload month</label><select id="districtMonth"></select></div><div class="field"><label>Service</label><select id="districtService"><option value="">All services</option><option>IAS</option><option>IPS</option><option>IFS</option></select></div></div>
-<div class="tablewrap"><table><thead><tr><th>District / PAO</th><th>IAS</th><th>IPS</th><th>IFS</th><th>Total distinct officers</th><th>Deduction records</th></tr></thead><tbody id="districtRows"><tr><td colspan="6" class="empty">Upload monthly data to view district totals.</td></tr></tbody></table></div></div>
-<div class="panel"><h2>Salary upload log – correction / deletion</h2><p class="small">Delete a wrongly uploaded salary workbook and its associated deduction records, then upload the corrected workbook. This does not delete the officer master register.</p><div class="tablewrap"><table><thead><tr><th>Salary month</th><th>File</th><th>Rows</th><th>Deduction months</th><th>Upload time</th><th>Action</th></tr></thead><tbody id="uploadLog"><tr><td colspan="6" class="empty">No uploads yet.</td></tr></tbody></table></div></div>
+<div class="tablewrap"><table><thead><tr><th class="sno">S.NO</th><th>District / PAO</th><th>IAS</th><th>IPS</th><th>IFS</th><th>Total distinct officers</th><th>Deduction records</th></tr></thead><tbody id="districtRows"><tr><td colspan="7" class="empty">Upload monthly data to view district totals.</td></tr></tbody></table></div></div>
+</div>
+<div class="hpane" id="hUpload">
+<div class="panel"><h2>Salary upload log – correction / deletion</h2><p class="small">Delete a wrongly uploaded salary workbook and its associated deduction records, then upload the corrected workbook. This does not delete the officer master register.</p><div class="tablewrap"><table><thead><tr><th class="sno">S.NO</th><th>Salary month</th><th>File</th><th>Rows</th><th>Deduction months</th><th>Upload time</th><th>Action</th></tr></thead><tbody id="uploadLog"><tr><td colspan="7" class="empty">No uploads yet.</td></tr></tbody></table></div></div>
+</div>
 <div class="notice warn">For audit use, keep the original Treasury / PAO Excel files and downloaded reports according to departmental retention rules. This browser-based version is not a centrally managed database or an official accounting system.</div>
 </section>
 </main></div><div id="officerModal" class="modal" onclick="if(event.target===this)closeOfficer()"><div class="modalbox"><div class="panelhead"><h2 id="modalTitle">Officer details</h2><button class="btn" onclick="closeOfficer()">Close ✕</button></div><div id="modalBody"></div></div></div><div class="toast" id="toast"></div>
@@ -633,8 +648,8 @@ function esc(s){return String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&l
 function statusFor(uid,month){let ev=db.events.filter(e=>e.masterUid===uid&&e.month===month&&e.status==='Confirmed');return ev.length?{paid:true,events:ev,amount:ev.reduce((a,x)=>a+x.amount,0)}:{paid:false,events:[]}}
 function allMonths(year){return Array.from({length:12},(_,i)=>year+'-'+String(i+1).padStart(2,'0'))}
 function renderUploadRegister(){
- let html=db.uploads.slice().reverse().map(u=>`<tr><td>${esc(monthLabel(u.salaryMonth)||u.salaryMonth)}</td><td>${esc(u.file||'Unnamed workbook')}</td><td>${Number(u.rows)||0}</td><td>${(u.months||[]).map(monthLabel).join(', ')}</td><td>${u.time?new Date(u.time).toLocaleString():''}</td><td><div class="row" style="gap:6px;flex-wrap:nowrap"><button class="btn" onclick="downloadUploadedWorkbook('${esc(u.id||'')}')">↓ Download Excel</button><button class="btn danger" onclick="deleteUpload('${esc(u.id||'')}')">Delete & correct</button></div></td></tr>`).join('');
- let empty='<tr><td colspan="6" class="empty">No monthly files uploaded yet.</td></tr>';
+ let html=db.uploads.slice().reverse().map((u,idx)=>`<tr><td class="sno">${idx+1}</td><td>${esc(monthLabel(u.salaryMonth)||u.salaryMonth)}</td><td>${esc(u.file||'Unnamed workbook')}</td><td>${Number(u.rows)||0}</td><td>${(u.months||[]).map(monthLabel).join(', ')}</td><td>${u.time?new Date(u.time).toLocaleString():''}</td><td><div class="row" style="gap:6px;flex-wrap:nowrap"><button class="btn" onclick="downloadUploadedWorkbook('${esc(u.id||'')}')">↓ Download Excel</button><button class="btn danger" onclick="deleteUpload('${esc(u.id||'')}')">Delete & correct</button></div></td></tr>`).join('');
+ let empty='<tr><td colspan="7" class="empty">No monthly files uploaded yet.</td></tr>';
  if($('uploadLog'))$('uploadLog').innerHTML=html||empty;
  if($('monthlyUploadLog'))$('monthlyUploadLog').innerHTML=html||empty;
  if($('monthlyUploadCount'))$('monthlyUploadCount').textContent=db.uploads.length+' file'+(db.uploads.length===1?'':'s');
@@ -649,7 +664,7 @@ async function downloadUploadedWorkbook(id){
  const base=String(u.file||'Monthly_Upload').replace(/\.[^.]+$/,'').replace(/[^a-z0-9_-]+/gi,'_');
  XLSX.writeFile(wb,(base||'Monthly_Upload')+'_download.xlsx');
 }
-function renderHistory(){let y=$('historyYear').value||'2026',months=allMonths(y),q=norm($('historySearch').value),sv=$('historyService').value;let list=db.master.filter(m=>(!sv||m.service===sv)&&(!q||norm([m.name,m.id,m.gpf,m.ifhrms].join(' ')).includes(q)));$('historyHead').innerHTML='<tr><th>Officer</th><th>Service</th>'+months.map(m=>`<th>${monthLabel(m)}</th>`).join('')+'<th>Paid months</th><th>Remarks</th></tr>';$('historyRows').innerHTML=list.slice(0,1000).map(m=>{let cells=months.map(mon=>{let x=statusFor(m.uid,mon);return `<td>${x.paid?'<span class="pill ok">Paid</span>':'<span class="pill bad">Pending</span>'}${x.events.length?`<div class="small">${x.events.map(e=>'₹'+e.amount+' · '+esc(monthLabel(e.salaryMonth))+' salary').join('<br>')}</div>`:''}</td>`}).join('');let ev=db.events.filter(e=>e.masterUid===m.uid&&e.status==='Confirmed');return `<tr><td><button class="btn" onclick="showOfficer('${esc(m.uid)}')">${esc(m.name)}</button><div class="small">${esc(m.id||m.gpf||'')}</div></td><td>${m.service}</td>${cells}<td>${new Set(ev.map(e=>e.month)).size}/12</td><td>${ev.filter(e=>e.month!==e.salaryMonth).map(e=>esc(e.remark||`${monthLabel(e.month)} deducted in ${monthLabel(e.salaryMonth)} salary`)).join('<br>')}</td></tr>`}).join('')||`<tr><td colspan="16" class="empty">No officers match this search.</td></tr>`;renderUploadRegister()}
+function renderHistory(){let y=$('historyYear').value||'2026',months=allMonths(y),q=norm($('historySearch').value),sv=$('historyService').value;let list=db.master.filter(m=>(!sv||m.service===sv)&&(!q||norm([m.name,m.id,m.gpf,m.ifhrms].join(' ')).includes(q)));$('historyHead').innerHTML='<tr><th class="sno">S.NO</th><th>Officer</th><th>Service</th>'+months.map(m=>`<th>${monthLabel(m)}</th>`).join('')+'<th>Paid months</th><th>Remarks</th></tr>';$('historyRows').innerHTML=list.slice(0,1000).map((m,idx)=>{let cells=months.map(mon=>{let x=statusFor(m.uid,mon);return `<td>${x.paid?'<span class="pill ok">Paid</span>':'<span class="pill bad">Pending</span>'}${x.events.length?`<div class="small">${x.events.map(e=>'₹'+e.amount+' · '+esc(monthLabel(e.salaryMonth))+' salary').join('<br>')}</div>`:''}</td>`}).join('');let ev=db.events.filter(e=>e.masterUid===m.uid&&e.status==='Confirmed');return `<tr><td class="sno">${idx+1}</td><td><button class="btn" onclick="showOfficer('${esc(m.uid)}')">${esc(m.name)}</button><div class="small">${esc(m.id||m.gpf||'')}</div></td><td>${m.service}</td>${cells}<td>${new Set(ev.map(e=>e.month)).size}/12</td><td>${ev.filter(e=>e.month!==e.salaryMonth).map(e=>esc(e.remark||`${monthLabel(e.month)} deducted in ${monthLabel(e.salaryMonth)} salary`)).join('<br>')}</td></tr>`}).join('')||`<tr><td colspan="17" class="empty">No officers match this search.</td></tr>`;renderUploadRegister()}
 function renderMaster(){let counts={IAS:0,IPS:0,IFS:0};db.master.forEach(m=>counts[m.service]=(counts[m.service]||0)+1);$('masterCount').textContent=db.master.length+' officers saved';['IAS','IPS','IFS'].forEach(s=>$(s.toLowerCase()+'Count').textContent=(counts[s]||0)+' '+s+' officers saved');let q=norm($('masterSearch').value),sf=$('masterStatusFilter')?.value||'';let arr=db.master.filter(m=>(!sf||(m.recordStatus||'Active')===sf)&&(!q||norm([m.name,m.id,m.gpf,m.ifhrms].join(' ')).includes(q)));$('masterRows').innerHTML=arr.slice(0,1000).map(m=>`<tr><td><b>${esc(m.name)}</b></td><td>${m.service}</td><td>${esc(m.id)}</td><td>${esc(m.gpf)}</td><td>${esc(m.ifhrms)}</td><td>${esc(m.designation)}</td><td><button class="btn" onclick="showOfficer('${esc(m.uid)}')">Details</button> <button class="btn" onclick="movementOfficer('${esc(m.uid)}')">${esc(m.recordStatus||'Active')} / Movement</button></td></tr>`).join('')||'<tr><td colspan="7" class="empty">No master officers.</td></tr>'}
 var dashSel='';
 var EXCL_STATUS=['Retired','Transferred outside Tamil Nadu','Excluded from current monitoring'];
@@ -773,10 +788,10 @@ function renderDistrict(){
    if(['IAS','IPS','IFS'].includes(sv))groups[d][sv].add(key);else groups[d].unknown.add(key);
    groups[d].records++;
  });
- $('districtRows').innerHTML=Object.entries(groups).sort((a,b)=>a[0].localeCompare(b[0])).map(([d,g])=>{
+ $('districtRows').innerHTML=Object.entries(groups).sort((a,b)=>a[0].localeCompare(b[0])).map(([d,g],idx)=>{
    let i=g.IAS.size,p=g.IPS.size,f=g.IFS.size,total=new Set([...g.IAS,...g.IPS,...g.IFS,...g.unknown]).size;
-   return `<tr class="distrow" data-d="${esc(d)}" title="Tap to see officers"><td><b style="color:var(--blue)">${esc(d)}</b> <span class="small">›</span></td><td>${i}</td><td>${p}</td><td>${f}</td><td><b>${total}</b></td><td>${g.records}</td></tr>`;
- }).join('')||'<tr><td colspan="6" class="empty">No district records for this salary month.</td></tr>';
+   return `<tr class="distrow" data-d="${esc(d)}" title="Tap to see officers"><td class="sno">${idx+1}</td><td><b style="color:var(--blue)">${esc(d)}</b> <span class="small">›</span></td><td>${i}</td><td>${p}</td><td>${f}</td><td><b>${total}</b></td><td>${g.records}</td></tr>`;
+ }).join('')||'<tr><td colspan="7" class="empty">No district records for this salary month.</td></tr>';
 }
 
 /* ===== District / PAO drill-down ===== */
@@ -912,6 +927,9 @@ function downloadRetirement(){
  XLSX.writeFile(wb,'GIS_Retirement_'+label.replace(/[^A-Za-z0-9]+/g,'_')+'_'+new Date().toISOString().slice(0,10)+'.xlsx');
 }
 $('retireFilter').onchange=renderRetirement;$('retireService').onchange=renderRetirement;
+/* ===== History sub-tabs ===== */
+function histTab(id){document.querySelectorAll('#history .hpane').forEach(p=>p.classList.toggle('active',p.id===id));document.querySelectorAll('#histTabs .htab').forEach(b=>b.classList.toggle('active',b.dataset.h===id))}
+document.querySelectorAll('#histTabs .htab').forEach(b=>b.addEventListener('click',()=>histTab(b.dataset.h)));
 function renderAll(){renderDashboard();renderRetirement();renderMaster();renderReview();renderHistory();renderUploadRegister();renderDistrict()}
 $('masterSearch').oninput=renderMaster;if($('masterStatusFilter'))$('masterStatusFilter').onchange=renderMaster;if($('districtMonth'))$('districtMonth').onchange=renderDistrict;if($('districtService'))$('districtService').onchange=renderDistrict;['historySearch','historyService','historyYear'].forEach(id=>$(id).addEventListener(id==='historySearch'?'input':'change',renderHistory));
 function exportMaster(){

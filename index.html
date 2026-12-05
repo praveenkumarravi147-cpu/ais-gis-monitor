@@ -37,7 +37,7 @@
 .authbar{display:flex;align-items:center;justify-content:flex-end;gap:9px;flex-wrap:wrap;margin-left:auto}.authbar .authstatus{background:#eef3f9;border:1px solid #dce5ef;border-radius:999px;padding:8px 12px;max-width:260px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.authbar #signOutBtn{background:#142b49;color:#fff;border-color:#142b49;padding:9px 15px}.authbar #signOutBtn:hover{background:#203d61}
 .authstatus{font-size:11px;color:var(--muted);font-weight:700}.user-row{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:11px 0;border-bottom:1px solid var(--line);flex-wrap:wrap}
 .viewer-mode .edit-only{display:none!important}
-html.aisgis-cached-session #bootScreen{display:flex!important}html.aisgis-cached-session #authScreen{display:none!important}html.aisgis-cached-session #signOutBtn{display:inline-block!important}html.aisgis-cached-admin #usersNav{display:block!important}
+html.aisgis-cached-session #signOutBtn{display:inline-block!important}html.aisgis-cached-admin #usersNav{display:block!important}
 @media(max-width:700px){.authcard{grid-template-columns:1fr;min-height:auto;max-width:490px;max-height:calc(100dvh - 24px);overflow:auto}.authvisual{padding:22px 24px;min-height:190px}.authvisual h1{font-size:25px}.authvisual p{margin:8px 0;font-size:12px;line-height:1.6}.authvisual .visualfoot{display:none}.authform{padding:26px 24px}.authscreen{padding:12px}}@media(max-width:380px){.authvisual{min-height:160px}.authform{padding:20px}.authform .authbrandmark{font-size:29px}.authcard h2{font-size:23px}}
 </style></head>
 <body class="auth-pending"><script>try{if(localStorage.getItem("aisgis_signed_in")==="1")document.documentElement.classList.add("aisgis-cached-session");if(localStorage.getItem("aisgis_last_admin_nav")==="1")document.documentElement.classList.add("aisgis-cached-admin")}catch(e){}</script><div class="layout">
@@ -99,29 +99,7 @@ html.aisgis-cached-session #bootScreen{display:flex!important}html.aisgis-cached
 <div class="notice warn">For audit use, keep the original Treasury / PAO Excel files and downloaded reports according to departmental retention rules. This browser-based version is not a centrally managed database or an official accounting system.</div>
 </section>
 </main></div><div id="officerModal" class="modal" onclick="if(event.target===this)closeOfficer()"><div class="modalbox"><div class="panelhead"><h2 id="modalTitle">Officer details</h2><button class="btn" onclick="closeOfficer()">Close ✕</button></div><div id="modalBody"></div></div></div><div class="toast" id="toast"></div>
-<div id="bootScreen" aria-live="polite"><div class="bootbox"><div class="bootbrand">AIS<span style="color:#fff">GIS</span></div><h2>Restoring your secure workspace</h2><p>Verifying your department access and loading the dashboard. Please wait…</p><div class="bootspinner"></div></div></div><script>
-(function(){
-  let watchdog;
-  window.aisgisAuthObserverResolved=false;
-  function arm(){
-    clearTimeout(watchdog);
-    watchdog=setTimeout(function(){
-      if(window.aisgisAuthObserverResolved)return;
-      const boot=document.getElementById("bootScreen");
-      if(!boot)return;
-      boot.classList.add("show");
-      const msg=boot.querySelector(".bootbox p");
-      if(msg)msg.textContent="Firebase Authentication has not finished restoring this browser session. This may happen when Chrome's saved Firebase persistence is unavailable. Try Retry; if it repeats, clear site data for this website and sign in again.";
-      const spin=boot.querySelector(".bootspinner");if(spin)spin.style.display="none";
-      let btn=document.getElementById("aisgisRestoreRetry");
-      if(!btn){btn=document.createElement("button");btn.id="aisgisRestoreRetry";btn.className="btn primary";btn.textContent="Retry";btn.style.cssText="margin-top:18px;padding:12px 24px;border-radius:9px";btn.onclick=function(){location.reload()};boot.querySelector(".bootbox").appendChild(btn);}
-    },45000);
-  }
-  window.aisgisArmBootWatchdog=arm;
-  window.aisgisClearBootWatchdog=function(){clearTimeout(watchdog)};
-  arm();
-})();
-</script><div class="authscreen" id="authScreen"><div class="authcard"><section class="authvisual"><div class="brandchip">AISGIS · TAMIL NADU</div><div><h1>GIS Subscription<br>Monitoring Portal</h1><p>Intelligent monitoring for the AIS Group Insurance Scheme. Track monthly subscriptions, reconcile treasury deductions, and review officer-wise records in one secure workspace.</p></div><div class="visualfoot">TREASURIES & ACCOUNTS · TAMIL NADU</div></section><section class="authform"><div class="authbrandmark">AIS<span style="color:#142b49">GIS</span></div><div class="eyebrow">SECURE DEPARTMENT ACCESS</div><h2>Welcome back</h2><p>Sign in with your department-approved Google account to continue to the monitoring dashboard.</p><div class="notice info" id="authMessage">Checking your saved sign-in…</div><button class="btn primary" onclick="signInGoogle()">Continue with Google</button><div class="authfoot">🔒 Authorized staff access only<br>Secure sign-in · AIS Group Insurance Scheme</div></section></div></div>
+<div id="bootScreen" aria-live="polite"><div class="bootbox"><div class="bootbrand">AIS<span style="color:#fff">GIS</span></div><h2>Restoring your secure workspace</h2><p>Verifying your department access and loading the dashboard. Please wait…</p><div class="bootspinner"></div></div></div><div class="authscreen" id="authScreen"><div class="authcard"><section class="authvisual"><div class="brandchip">AISGIS · TAMIL NADU</div><div><h1>GIS Subscription<br>Monitoring Portal</h1><p>Intelligent monitoring for the AIS Group Insurance Scheme. Track monthly subscriptions, reconcile treasury deductions, and review officer-wise records in one secure workspace.</p></div><div class="visualfoot">TREASURIES & ACCOUNTS · TAMIL NADU</div></section><section class="authform"><div class="authbrandmark">AIS<span style="color:#142b49">GIS</span></div><div class="eyebrow">SECURE DEPARTMENT ACCESS</div><h2>Welcome back</h2><p>Sign in with your department-approved Google account to continue to the monitoring dashboard.</p><div class="notice info" id="authMessage">Checking your saved sign-in…</div><button class="btn primary" onclick="signInGoogle()">Continue with Google</button><div class="authfoot">🔒 Authorized staff access only<br>Secure sign-in · AIS Group Insurance Scheme</div></section></div></div>
 <script>
 
 const firebaseConfig = {
@@ -137,16 +115,6 @@ const SUPER_ADMIN_EMAIL = "praveenkumarravi147@gmail.com";
 firebase.initializeApp(firebaseConfig);
 const auth=firebase.auth(), cloud=firebase.firestore(), fileStore=firebase.storage();
 let currentUser=null,currentProfile=null,cloudReady=false,cloudWriteTimer=null;
-// Try LOCAL persistence first, then SESSION/NONE if browser site storage is unavailable.
-async function initializeAuthPersistence(){
-  const modes=[firebase.auth.Auth.Persistence.LOCAL,firebase.auth.Auth.Persistence.SESSION,firebase.auth.Auth.Persistence.NONE];
-  let lastError=null;
-  for(const mode of modes){
-    try{await withTimeout(auth.setPersistence(mode),7000,"Firebase persistence initialization");return mode;}
-    catch(e){lastError=e;}
-  }
-  throw lastError||new Error("Firebase Auth persistence could not be initialized.");
-}
 
 const sharedStateRef=cloud.collection("portalData").doc("shared").collection("records").doc("main");
 function safeFileName(name){return String(name||"workbook.xlsx").replace(/[^a-z0-9._-]+/gi,"_").slice(0,120)}
@@ -203,18 +171,13 @@ async function signOutUser(){
 function isSuperAdminUser(){return !!currentUser&&(currentUser.email||"").toLowerCase()===SUPER_ADMIN_EMAIL;}
 function canEditData(){return isSuperAdminUser()||!!(currentProfile&&currentProfile.status==="approved"&&currentProfile.role==="admin");}
 
-function withTimeout(promise,ms,label){
-  let timer;
-  const timeout=new Promise((_,reject)=>{timer=setTimeout(()=>reject(new Error(label+" timed out after "+Math.round(ms/1000)+" seconds. Check internet/Firebase connectivity and try again.")),ms);});
-  return Promise.race([promise,timeout]).finally(()=>clearTimeout(timer));
-}
 async function loadSharedData(){
-  const snap=await withTimeout(sharedStateRef.get(),15000,"Loading shared AISGIS data");
+  const snap=await sharedStateRef.get();
   if(snap.exists&&snap.data().payload){
     db={...db,...snap.data().payload};
     try{localStorage.setItem(DB,JSON.stringify(db));}catch(e){}
   }else if(canEditData()){
-    await withTimeout(sharedStateRef.set({payload:db,updatedAt:firebase.firestore.FieldValue.serverTimestamp(),updatedBy:currentUser.email}),15000,"Initializing shared AISGIS data");
+    await sharedStateRef.set({payload:db,updatedAt:firebase.firestore.FieldValue.serverTimestamp(),updatedBy:currentUser.email});
   }
 }
 async function pushSharedData(){
@@ -227,14 +190,14 @@ async function pushSharedData(){
 async function onSignedIn(user){
   currentUser=user;
   document.getElementById("signOutBtn").style.display="inline-block";document.getElementById("signOutBtn").setAttribute("aria-label","Sign out of AISGIS portal");
-  const ref=cloud.collection("users").doc(user.uid),snap=await withTimeout(ref.get(),15000,"Verifying department account");
+  const ref=cloud.collection("users").doc(user.uid),snap=await ref.get();
   if(!auth.currentUser||auth.currentUser.uid!==user.uid||userRequestedSignOut)return;
   if(isSuperAdminUser()){
     currentProfile={email:user.email,role:"admin",status:"approved",displayName:user.displayName||""};
-    await withTimeout(ref.set({...currentProfile,updatedAt:firebase.firestore.FieldValue.serverTimestamp()},{merge:true}),15000,"Saving administrator profile");
+    await ref.set({...currentProfile,updatedAt:firebase.firestore.FieldValue.serverTimestamp()},{merge:true});
   }else if(!snap.exists){
     currentProfile={email:user.email,role:"viewer",status:"pending",displayName:user.displayName||""};
-    await withTimeout(ref.set({...currentProfile,createdAt:firebase.firestore.FieldValue.serverTimestamp()}),15000,"Registering department account");
+    await ref.set({...currentProfile,createdAt:firebase.firestore.FieldValue.serverTimestamp()});
   }else currentProfile=snap.data();
   if(!isSuperAdminUser()&&currentProfile.status!=="approved"){
     document.getElementById("authStatus").textContent="Pending approval";
@@ -251,11 +214,8 @@ async function onSignedIn(user){
   document.body.classList.toggle("viewer-mode",!canEditData());
   const viewer=!canEditData();
   document.querySelectorAll('.nav button[data-view="master"],.nav button[data-view="upload"],.nav button[data-view="review"]').forEach(b=>b.style.display=viewer?"none":"");
-  let savedView="dashboard";
-  try{savedView=localStorage.getItem("aisgis_current_view")||"dashboard"}catch(e){}
-  if(viewer&&["master","upload","review","users"].includes(savedView))savedView="dashboard";
-  if(savedView==="users"&&!isSuperAdminUser())savedView="dashboard";
-  go(savedView);
+  if(viewer&&["master","upload","review","users"].includes(document.querySelector(".view.active")?.id))go("dashboard");
+  renderAll();
 }
 function refreshUsers(){
   if(!isSuperAdminUser())return;
@@ -273,27 +233,19 @@ async function setUserAccess(uid,status){
   await cloud.collection("users").doc(uid).update({role,status,updatedAt:firebase.firestore.FieldValue.serverTimestamp()});
   notify("User access updated.");refreshUsers();
 }
-let authObserverStarted=false;
-function startAuthObserver(){
- if(authObserverStarted)return;
- authObserverStarted=true;
- auth.onAuthStateChanged(user=>{
-  window.aisgisAuthObserverResolved=true;
-  window.aisgisClearBootWatchdog();
+auth.onAuthStateChanged(user=>{
   if(user){
     try{localStorage.setItem("aisgis_signed_in","1")}catch(e){}
     document.documentElement.classList.add("aisgis-cached-session");
     document.body.classList.add("auth-pending");
     document.getElementById("authScreen").style.display="none";
     onSignedIn(user).catch(e=>{
-      currentUser=user;cloudReady=false;
-      document.getElementById("authScreen").style.display="none";
-      document.getElementById("bootScreen").classList.add("show");
-      document.querySelector("#bootScreen .bootbox p").textContent="AISGIS could not finish account/data verification: "+e.message+" Your Google session is still active. Check internet access and Firebase Firestore rules, then tap Retry.";
-      document.querySelector("#bootScreen .bootspinner").style.display="none";
-      let retry=document.getElementById("aisgisRestoreRetry");
-      if(!retry){retry=document.createElement("button");retry.id="aisgisRestoreRetry";retry.className="btn primary";retry.textContent="Retry";retry.style.cssText="margin-top:18px;padding:12px 24px;border-radius:9px";retry.onclick=()=>location.reload();document.querySelector("#bootScreen .bootbox").appendChild(retry);}
-      document.body.classList.add("auth-pending");
+      currentUser=null;currentProfile=null;cloudReady=false;
+      try{localStorage.removeItem("aisgis_signed_in");localStorage.removeItem("aisgis_last_admin_nav")}catch(e){}
+      document.documentElement.classList.remove("aisgis-cached-session","aisgis-cached-admin");
+      document.getElementById("signOutBtn").style.display="none";
+      document.body.classList.remove("auth-pending");
+      showAuth("Firebase connection error: "+e.message+". Check project settings and Firestore rules.");
     });
   }else{
     try{localStorage.removeItem("aisgis_signed_in");localStorage.removeItem("aisgis_last_admin_nav")}catch(e){}
@@ -305,17 +257,8 @@ function startAuthObserver(){
     showAuth("Continue using your department-approved Google account.");
     userRequestedSignOut=false;
   }
-
- });
-}
-initializeAuthPersistence().then(startAuthObserver).catch(error=>{
- const boot=document.getElementById("bootScreen");
- boot.classList.add("show");
- document.querySelector("#bootScreen .bootbox p").textContent="Firebase session storage could not initialize: "+error.message+" Please enable site storage for this GitHub Pages website and retry.";
- document.querySelector("#bootScreen .bootspinner").style.display="none";
- let retry=document.getElementById("aisgisRestoreRetry");
- if(!retry){retry=document.createElement("button");retry.id="aisgisRestoreRetry";retry.className="btn primary";retry.textContent="Retry";retry.style.cssText="margin-top:18px;padding:12px 24px;border-radius:9px";retry.onclick=()=>location.reload();document.querySelector("#bootScreen .bootbox").appendChild(retry);}
 });
+
 const DB='ais_gis_monitor_v2';let db={master:[],uploads:[],events:[],reviews:[],masterFiles:{}};let selectedPayment=null;
 const $=id=>document.getElementById(id);
 function notify(s){$('toast').textContent=s;$('toast').classList.add('show');setTimeout(()=>$('toast').classList.remove('show'),3000)}
@@ -324,7 +267,7 @@ function save(){
   if(cloudReady&&canEditData()){clearTimeout(cloudWriteTimer);cloudWriteTimer=setTimeout(pushSharedData,500);}
 }
 function load(){try{db={...db,...JSON.parse(localStorage.getItem(DB)||'{}')}}catch(e){}}
-function go(v){if(!canEditData()&&['master','upload','review','users'].includes(v))return;if(v==='users'&&!isSuperAdminUser())return;try{localStorage.setItem("aisgis_current_view",v)}catch(e){}document.querySelectorAll('.view').forEach(x=>x.classList.toggle('active',x.id===v));document.querySelectorAll('.nav button').forEach(x=>x.classList.toggle('active',x.dataset.view===v));let t={dashboard:['Dashboard overview','One permanent master register · cumulative monthly reconciliation'],master:['Master Data Management','Upload IAS / IPS / IFS once · replace only when the official list changes'],upload:['Monthly Upload & Reconciliation','Upload salary-month deduction details only'],review:['Match Review','Manually confirm ambiguous officer-name matches'],history:['Officer History & Reports','Month-wise payment status, district reports, upload corrections and arrears remarks'],users:['User Access Management','Approve Google accounts and assign Admin / Viewer roles']};$('title').textContent=t[v][0];$('subtitle').textContent=t[v][1];renderAll();if(v==='users')refreshUsers()}
+function go(v){if(!canEditData()&&['master','upload','review','users'].includes(v))return;if(v==='users'&&!isSuperAdminUser())return;document.querySelectorAll('.view').forEach(x=>x.classList.toggle('active',x.id===v));document.querySelectorAll('.nav button').forEach(x=>x.classList.toggle('active',x.dataset.view===v));let t={dashboard:['Dashboard overview','One permanent master register · cumulative monthly reconciliation'],master:['Master Data Management','Upload IAS / IPS / IFS once · replace only when the official list changes'],upload:['Monthly Upload & Reconciliation','Upload salary-month deduction details only'],review:['Match Review','Manually confirm ambiguous officer-name matches'],history:['Officer History & Reports','Month-wise payment status, district reports, upload corrections and arrears remarks'],users:['User Access Management','Approve Google accounts and assign Admin / Viewer roles']};$('title').textContent=t[v][0];$('subtitle').textContent=t[v][1];renderAll();if(v==='users')refreshUsers()}
 document.querySelectorAll('.nav button').forEach(b=>b.onclick=()=>go(b.dataset.view));
 function norm(s){return String(s??'').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/\([^)]*\)/g,' ').replace(/\b(dr|thiru|tmt|selvi|shri|sri|smt|mr|mrs|ms|miss|kumari)\b/g,' ').replace(/[^a-z0-9]/g,' ').replace(/\s+/g,' ').trim()}
 function core(s){return norm(s).split(' ').filter(t=>t.length>1).join(' ')}

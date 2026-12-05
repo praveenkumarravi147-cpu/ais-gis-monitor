@@ -154,6 +154,7 @@ async function signInGoogle(){
   }
 }
 let userRequestedSignOut=false;
+let userAccessUnsubscribe=null;
 async function signOutUser(){
   try{localStorage.removeItem("aisgis_signed_in");localStorage.removeItem("aisgis_last_admin_nav");}catch(e){}document.documentElement.classList.remove("aisgis-cached-session","aisgis-cached-admin");
   userRequestedSignOut=true;
@@ -205,6 +206,34 @@ async function onSignedIn(user){
     currentProfile={email:user.email,role:"viewer",status:"pending",displayName:user.displayName||""};
     await ref.set({...currentProfile,createdAt:firebase.firestore.FieldValue.serverTimestamp()});
   }else currentProfile=snap.data();
+
+  // Keep the active session in sync with Admin changes (approve, role change, revoke).
+  if(userAccessUnsubscribe){try{userAccessUnsubscribe()}catch(e){}userAccessUnsubscribe=null;}
+  if(!isSuperAdminUser()){
+    userAccessUnsubscribe=ref.onSnapshot(profileSnap=>{
+      if(!auth.currentUser||auth.currentUser.uid!==user.uid||userRequestedSignOut)return;
+      if(!profileSnap.exists||profileSnap.data().status!=="approved"){
+        cloudReady=false;
+        currentProfile=profileSnap.exists?profileSnap.data():null;
+        document.body.classList.remove("portal-authenticated");
+        document.body.classList.add("auth-pending");
+        document.getElementById("authStatus").textContent="Access revoked";
+        showAuth("Your AISGIS access was revoked or is pending. Please contact the Super Admin.");
+        auth.signOut().catch(e=>console.warn("Sign-out after access revocation failed:",e));
+      }else{
+        const liveProfile=profileSnap.data();
+        const roleChanged=currentProfile&&currentProfile.role!==liveProfile.role;
+        currentProfile=liveProfile;
+        if(roleChanged){
+          document.body.classList.toggle("viewer-mode",!canEditData());
+          const viewer=!canEditData();
+          document.querySelectorAll('.nav button[data-view="master"],.nav button[data-view="upload"],.nav button[data-view="review"]').forEach(b=>b.style.display=viewer?"none":"");
+          if(viewer&&["master","upload","review","users"].includes(document.querySelector(".view.active")?.id))go("dashboard");
+          document.getElementById("authStatus").textContent=(currentProfile.role||"viewer").toUpperCase()+" · "+user.email;
+        }
+      }
+    },err=>console.warn("Live user access listener failed:",err));
+  }
   if(!isSuperAdminUser()&&currentProfile.status!=="approved"){
     document.body.classList.remove("portal-authenticated");
     document.getElementById("authStatus").textContent="Pending approval";
@@ -237,10 +266,26 @@ function refreshUsers(){
   }).catch(e=>notify("Could not load users: "+e.message));
 }
 async function setUserAccess(uid,status){
-  if(!isSuperAdminUser())return;
+  if(!isSuperAdminUser()){notify("Only the Super Admin can change account access.");return;}
+  if(!["approved","pending"].includes(status)){notify("Invalid access status.");return;}
   const role=document.getElementById("role-"+uid)?.value||"viewer";
-  await cloud.collection("users").doc(uid).update({role,status,updatedAt:firebase.firestore.FieldValue.serverTimestamp()});
-  notify("User access updated.");refreshUsers();
+  const row=document.getElementById("role-"+uid)?.closest(".user-row");
+  const buttons=row?row.querySelectorAll("button"):[];
+  const button=buttons[status==="approved"?0:1];
+  if(button){button.disabled=true;button.textContent=status==="approved"?"Saving…":"Revoking…";}
+  try{
+    await cloud.collection("users").doc(uid).update({
+      role:role,
+      status:status,
+      updatedAt:firebase.firestore.FieldValue.serverTimestamp(),
+      updatedBy:(currentUser.email||"").toLowerCase()
+    });
+    notify(status==="approved"?(role==="viewer"?"Viewer access approved and saved.":"Admin access approved and saved."):"User access revoked. Their active session will be blocked.");
+    await refreshUsers();
+  }catch(e){
+    notify("Access update failed: "+(e.code||"error")+" — "+e.message+" Check Firestore rules.");
+    if(button){button.disabled=false;button.textContent=status==="approved"?"Approve / Save":"Revoke";}
+  }
 }
 auth.onAuthStateChanged(user=>{
   if(user){
@@ -265,6 +310,7 @@ auth.onAuthStateChanged(user=>{
       showAuth("Firebase connection error: "+e.message+". Check project settings and Firestore rules.");
     });
   }else{
+    if(userAccessUnsubscribe){try{userAccessUnsubscribe()}catch(e){}userAccessUnsubscribe=null;}
     try{localStorage.removeItem("aisgis_signed_in");localStorage.removeItem("aisgis_last_admin_nav")}catch(e){}
     document.documentElement.classList.remove("aisgis-cached-session","aisgis-cached-admin");
     currentUser=null;currentProfile=null;cloudReady=false;

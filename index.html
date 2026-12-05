@@ -102,9 +102,11 @@ html.aisgis-cached-session #bootScreen{display:flex!important}html.aisgis-cached
 <div id="bootScreen" aria-live="polite"><div class="bootbox"><div class="bootbrand">AIS<span style="color:#fff">GIS</span></div><h2>Restoring your secure workspace</h2><p>Verifying your department access and loading the dashboard. Please wait…</p><div class="bootspinner"></div></div></div><script>
 (function(){
   let watchdog;
+  window.aisgisAuthObserverResolved=false;
   function arm(){
     clearTimeout(watchdog);
     watchdog=setTimeout(function(){
+      if(window.aisgisAuthObserverResolved)return;
       const boot=document.getElementById("bootScreen");
       if(!boot)return;
       boot.classList.add("show");
@@ -113,7 +115,7 @@ html.aisgis-cached-session #bootScreen{display:flex!important}html.aisgis-cached
       const spin=boot.querySelector(".bootspinner");if(spin)spin.style.display="none";
       let btn=document.getElementById("aisgisRestoreRetry");
       if(!btn){btn=document.createElement("button");btn.id="aisgisRestoreRetry";btn.className="btn primary";btn.textContent="Retry";btn.style.cssText="margin-top:18px;padding:12px 24px;border-radius:9px";btn.onclick=function(){location.reload()};boot.querySelector(".bootbox").appendChild(btn);}
-    },22000);
+    },45000);
   }
   window.aisgisArmBootWatchdog=arm;
   window.aisgisClearBootWatchdog=function(){clearTimeout(watchdog)};
@@ -276,6 +278,8 @@ function startAuthObserver(){
  if(authObserverStarted)return;
  authObserverStarted=true;
  auth.onAuthStateChanged(user=>{
+  window.aisgisAuthObserverResolved=true;
+  window.aisgisClearBootWatchdog();
   if(user){
     try{localStorage.setItem("aisgis_signed_in","1")}catch(e){}
     document.documentElement.classList.add("aisgis-cached-session");

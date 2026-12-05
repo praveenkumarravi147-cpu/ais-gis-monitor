@@ -128,7 +128,7 @@ th.sno,td.sno{width:46px;min-width:46px;text-align:center;color:var(--muted);fon
 </head>
 <body class="auth-pending"><script>try{if(localStorage.getItem("aisgis_signed_in")==="1")document.documentElement.classList.add("aisgis-cached-session");if(localStorage.getItem("aisgis_last_admin_nav")==="1")document.documentElement.classList.add("aisgis-cached-admin")}catch(e){}</script><div class="layout">
 <aside class="side"><div class="brand">AISGIS MONITORING PORTAL<small>Treasuries & Accounts · Tamil Nadu</small></div><nav class="nav">
-<button class="active" data-view="dashboard">▦ Dashboard</button><button data-view="master">♙ Master Data</button><button data-view="upload">⇧ Monthly Upload</button><button data-view="review">☷ Match Review</button><button data-view="history">▤ Officer History & Reports</button><button data-view="users" id="usersNav" style="display:none" aria-hidden="true">♙ User Access</button></nav><div class="creator"><div class="chead">PAGES BY PRAVEEN</div><div id="praveenPages"></div><div class="cby">Site created by PRAVEEN</div></div><div class="sidefoot">AIS Group Insurance Scheme<br>Monthly subscription monitoring<br>Browser-based workspace</div></aside>
+<button class="active" data-view="dashboard">▦ Dashboard</button><button data-view="master">♙ Master Data</button><button data-view="upload">⇧ Monthly Upload</button><button data-view="review">☷ Match Review</button><button data-view="history">▤ Officer History & Reports</button><button data-view="backup">⛁ Backup & Restore</button><button data-view="users" id="usersNav" style="display:none" aria-hidden="true">♙ User Access</button></nav><div class="creator"><div class="chead">PAGES BY PRAVEEN</div><div id="praveenPages"></div><div class="cby">Site created by PRAVEEN</div></div><div class="sidefoot">AIS Group Insurance Scheme<br>Monthly subscription monitoring<br>Browser-based workspace</div></aside>
 <div class="scrim" id="scrim"></div><main class="main"><header class="top"><div><button class="menubtn" id="menuBtn" type="button" aria-label="Open menu" aria-expanded="false">☰</button><div class="eyebrow">DEPARTMENT MONITORING PORTAL</div><h1 id="title">Dashboard overview</h1><div class="muted" id="subtitle">One permanent master register · cumulative monthly reconciliation</div></div><div class="authbar"><span class="authstatus" id="authStatus">Connecting…</span><button class="btn" id="signOutBtn" onclick="signOutUser()" style="display:none">Sign out</button></div></header>
 
 <section class="view active" id="dashboard">
@@ -192,6 +192,16 @@ th.sno,td.sno{width:46px;min-width:46px;text-align:center;color:var(--muted);fon
 <div id="reviewList"><div class="empty">No possible matches waiting for review.</div></div></div>
 </section>
 
+<section class="view edit-only" id="backup">
+<div class="panel"><div class="panelhead"><h2>Data backup &amp; restore</h2><span class="pill neutral" id="bkLast">No backup taken on this device</span></div>
+<div class="notice info">Backup saves the <b>entire portal data</b> in one JSON file: master officer register (IAS / IPS / IFS), all monthly uploads, payment records, match reviews, remarks and cross-check notes. Keep the file safe (e.g. email to yourself / pen-drive / Drive).</div>
+<div class="cards3" id="bkSummary"></div>
+<div class="grid2">
+<div><h3>1. Download backup</h3><p class="small">Creates a file like <b>AISGIS_Backup_2026-12-05_1030.json</b>.</p><button class="btn primary" onclick="backupData()">↓ Download full backup</button></div>
+<div><h3>2. Restore from backup</h3><p class="small">Select a backup file. Current data will be <b>replaced</b> (a safety copy of current data is downloaded automatically first).</p><label class="drop"><span><strong>Select backup file</strong><small>AISGIS_Backup_….json</small></span><input type="file" id="restoreFile" accept=".json,application/json"></label><div class="small" id="restoreName">No file selected</div><button class="btn dark" onclick="restoreData()">↑ Restore selected backup</button></div>
+</div>
+<div class="notice warn"><b>Note:</b> Original Excel files archived in Firebase Storage are not copied into the JSON; the backup keeps their cloud file paths, so downloads continue to work after restore. User access list (Google accounts / roles) is managed separately in User Access and is not part of this backup.</div>
+</div></section>
 <section class="view" id="users">
 <div class="panel">
   <div class="panelhead"><h2>Viewer requests & registered email IDs</h2><button class="btn" onclick="refreshUsers()">Refresh</button></div>
@@ -360,7 +370,7 @@ async function onSignedIn(user){
         if(roleChanged){
           document.body.classList.toggle("viewer-mode",!canEditData());
           const viewer=!canEditData();
-          document.querySelectorAll('.nav button[data-view="master"],.nav button[data-view="upload"],.nav button[data-view="review"]').forEach(b=>b.style.display=viewer?"none":"");
+          document.querySelectorAll('.nav button[data-view="master"],.nav button[data-view="upload"],.nav button[data-view="review"],.nav button[data-view="backup"]').forEach(b=>b.style.display=viewer?"none":"");
           if(viewer&&["master","upload","review","users"].includes(document.querySelector(".view.active")?.id))go("dashboard");
           document.getElementById("authStatus").textContent=(currentProfile.role||"viewer").toUpperCase()+" · "+user.email;
         }
@@ -384,7 +394,7 @@ async function onSignedIn(user){
   const usersNav=document.getElementById("usersNav");const isAdminNav=isSuperAdminUser();usersNav.style.display=isAdminNav?"inline-block":"none";usersNav.setAttribute("aria-hidden",isAdminNav?"false":"true");if(isAdminNav){localStorage.setItem("aisgis_last_admin_nav","1");document.documentElement.classList.add("aisgis-cached-admin")}else{localStorage.removeItem("aisgis_last_admin_nav");document.documentElement.classList.remove("aisgis-cached-admin")}
   document.body.classList.toggle("viewer-mode",!canEditData());
   const viewer=!canEditData();
-  document.querySelectorAll('.nav button[data-view="master"],.nav button[data-view="upload"],.nav button[data-view="review"]').forEach(b=>b.style.display=viewer?"none":"");
+  document.querySelectorAll('.nav button[data-view="master"],.nav button[data-view="upload"],.nav button[data-view="review"],.nav button[data-view="backup"]').forEach(b=>b.style.display=viewer?"none":"");
   if(viewer&&["master","upload","review","users"].includes(document.querySelector(".view.active")?.id))go("dashboard");
   renderAll();
 }
@@ -532,7 +542,7 @@ function save(){
   if(cloudReady&&canEditData()){clearTimeout(cloudWriteTimer);cloudWriteTimer=setTimeout(pushSharedData,500);}
 }
 function load(){try{db={...db,...JSON.parse(localStorage.getItem(DB)||'{}')}}catch(e){}}
-function go(v){if(!canEditData()&&['master','upload','review','users'].includes(v))return;if(v==='users'&&!isSuperAdminUser())return;document.querySelectorAll('.view').forEach(x=>x.classList.toggle('active',x.id===v));document.querySelectorAll('.nav button').forEach(x=>x.classList.toggle('active',x.dataset.view===v));let t={dashboard:['Dashboard overview','One permanent master register · cumulative monthly reconciliation'],master:['Master Data Management','Upload IAS / IPS / IFS once · replace only when the official list changes'],upload:['Monthly Upload & Reconciliation','Upload salary-month deduction details only'],review:['Match Review','Manually confirm ambiguous officer-name matches'],history:['Officer History & Reports','Month-wise payment status, district reports, upload corrections and arrears remarks'],users:['User Access Management','Approve Google accounts and assign Admin / Viewer roles']};$('title').textContent=t[v][0];$('subtitle').textContent=t[v][1];renderAll();if(v==='users')refreshUsers()}
+function go(v){if(!canEditData()&&['master','upload','review','backup','users'].includes(v))return;if(v==='users'&&!isSuperAdminUser())return;document.querySelectorAll('.view').forEach(x=>x.classList.toggle('active',x.id===v));document.querySelectorAll('.nav button').forEach(x=>x.classList.toggle('active',x.dataset.view===v));let t={dashboard:['Dashboard overview','One permanent master register · cumulative monthly reconciliation'],master:['Master Data Management','Upload IAS / IPS / IFS once · replace only when the official list changes'],upload:['Monthly Upload & Reconciliation','Upload salary-month deduction details only'],review:['Match Review','Manually confirm ambiguous officer-name matches'],history:['Officer History & Reports','Month-wise payment status, district reports, upload corrections and arrears remarks'],backup:['Backup & Restore','Download or restore the complete portal data'],users:['User Access Management','Approve Google accounts and assign Admin / Viewer roles']};$('title').textContent=t[v][0];$('subtitle').textContent=t[v][1];renderAll();if(v==='users')refreshUsers();if(v==='backup')renderBackup()}
 document.querySelectorAll('.nav button').forEach(b=>b.onclick=()=>go(b.dataset.view));
 function norm(s){return String(s??'').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/\([^)]*\)/g,' ').replace(/\b(dr|thiru|tmt|selvi|shri|sri|smt|mr|mrs|ms|miss|kumari)\b/g,' ').replace(/[^a-z0-9]/g,' ').replace(/\s+/g,' ').trim()}
 function core(s){return norm(s).split(' ').filter(t=>t.length>1).join(' ')}
@@ -932,6 +942,47 @@ function histTab(id){document.querySelectorAll('#history .hpane').forEach(p=>p.c
 document.querySelectorAll('#histTabs .htab').forEach(b=>b.addEventListener('click',()=>histTab(b.dataset.h)));
 function renderAll(){renderDashboard();renderRetirement();renderMaster();renderReview();renderHistory();renderUploadRegister();renderDistrict()}
 $('masterSearch').oninput=renderMaster;if($('masterStatusFilter'))$('masterStatusFilter').onchange=renderMaster;if($('districtMonth'))$('districtMonth').onchange=renderDistrict;if($('districtService'))$('districtService').onchange=renderDistrict;['historySearch','historyService','historyYear'].forEach(id=>$(id).addEventListener(id==='historySearch'?'input':'change',renderHistory));
+
+/* ===== Backup & Restore ===== */
+const BACKUP_KEY='aisgis_last_backup';
+function bkStamp(){const d=new Date(),p=n=>String(n).padStart(2,'0');return d.getFullYear()+'-'+p(d.getMonth()+1)+'-'+p(d.getDate())+'_'+p(d.getHours())+p(d.getMinutes())}
+function bkDownload(obj,name){const blob=new Blob([JSON.stringify(obj)],{type:'application/json'});const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),2000)}
+function bkPackage(){return {app:'AISGIS',version:2,createdAt:new Date().toISOString(),createdBy:(currentUser&&currentUser.email)||'',data:db}}
+function renderBackup(){
+  const c=(l,v)=>'<div class="metric"><small>'+l+'</small><strong>'+v+'</strong></div>';
+  if($('bkSummary'))$('bkSummary').innerHTML=c('Master officers',(db.master||[]).length)+c('Monthly uploads',(db.uploads||[]).length)+c('Payment records',(db.events||[]).length);
+  let t='';try{t=localStorage.getItem(BACKUP_KEY)||''}catch(e){}
+  if($('bkLast'))$('bkLast').textContent=t?'Last backup: '+new Date(t).toLocaleString():'No backup taken on this device';
+}
+function backupData(){
+  if(!canEditData())return notify('Only admins can take a backup.');
+  try{
+    bkDownload(bkPackage(),'AISGIS_Backup_'+bkStamp()+'.json');
+    try{localStorage.setItem(BACKUP_KEY,new Date().toISOString())}catch(e){}
+    renderBackup();notify('Backup downloaded');
+  }catch(e){notify('Backup failed: '+e.message)}
+}
+$('restoreFile').onchange=e=>{$('restoreName').textContent=e.target.files[0]?e.target.files[0].name:'No file selected'};
+async function restoreData(){
+  if(!canEditData())return notify('Only admins can restore data.');
+  const f=$('restoreFile').files[0];
+  if(!f)return notify('Select a backup file first.');
+  let pkg;
+  try{pkg=JSON.parse(await f.text())}catch(e){return notify('Invalid file: not a readable JSON backup.')}
+  const d=pkg&&pkg.app==='AISGIS'?pkg.data:null;
+  if(!d||typeof d!=='object'||!Array.isArray(d.master)||!Array.isArray(d.uploads)||!Array.isArray(d.events))return notify('This is not a valid AISGIS backup file.');
+  const when=pkg.createdAt?new Date(pkg.createdAt).toLocaleString():'unknown date';
+  if(!confirm('Restore backup taken on '+when+'?\n\nOfficers: '+d.master.length+'\nUploads: '+d.uploads.length+'\nPayment records: '+d.events.length+'\n\nThis REPLACES all current portal data for every user. A safety copy of the current data will be downloaded first.'))return;
+  try{
+    bkDownload(bkPackage(),'AISGIS_BeforeRestore_'+bkStamp()+'.json');
+    db={master:[],uploads:[],events:[],reviews:[],masterFiles:{},...d};
+    try{localStorage.setItem(DB,JSON.stringify(db))}catch(e){}
+    if(cloudReady){clearTimeout(cloudWriteTimer);await pushSharedData();}
+    renderAll();renderBackup();
+    $('restoreFile').value='';$('restoreName').textContent='No file selected';
+    notify('Backup restored successfully');
+  }catch(e){notify('Restore failed: '+e.message)}
+}
 function exportMaster(){
  if(!db.master.length)return notify('No master list to export.');
  let wb=XLSX.utils.book_new();

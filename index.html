@@ -100,6 +100,16 @@ html.aisgis-cached-session #signOutBtn{display:inline-block!important}html.aisgi
  body.side-collapsed .main{margin-left:0;width:100%}
 }
 </style>
+<style>
+.distrow{cursor:pointer}.distrow:hover td,.distrow:active td{background:#eef4ff}
+.modalbox.wide{width:min(1250px,100%)}
+.dchips{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0}
+.dchip{border:1px solid var(--line);border-radius:10px;padding:8px 12px;background:#f8fafc;font-size:12px;color:var(--muted)}
+.dchip b{display:block;font:800 18px Manrope;color:var(--ink)}
+.dtools{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between;margin:8px 0}
+.dtools select{border:1px solid #d7e0ea;border-radius:8px;padding:9px;background:#fff}
+.dofficers tbody tr{cursor:pointer}.dofficers tbody tr:hover td{background:#f3f7fd}
+</style>
 </head>
 <body class="auth-pending"><script>try{if(localStorage.getItem("aisgis_signed_in")==="1")document.documentElement.classList.add("aisgis-cached-session");if(localStorage.getItem("aisgis_last_admin_nav")==="1")document.documentElement.classList.add("aisgis-cached-admin")}catch(e){}</script><div class="layout">
 <aside class="side"><div class="brand">AISGIS MONITORING PORTAL<small>Treasuries & Accounts · Tamil Nadu</small></div><nav class="nav">
@@ -176,7 +186,7 @@ html.aisgis-cached-session #signOutBtn{display:inline-block!important}html.aisgi
 <div class="panel"><div class="panelhead"><h2>Officer-wise month history</h2><button class="btn primary" onclick="downloadReport()">↓ Download Excel report</button></div>
 <div class="row"><div class="field"><label>Search officer / ID / district</label><input class="search" id="historySearch" placeholder="Search"></div><div class="field"><label>Service</label><select id="historyService"><option value="">All services</option><option>IAS</option><option>IPS</option><option>IFS</option></select></div><div class="field"><label>Year</label><select id="historyYear"><option value="2026">2026</option><option value="2027">2027</option><option value="2025">2025</option></select></div></div>
 <div class="tablewrap"><table><thead id="historyHead"><tr><th>Officer</th><th>Service</th></tr></thead><tbody id="historyRows"><tr><td class="empty">No master data.</td></tr></tbody></table></div></div>
-<div class="panel"><div class="panelhead"><h2>District-wise monthly position</h2><span class="small">Based on uploaded deduction records</span></div>
+<div class="panel"><div class="panelhead"><h2>District-wise monthly position</h2><span class="small">Based on uploaded deduction records · tap a district / PAO to see officers</span></div>
 <div class="row"><div class="field"><label>Salary upload month</label><select id="districtMonth"></select></div><div class="field"><label>Service</label><select id="districtService"><option value="">All services</option><option>IAS</option><option>IPS</option><option>IFS</option></select></div></div>
 <div class="tablewrap"><table><thead><tr><th>District / PAO</th><th>IAS</th><th>IPS</th><th>IFS</th><th>Total distinct officers</th><th>Deduction records</th></tr></thead><tbody id="districtRows"><tr><td colspan="6" class="empty">Upload monthly data to view district totals.</td></tr></tbody></table></div></div>
 <div class="panel"><h2>Salary upload log – correction / deletion</h2><p class="small">Delete a wrongly uploaded salary workbook and its associated deduction records, then upload the corrected workbook. This does not delete the officer master register.</p><div class="tablewrap"><table><thead><tr><th>Salary month</th><th>File</th><th>Rows</th><th>Deduction months</th><th>Upload time</th><th>Action</th></tr></thead><tbody id="uploadLog"><tr><td colspan="6" class="empty">No uploads yet.</td></tr></tbody></table></div></div>
@@ -689,7 +699,7 @@ function showOfficer(uid){
  $('officerModal').classList.add('show');
 }
 function showEventDetails(uploadId,index){let e=db.events[index];if(!e)return;let rows={ 'Source name':e.name,'Service':e.service,'District / PAO':e.district,'Salary month':monthLabel(e.salaryMonth),'Subscription month':monthLabel(e.month),'Amount':e.amount,'Token number':e.token,'Settlement date':e.settlementDate,'Office':e.office,'Source file':e.file,'Excel row':e.row,...(e.details||{})};$('modalTitle').textContent='Monthly Excel row details';$('modalBody').innerHTML=`<div class="detailgrid">${detailHtml(rows)}</div>`}
-function closeOfficer(){$('officerModal').classList.remove('show')}
+function closeOfficer(){$('officerModal').classList.remove('show');document.querySelector('#officerModal .modalbox').classList.remove('wide')}
 function movementOfficer(uid){
  let m=db.master.find(x=>x.uid===uid);if(!m)return;
  let status=prompt('Set register status exactly as one of these:\nActive\nRetired\nTransferred outside Tamil Nadu\nExcluded from current monitoring',m.recordStatus||'Active');if(status===null)return;
@@ -752,9 +762,68 @@ function renderDistrict(){
  });
  $('districtRows').innerHTML=Object.entries(groups).sort((a,b)=>a[0].localeCompare(b[0])).map(([d,g])=>{
    let i=g.IAS.size,p=g.IPS.size,f=g.IFS.size,total=new Set([...g.IAS,...g.IPS,...g.IFS,...g.unknown]).size;
-   return `<tr><td>${esc(d)}</td><td>${i}</td><td>${p}</td><td>${f}</td><td><b>${total}</b></td><td>${g.records}</td></tr>`;
+   return `<tr class="distrow" data-d="${esc(d)}" title="Tap to see officers"><td><b style="color:var(--blue)">${esc(d)}</b> <span class="small">›</span></td><td>${i}</td><td>${p}</td><td>${f}</td><td><b>${total}</b></td><td>${g.records}</td></tr>`;
  }).join('')||'<tr><td colspan="6" class="empty">No district records for this salary month.</td></tr>';
 }
+
+/* ===== District / PAO drill-down ===== */
+let distCtx={d:'',month:'',service:''};
+const NODIST='District / PAO not specified';
+function distRecords(d,month,service){
+ const mm=new Map(db.master.map(x=>[x.uid,x]));
+ const order={IAS:0,IPS:1,IFS:2};
+ return db.events.map((e,idx)=>({e,idx})).filter(x=>x.e.salaryMonth===month&&x.e.status!=='Rejected'&&(x.e.district||NODIST)===d)
+  .map(x=>{const m=mm.get(x.e.masterUid);return {e:x.e,idx:x.idx,m,sv:(m?.service||x.e.service||'Unknown')}})
+  .filter(r=>!service||r.sv===service)
+  .sort((a,b)=>(order[a.sv]??9)-(order[b.sv]??9)||String(a.m?.name||a.e.name).localeCompare(String(b.m?.name||b.e.name)));
+}
+function distExportRow(r,i){
+ const e=r.e,m=r.m||{};
+ const o={'Sl.No':i+1,'Officer name':m.name||e.name,'Name in monthly file':e.name,Service:r.sv,'IAS ID':m.id,'GPF / PRAN':m.gpf,IFHRMS:m.ifhrms,Designation:m.designation,'Office (master)':m.office,'District / PAO':e.district||NODIST,'Salary month':monthLabel(e.salaryMonth),'Subscription month':monthLabel(e.month),'Amount deducted':e.amount,'Token no':e.token,'Settlement date':e.settlementDate,'Office (monthly file)':e.office,'Match status':e.status||(r.m?'Matched':'Not in master'),'Source file':e.file,'Excel row':e.row};
+ const have=new Set(Object.keys(o).map(norm));
+ Object.entries(e.details||{}).forEach(([k,v])=>{if(v!==''&&v!=null&&!have.has(norm(k)))o[k]=v});
+ return o;
+}
+function openDistrict(d,service){
+ const sel=$('districtMonth');
+ distCtx={d,month:sel.value,service:service??($('districtService')?.value||'')};
+ renderDistrictModal();
+ const box=document.querySelector('#officerModal .modalbox');box.classList.add('wide');
+ $('officerModal').classList.add('show');
+}
+function renderDistrictModal(){
+ const {d,month,service}=distCtx;
+ const all=distRecords(d,month,'');
+ const rec=service?all.filter(r=>r.sv===service):all;
+ const cnt=sv=>new Set(all.filter(r=>r.sv===sv).map(r=>r.e.masterUid||norm(r.e.name))).size;
+ const distinct=new Set(rec.map(r=>r.e.masterUid||norm(r.e.name))).size;
+ const amt=rec.reduce((a,r)=>a+(Number(r.e.amount)||0),0);
+ $('modalTitle').textContent=d+' · '+monthLabel(month);
+ const rows=rec.map((r,i)=>{const e=r.e,m=r.m||{};return `<tr onclick="distOfficerDetail(${r.idx})"><td>${i+1}</td><td><b>${esc(m.name||e.name)}</b>${m.name&&norm(m.name)!==norm(e.name)?`<div class="small">File: ${esc(e.name)}</div>`:''}</td><td>${esc(r.sv)}</td><td>${esc(m.designation||'')}</td><td>${esc(monthLabel(e.month))}</td><td>₹${esc(e.amount??'')}</td><td>${esc(e.token||'')}</td><td>${esc(e.settlementDate||'')}</td><td>${r.m?'<span class="small">Matched</span>':'<span class="small" style="color:var(--amber)">Not in master</span>'}</td></tr>`}).join('')||'<tr><td colspan="9" class="empty">No officers found.</td></tr>';
+ $('modalBody').innerHTML=`<div class="dchips"><div class="dchip">IAS<b>${cnt('IAS')}</b></div><div class="dchip">IPS<b>${cnt('IPS')}</b></div><div class="dchip">IFS<b>${cnt('IFS')}</b></div><div class="dchip">Officers shown<b>${distinct}</b></div><div class="dchip">Deduction records<b>${rec.length}</b></div><div class="dchip">Amount<b>₹${amt}</b></div></div>
+ <div class="dtools"><select id="distSvcSel" onchange="distCtx.service=this.value;renderDistrictModal()"><option value="">All services</option>${['IAS','IPS','IFS'].map(x=>`<option${x===service?' selected':''}>${x}</option>`).join('')}</select><button class="btn dark" onclick="downloadDistrict()">↓ Download Excel</button></div>
+ <div class="tablewrap"><table class="dofficers"><thead><tr><th>#</th><th>Officer</th><th>Service</th><th>Designation</th><th>Sub. month</th><th>Amount</th><th>Token</th><th>Settlement</th><th>Status</th></tr></thead><tbody>${rows}</tbody></table></div><p class="small">Tap an officer row for full details. Includes previous-month deductions recorded in this salary month's file.</p>`;
+}
+function distOfficerDetail(idx){
+ showEventDetails(null,idx);
+ $('modalBody').insertAdjacentHTML('afterbegin','<button class="btn" style="margin-bottom:10px" onclick="renderDistrictModal()">← Back to '+esc(distCtx.d)+'</button>');
+}
+function downloadDistrict(){
+ const {d,month,service}=distCtx;
+ const all=distRecords(d,month,'');
+ if(!all.length)return notify('No records to download.');
+ const wb=XLSX.utils.book_new();
+ const key=r=>r.e.masterUid||norm(r.e.name);
+ const sum=['IAS','IPS','IFS'].map(sv=>{const a=all.filter(r=>r.sv===sv);return {'District / PAO':d,'Salary month':monthLabel(month),Service:sv,'Distinct officers':new Set(a.map(key)).size,'Deduction records':a.length,'Amount deducted':a.reduce((t,r)=>t+(Number(r.e.amount)||0),0)}});
+ const oth=all.filter(r=>!['IAS','IPS','IFS'].includes(r.sv));
+ if(oth.length)sum.push({'District / PAO':d,'Salary month':monthLabel(month),Service:'Other',  'Distinct officers':new Set(oth.map(key)).size,'Deduction records':oth.length,'Amount deducted':oth.reduce((t,r)=>t+(Number(r.e.amount)||0),0)});
+ sum.push({'District / PAO':d,'Salary month':monthLabel(month),Service:'TOTAL','Distinct officers':new Set(all.map(key)).size,'Deduction records':all.length,'Amount deducted':all.reduce((t,r)=>t+(Number(r.e.amount)||0),0)});
+ XLSX.utils.book_append_sheet(wb,XLSX.utils.json_to_sheet(sum),'Summary');
+ XLSX.utils.book_append_sheet(wb,XLSX.utils.json_to_sheet(all.map(distExportRow)),'All officers');
+ ['IAS','IPS','IFS'].forEach(sv=>{const a=all.filter(r=>r.sv===sv);if(a.length)XLSX.utils.book_append_sheet(wb,XLSX.utils.json_to_sheet(a.map(distExportRow)),sv)});
+ XLSX.writeFile(wb,'GIS_'+d.replace(/[^A-Za-z0-9]+/g,'_')+'_'+monthLabel(month).replace(' ','-')+'.xlsx');
+}
+$('districtRows').addEventListener('click',e=>{const tr=e.target.closest('tr.distrow');if(tr)openDistrict(tr.dataset.d)});
 function renderAll(){renderDashboard();renderMaster();renderReview();renderHistory();renderUploadRegister();renderDistrict()}
 $('masterSearch').oninput=renderMaster;if($('masterStatusFilter'))$('masterStatusFilter').onchange=renderMaster;if($('districtMonth'))$('districtMonth').onchange=renderDistrict;if($('districtService'))$('districtService').onchange=renderDistrict;['historySearch','historyService','historyYear'].forEach(id=>$(id).addEventListener(id==='historySearch'?'input':'change',renderHistory));
 function exportMaster(){

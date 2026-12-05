@@ -99,7 +99,27 @@ html.aisgis-cached-session #bootScreen{display:flex!important}html.aisgis-cached
 <div class="notice warn">For audit use, keep the original Treasury / PAO Excel files and downloaded reports according to departmental retention rules. This browser-based version is not a centrally managed database or an official accounting system.</div>
 </section>
 </main></div><div id="officerModal" class="modal" onclick="if(event.target===this)closeOfficer()"><div class="modalbox"><div class="panelhead"><h2 id="modalTitle">Officer details</h2><button class="btn" onclick="closeOfficer()">Close ✕</button></div><div id="modalBody"></div></div></div><div class="toast" id="toast"></div>
-<div id="bootScreen" aria-live="polite"><div class="bootbox"><div class="bootbrand">AIS<span style="color:#fff">GIS</span></div><h2>Restoring your secure workspace</h2><p>Verifying your department access and loading the dashboard. Please wait…</p><div class="bootspinner"></div></div></div><div class="authscreen" id="authScreen"><div class="authcard"><section class="authvisual"><div class="brandchip">AISGIS · TAMIL NADU</div><div><h1>GIS Subscription<br>Monitoring Portal</h1><p>Intelligent monitoring for the AIS Group Insurance Scheme. Track monthly subscriptions, reconcile treasury deductions, and review officer-wise records in one secure workspace.</p></div><div class="visualfoot">TREASURIES & ACCOUNTS · TAMIL NADU</div></section><section class="authform"><div class="authbrandmark">AIS<span style="color:#142b49">GIS</span></div><div class="eyebrow">SECURE DEPARTMENT ACCESS</div><h2>Welcome back</h2><p>Sign in with your department-approved Google account to continue to the monitoring dashboard.</p><div class="notice info" id="authMessage">Checking your saved sign-in…</div><button class="btn primary" onclick="signInGoogle()">Continue with Google</button><div class="authfoot">🔒 Authorized staff access only<br>Secure sign-in · AIS Group Insurance Scheme</div></section></div></div>
+<div id="bootScreen" aria-live="polite"><div class="bootbox"><div class="bootbrand">AIS<span style="color:#fff">GIS</span></div><h2>Restoring your secure workspace</h2><p>Verifying your department access and loading the dashboard. Please wait…</p><div class="bootspinner"></div></div></div><script>
+(function(){
+  let watchdog;
+  function arm(){
+    clearTimeout(watchdog);
+    watchdog=setTimeout(function(){
+      const boot=document.getElementById("bootScreen");
+      if(!boot)return;
+      boot.classList.add("show");
+      const msg=boot.querySelector(".bootbox p");
+      if(msg)msg.textContent="AISGIS is taking too long to connect to Firebase Authentication. Check your internet connection, confirm Firebase is configured for this website domain, and retry.";
+      const spin=boot.querySelector(".bootspinner");if(spin)spin.style.display="none";
+      let btn=document.getElementById("aisgisRestoreRetry");
+      if(!btn){btn=document.createElement("button");btn.id="aisgisRestoreRetry";btn.className="btn primary";btn.textContent="Retry";btn.style.cssText="margin-top:18px;padding:12px 24px;border-radius:9px";btn.onclick=function(){location.reload()};boot.querySelector(".bootbox").appendChild(btn);}
+    },22000);
+  }
+  window.aisgisArmBootWatchdog=arm;
+  window.aisgisClearBootWatchdog=function(){clearTimeout(watchdog)};
+  if(document.documentElement.classList.contains("aisgis-cached-session"))arm();
+})();
+</script><div class="authscreen" id="authScreen"><div class="authcard"><section class="authvisual"><div class="brandchip">AISGIS · TAMIL NADU</div><div><h1>GIS Subscription<br>Monitoring Portal</h1><p>Intelligent monitoring for the AIS Group Insurance Scheme. Track monthly subscriptions, reconcile treasury deductions, and review officer-wise records in one secure workspace.</p></div><div class="visualfoot">TREASURIES & ACCOUNTS · TAMIL NADU</div></section><section class="authform"><div class="authbrandmark">AIS<span style="color:#142b49">GIS</span></div><div class="eyebrow">SECURE DEPARTMENT ACCESS</div><h2>Welcome back</h2><p>Sign in with your department-approved Google account to continue to the monitoring dashboard.</p><div class="notice info" id="authMessage">Checking your saved sign-in…</div><button class="btn primary" onclick="signInGoogle()">Continue with Google</button><div class="authfoot">🔒 Authorized staff access only<br>Secure sign-in · AIS Group Insurance Scheme</div></section></div></div>
 <script>
 
 const firebaseConfig = {

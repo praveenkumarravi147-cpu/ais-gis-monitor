@@ -44,6 +44,15 @@
 .viewer-mode .edit-only{display:none!important}
 html.aisgis-cached-session #signOutBtn{display:inline-block!important}html.aisgis-cached-admin #usersNav{display:block!important}
 @media(max-width:700px){.authcard{grid-template-columns:1fr;min-height:auto;max-width:560px;max-height:calc(100dvh - 24px);overflow:auto}.authvisual{padding:22px 24px;min-height:clamp(220px,34dvh,340px);background-position:center center}.authvisual h1{font-size:25px}.authvisual p{margin:8px 0;font-size:12px;line-height:1.6}.authvisual .visualfoot{display:none}.authform{padding:26px 24px}.authscreen{padding:12px}}@media(max-width:380px){.authvisual{min-height:160px}.authform{padding:20px}.authform .authbrandmark{font-size:29px}.authcard h2{font-size:23px}}
+
+.access-status{display:inline-flex;align-items:center;gap:6px;padding:5px 9px;border-radius:999px;font-size:11px;font-weight:800;text-transform:uppercase;letter-spacing:.25px}
+.access-status:before{content:'';width:7px;height:7px;border-radius:50%;background:currentColor}
+.access-status.active{background:#e7f7ee;color:#147d4f;border:1px solid #b9e8ce}
+.access-status.revoked{background:#fff0ef;color:#bd302b;border:1px solid #ffd0cc}
+.access-status.pending{background:#fff6e5;color:#98620b;border:1px solid #f5dfae}
+.session-meta{display:block;margin-top:5px;color:#68778b;font-size:10px;line-height:1.55}
+.session-meta strong{color:#334155;font-weight:700}
+.user-row{align-items:flex-start}
 </style></head>
 <body class="auth-pending"><script>try{if(localStorage.getItem("aisgis_signed_in")==="1")document.documentElement.classList.add("aisgis-cached-session");if(localStorage.getItem("aisgis_last_admin_nav")==="1")document.documentElement.classList.add("aisgis-cached-admin")}catch(e){}</script><div class="layout">
 <aside class="side"><div class="brand">AISGIS MONITORING PORTAL<small>Treasuries & Accounts · Tamil Nadu</small></div><nav class="nav">
@@ -156,9 +165,16 @@ async function signInGoogle(){
 let userRequestedSignOut=false;
 let userAccessUnsubscribe=null;
 async function signOutUser(){
+  const signingOutUser=currentUser;
   try{localStorage.removeItem("aisgis_signed_in");localStorage.removeItem("aisgis_last_admin_nav");}catch(e){}document.documentElement.classList.remove("aisgis-cached-session","aisgis-cached-admin");
   userRequestedSignOut=true;
   cloudReady=false;
+  if(signingOutUser&&signingOutUser.uid){
+    await cloud.collection("users").doc(signingOutUser.uid).set({
+      sessionActive:false,sessionEndedAt:Date.now(),sessionLastSeenAt:Date.now()
+    },{merge:true}).catch(e=>console.warn("Could not save session end time:",e));
+    try{localStorage.removeItem("aisgis_session_started_"+signingOutUser.uid)}catch(e){}
+  }
   currentUser=null;
   currentProfile=null;
   document.getElementById("authStatus").textContent="Signing out…";
@@ -199,6 +215,15 @@ async function onSignedIn(user){
   document.getElementById("signOutBtn").style.display="inline-block";document.getElementById("signOutBtn").setAttribute("aria-label","Sign out of AISGIS portal");
   const ref=cloud.collection("users").doc(user.uid),snap=await ref.get();
   if(!auth.currentUser||auth.currentUser.uid!==user.uid||userRequestedSignOut)return;
+
+  // Track session timing for the Super Admin's User Access page only.
+  // Keep the original start timestamp through page refreshes on this browser.
+  try{
+    const sessionKey="aisgis_session_started_"+user.uid;
+    let sessionStarted=Number(localStorage.getItem(sessionKey)||0);
+    if(!sessionStarted){sessionStarted=Date.now();localStorage.setItem(sessionKey,String(sessionStarted));}
+    await ref.set({sessionActive:true,sessionStartedAt:sessionStarted,sessionLastSeenAt:Date.now()},{merge:true});
+  }catch(sessionErr){console.warn("Could not update session timing:",sessionErr);}
   if(isSuperAdminUser()){
     currentProfile={email:user.email,role:"admin",status:"approved",displayName:user.displayName||""};
     await ref.set({...currentProfile,updatedAt:firebase.firestore.FieldValue.serverTimestamp()},{merge:true});
@@ -237,7 +262,7 @@ async function onSignedIn(user){
   if(!isSuperAdminUser()&&currentProfile.status!=="approved"){
     document.body.classList.remove("portal-authenticated");
     document.getElementById("authStatus").textContent="Pending approval";
-    showAuth("Your account ("+user.email+") is registered but awaits Super Admin approval.");
+    showAuth(currentProfile.status==="revoked"?"Your AISGIS access has been revoked by the Super Admin. You may request approval again.":"Your account ("+user.email+") is registered but awaits Super Admin approval.");
     return;
   }
   await loadSharedData();
@@ -259,15 +284,31 @@ function refreshUsers(){
   if(!isSuperAdminUser())return;
   cloud.collection("users").get().then(s=>{
     const users=s.docs.map(d=>({uid:d.id,...d.data()}));
+    const fmtTime=v=>{
+      if(!v)return "—";
+      const d=new Date(Number(v));
+      return isNaN(d.getTime())?"—":d.toLocaleString();
+    };
+    const fmtDuration=v=>{
+      const seconds=Math.max(0,Math.floor((Date.now()-Number(v||Date.now()))/1000));
+      const days=Math.floor(seconds/86400),hours=Math.floor((seconds%86400)/3600),mins=Math.floor((seconds%3600)/60);
+      return days?`${days}d ${hours}h ${mins}m`:hours?`${hours}h ${mins}m`:`${mins}m`;
+    };
     document.getElementById("userList").innerHTML=users.map(u=>{
-      const role=u.role||"viewer";
-      return `<div class="user-row"><div><b>${esc(u.email||"")}</b><div class="small">${esc(u.status||"pending")} · ${esc(role)}</div></div><div class="row" style="flex:0 1 auto;align-items:center"><select id="role-${u.uid}" class="search"><option value="viewer" ${role==="viewer"?"selected":""}>Viewer</option><option value="admin" ${role==="admin"?"selected":""}>Admin</option></select><button class="btn primary" onclick="setUserAccess('${u.uid}','approved')">Approve / Save</button><button class="btn danger" onclick="setUserAccess('${u.uid}','pending')">Revoke</button></div></div>`;
+      const role=(u.role||"viewer").toLowerCase();
+      const status=(u.status||"pending").toLowerCase();
+      const isApproved=status==="approved";
+      const isRevoked=status==="revoked"||status==="rejected";
+      const pillClass=isApproved?"active":isRevoked?"revoked":"pending";
+      const statusLabel=isApproved?`ACTIVE · ${role.toUpperCase()}`:isRevoked?"REVOKED":"PENDING APPROVAL";
+      const sessionLine=`<span class="session-meta"><strong>Session:</strong> ${u.sessionActive?"Active now":"Inactive"}<br><strong>Started:</strong> ${fmtTime(u.sessionStartedAt)}${u.sessionActive&&u.sessionStartedAt?` · <strong>Elapsed:</strong> ${fmtDuration(u.sessionStartedAt)}`:""}<br><strong>Last sign-out:</strong> ${fmtTime(u.sessionEndedAt)}</span>`;
+      return `<div class="user-row"><div style="min-width:180px;flex:1"><b>${esc(u.email||"")}</b><div style="margin-top:7px"><span class="access-status ${pillClass}">${statusLabel}</span></div>${sessionLine}</div><div class="row" style="flex:0 1 auto;align-items:center"><select id="role-${u.uid}" class="search"><option value="viewer" ${role==="viewer"?"selected":""}>Viewer</option><option value="admin" ${role==="admin"?"selected":""}>Admin</option></select><button class="btn primary" onclick="setUserAccess('${u.uid}','approved')">${isApproved?"Save / Update":"Approve / Re-approve"}</button><button class="btn danger" onclick="setUserAccess('${u.uid}','revoked')">${isRevoked?"Revoked":"Revoke"}</button></div></div>`;
     }).join("")||'<div class="empty">No registered accounts.</div>';
   }).catch(e=>notify("Could not load users: "+e.message));
 }
 async function setUserAccess(uid,status){
   if(!isSuperAdminUser()){notify("Only the Super Admin can change account access.");return;}
-  if(!["approved","pending"].includes(status)){notify("Invalid access status.");return;}
+  if(!["approved","pending","revoked"].includes(status)){notify("Invalid access status.");return;}
   const role=document.getElementById("role-"+uid)?.value||"viewer";
   const row=document.getElementById("role-"+uid)?.closest(".user-row");
   const buttons=row?row.querySelectorAll("button"):[];
@@ -280,11 +321,11 @@ async function setUserAccess(uid,status){
       updatedAt:firebase.firestore.FieldValue.serverTimestamp(),
       updatedBy:(currentUser.email||"").toLowerCase()
     });
-    notify(status==="approved"?(role==="viewer"?"Viewer access approved and saved.":"Admin access approved and saved."):"User access revoked. Their active session will be blocked.");
+    notify(status==="approved"?(role==="viewer"?"Viewer access is ACTIVE and saved.":"Admin access is ACTIVE and saved."):"User access REVOKED. Their active session will be blocked.");
     await refreshUsers();
   }catch(e){
     notify("Access update failed: "+(e.code||"error")+" — "+e.message+" Check Firestore rules.");
-    if(button){button.disabled=false;button.textContent=status==="approved"?"Approve / Save":"Revoke";}
+    if(button){button.disabled=false;button.textContent=status==="approved"?"Approve / Re-approve":"Revoke";}
   }
 }
 auth.onAuthStateChanged(user=>{

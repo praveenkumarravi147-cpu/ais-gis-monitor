@@ -16,7 +16,17 @@
 .drop input{position:absolute;width:1px;height:1px;opacity:0;pointer-events:none}
 .file-selected{display:flex;align-items:center;gap:7px;margin:7px 2px 10px;color:#176344;font-size:11px;font-weight:700;overflow-wrap:anywhere}
 .file-selected:before{content:'✓';display:inline-grid;place-items:center;width:18px;height:18px;flex:0 0 18px;border-radius:50%;background:#e2f5e9;color:#13845b;font-weight:900}
-.small{font-size:11px;color:var(--muted)}.notice{padding:12px 14px;border-radius:9px;font-size:12px;line-height:1.6;margin:12px 0}.info{background:#edf5ff;color:#244d82}.warn{background:#fff6e6;color:#80530e}.good{background:#eaf7f0;color:#176344}.pill{display:inline-block;border-radius:20px;padding:5px 9px;font-size:11px;font-weight:800}.ok{background:#e7f6ee;color:var(--green)}.bad{background:#fff0ef;color:var(--red)}.review{background:#fff5e5;color:var(--amber)}.neutral{background:#edf2f7;color:#516176}.tablewrap{overflow:auto;border:1px solid var(--line);border-radius:9px}table{border-collapse:collapse;width:100%;min-width:760px}th,td{padding:10px 11px;border-bottom:1px solid var(--line);font-size:12px;text-align:left;white-space:nowrap}th{background:#f7f9fc;color:#64748b;text-transform:uppercase;font-size:10px;letter-spacing:.5px}tr:last-child td{border:0}.row{display:flex;gap:12px;align-items:end;flex-wrap:wrap}.row>*{flex:1}.empty{text-align:center;color:var(--muted);padding:25px}.progress{height:8px;background:#edf1f6;border-radius:20px;overflow:hidden}.progress i{height:100%;display:block;background:var(--green)}.modal{display:none;position:fixed;inset:0;background:#07162999;z-index:50;padding:18px;overflow:auto}.modal.show{display:flex;align-items:flex-start;justify-content:center}.modalbox{background:white;border-radius:14px;padding:20px;width:min(900px,100%);margin:30px auto;box-shadow:0 20px 60px #0004}.detailgrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}.detail{background:#f7f9fc;padding:10px;border-radius:8px;overflow-wrap:anywhere}.detail small{display:block;color:var(--muted);margin-bottom:4px}.modal table{min-width:600px}.toast{display:none;position:fixed;bottom:18px;right:18px;background:var(--navy);color:white;padding:12px 16px;border-radius:9px;z-index:20}.toast.show{display:block}.candidate{border:1px solid var(--line);border-radius:9px;padding:10px;margin:6px 0;background:#fbfcfe}.candidate label{display:flex;gap:9px;align-items:flex-start;cursor:pointer}.candidate small{display:block;color:var(--muted);margin-top:3px}.hide{display:none!important}
+.small{font-size:11px;color:var(--muted)}.notice{padding:12px 14px;border-radius:9px;font-size:12px;line-height:1.6;margin:12px 0}.info{background:#edf5ff;color:#244d82}.warn{background:#fff6e6;color:#80530e}.good{background:#eaf7f0;color:#176344}.pill{display:inline-block;border-radius:20px;padding:5px 9px;font-size:11px;font-weight:800}.ok{background:#e7f6ee;color:var(--green)}.bad{background:#fff0ef;color:var(--red)}.review{background:#fff5e5;color:var(--amber)}.neutral{background:#edf2f7;color:#516176}.tablewrap{overflow:auto;border:1px solid var(--line);border-radius:9px}table{border-collapse:collapse;width:100%;min-width:760px}th,td{padding:10px 11px;border-bottom:1px solid var(--line);font-size:12px;text-align:left;white-space:nowrap}th{background:#f7f9fc;color:#64748b;text-transform:uppercase;font-size:10px;letter-spacing:.5px}tr:last-child td{border:0}.row{display:flex;gap:12px;align-items:end;flex-wrap:wrap}.row>*{flex:1}.empty{text-align:center;color:var(--muted);padding:25px}.progress{height:8px;background:#edf1f6;border-radius:20px;overflow:hidden}.progress i{height:100%;display:block;background:var(--green)}.modal{display:none;position:fixed;inset:0;background:#07162999;z-index:50;padding:18px;overflow:auto}.modal.show{display:flex;align-items:flex-start;justify-content:center}.modalbox{background:white;border-radius:14px;padding:20px;width:min(900px,100%);margin:30px auto;box-shadow:0 20px 60px #0004}.detailgrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}.detail{background:#f7f9fc;padding:10px;border-radius:8px;overflow-wrap:anywhere}.detail small{display:block;color:var(--muted);margin-bottom:4px}.modal table{min-width:600px}.toast{display:none;position:fixed;bottom:18px;right:18px;background:var(--navy);color:white;padding:12px 16px;border-radius:9px;z-index:20}.toast.show{display:block}.candidate{border:1px solid var(--line);border-radius:9px;padding:10px;margin:6px 0;background:#fbfcfe}
+.user-row{border:1px solid var(--line);border-radius:10px;padding:13px;margin:9px 0;display:flex;gap:14px;align-items:center;justify-content:space-between;flex-wrap:wrap}
+.user-actions{display:flex;gap:7px;align-items:center;flex-wrap:wrap}
+.user-actions .btn{padding:8px 10px;font-size:11px}
+.access-status{display:inline-block;border-radius:20px;padding:5px 9px;font-size:10px;font-weight:800}
+.access-status.active{background:#e7f6ee;color:#13845b}
+.access-status.pending{background:#fff5e5;color:#a96b12}
+.access-status.revoked{background:#edf2f7;color:#516176}
+.access-status.blocked{background:#fff0ef;color:#c2413b}
+.session-meta{display:block;color:var(--muted);font-size:10px;line-height:1.6;margin-top:7px}
+.candidate label{display:flex;gap:9px;align-items:flex-start;cursor:pointer}.candidate small{display:block;color:var(--muted);margin-top:3px}.hide{display:none!important}
 @media(max-width:850px){.side{width:190px}.main{margin-left:190px;width:calc(100% - 190px);padding:18px}.cards{grid-template-columns:repeat(2,1fr)}}@media(max-width:620px){.drop{min-height:82px;padding:12px;gap:10px}.drop:before{flex-basis:36px;width:36px;height:36px;font-size:21px}.drop:after{padding:8px 9px;font-size:10px}.layout{display:block}.side{position:static;width:100%;padding:12px}.brand{padding:4px 8px 12px}.nav{display:flex;overflow:auto;margin-top:10px}.nav button{white-space:nowrap;width:auto;padding:9px}.sidefoot{display:none}.main{margin:0;width:100%;padding:14px}.top{display:block}.top .btn{margin-top:10px}.grid2{grid-template-columns:1fr}.cards{grid-template-columns:repeat(2,1fr)}}
 
 
@@ -101,7 +111,17 @@ html.aisgis-cached-session #signOutBtn{display:inline-block!important}html.aisgi
 <div id="reviewList"><div class="empty">No possible matches waiting for review.</div></div></div>
 </section>
 
-<section class="view" id="users"><div class="panel"><div class="panelhead"><h2>Google account access management</h2><button class="btn" onclick="refreshUsers()">Refresh</button></div><div class="notice info">Only the Super Admin can approve accounts and assign Admin or Viewer roles. New Google accounts remain pending until approved.</div><div id="userList"><div class="empty">No users loaded.</div></div></div></section>
+<section class="view" id="users">
+<div class="panel">
+  <div class="panelhead"><h2>Viewer requests & registered email IDs</h2><button class="btn" onclick="refreshUsers()">Refresh</button></div>
+  <div class="notice info">Super Admin only. Review pending Google account requests, approve Viewer/Admin access, revoke access, block an email account, or remove its registration record.</div>
+  <div class="row" style="align-items:center">
+    <div class="field"><label>Search email ID</label><input class="search" id="userSearch" placeholder="Search registered email IDs" oninput="filterUserRows()"></div>
+    <div class="field"><label>Filter status</label><select class="search" id="userStatusFilter" onchange="filterUserRows()"><option value="">All statuses</option><option value="pending">Pending</option><option value="approved">Active</option><option value="revoked">Revoked</option><option value="blocked">Blocked</option></select></div>
+  </div>
+  <div id="userList"><div class="empty">No users loaded.</div></div>
+</div>
+</section>
 <section class="view" id="history">
 <div class="panel"><div class="panelhead"><h2>Officer-wise month history</h2><button class="btn primary" onclick="downloadReport()">↓ Download Excel report</button></div>
 <div class="row"><div class="field"><label>Search officer / ID / district</label><input class="search" id="historySearch" placeholder="Search"></div><div class="field"><label>Service</label><select id="historyService"><option value="">All services</option><option>IAS</option><option>IPS</option><option>IFS</option></select></div><div class="field"><label>Year</label><select id="historyYear"><option value="2026">2026</option><option value="2027">2027</option><option value="2025">2025</option></select></div></div>
@@ -243,7 +263,7 @@ async function onSignedIn(user){
         document.body.classList.remove("portal-authenticated");
         document.body.classList.add("auth-pending");
         document.getElementById("authStatus").textContent="Access revoked";
-        showAuth(profileSnap.exists&&profileSnap.data().status==="blocked"?"This email account is blocked by the Super Admin. Contact the administrator.":"Your AISGIS access was revoked or is pending. Please contact the Super Admin.");
+        showAuth(profileSnap.data().status==="blocked"?"Your AISGIS account has been blocked by the Super Admin. Contact the Super Admin if you believe this is a mistake.":"Your AISGIS access was revoked or is pending. Please contact the Super Admin.");
         auth.signOut().catch(e=>console.warn("Sign-out after access revocation failed:",e));
       }else{
         const liveProfile=profileSnap.data();
@@ -262,7 +282,7 @@ async function onSignedIn(user){
   if(!isSuperAdminUser()&&currentProfile.status!=="approved"){
     document.body.classList.remove("portal-authenticated");
     document.getElementById("authStatus").textContent="Pending approval";
-    showAuth(currentProfile.status==="blocked"?"This email account is blocked by the Super Admin. Contact the administrator.":currentProfile.status==="revoked"?"Your AISGIS access has been revoked by the Super Admin. You may request approval again.":"Your account ("+user.email+") is registered but awaits Super Admin approval.");
+    showAuth(currentProfile.status==="blocked"?"Your AISGIS account has been blocked by the Super Admin. Contact the Super Admin if you believe this is a mistake.":currentProfile.status==="revoked"?"Your AISGIS access has been revoked by the Super Admin. You may request approval again.":"Your account ("+user.email+") is registered but awaits Super Admin approval.");
     return;
   }
   await loadSharedData();
@@ -282,6 +302,8 @@ async function onSignedIn(user){
 }
 function refreshUsers(){
   if(!isSuperAdminUser())return;
+  const list=document.getElementById("userList");
+  list.innerHTML='<div class="empty">Loading registered accounts…</div>';
   cloud.collection("users").get().then(s=>{
     const users=s.docs.map(d=>({uid:d.id,...d.data()}));
     const fmtTime=v=>{
@@ -294,47 +316,84 @@ function refreshUsers(){
       const days=Math.floor(seconds/86400),hours=Math.floor((seconds%86400)/3600),mins=Math.floor((seconds%3600)/60);
       return days?`${days}d ${hours}h ${mins}m`:hours?`${hours}h ${mins}m`:`${mins}m`;
     };
-    document.getElementById("userList").innerHTML=users.map(u=>{
+    list.innerHTML=users.map(u=>{
       const role=(u.role||"viewer").toLowerCase();
       const status=(u.status||"pending").toLowerCase();
       const isApproved=status==="approved";
-      const isBlocked=status==="blocked";
       const isRevoked=status==="revoked"||status==="rejected";
-      const pillClass=isApproved?"active":(isRevoked||isBlocked)?"revoked":"pending";
+      const isBlocked=status==="blocked";
+      const isSelf=currentUser&&u.uid===currentUser.uid;
+      const pillClass=isApproved?"active":isBlocked?"blocked":isRevoked?"revoked":"pending";
       const statusLabel=isApproved?`ACTIVE · ${role.toUpperCase()}`:isBlocked?"BLOCKED":isRevoked?"REVOKED":"PENDING APPROVAL";
       const sessionLine=`<span class="session-meta"><strong>Session:</strong> ${u.sessionActive?"Active now":"Inactive"}<br><strong>Started:</strong> ${fmtTime(u.sessionStartedAt)}${u.sessionActive&&u.sessionStartedAt?` · <strong>Elapsed:</strong> ${fmtDuration(u.sessionStartedAt)}`:""}<br><strong>Last sign-out:</strong> ${fmtTime(u.sessionEndedAt)}</span>`;
-      return `<div class="user-row"><div style="min-width:180px;flex:1"><b>${esc(u.email||"")}</b><div style="margin-top:7px"><span class="access-status ${pillClass}">${statusLabel}</span></div>${sessionLine}</div><div class="row" style="flex:0 1 auto;align-items:center"><select id="role-${u.uid}" class="search"><option value="viewer" ${role==="viewer"?"selected":""}>Viewer</option><option value="admin" ${role==="admin"?"selected":""}>Admin</option></select><button class="btn primary" onclick="setUserAccess('${u.uid}','approved')">${isApproved?"Save / Update":"Approve / Re-approve"}</button><button class="btn danger" onclick="setUserAccess('${u.uid}','revoked')">${isRevoked?"Revoked":"Revoke"}</button><button class="btn danger" onclick="setUserAccess('${u.uid}','blocked')">${isBlocked?"Blocked":"Block"}</button><button class="btn danger" onclick="removeUserAccess('${u.uid}','${esc(u.email||"")}')">Remove</button></div></div>`;
-    }).join("")||'<div class="empty">No registered accounts.</div>';
+      return `<div class="user-row" data-email="${esc(u.email||"").toLowerCase()}" data-status="${status}">
+        <div style="min-width:210px;flex:1;overflow-wrap:anywhere">
+          <b>${esc(u.email||"Email not available")}</b>
+          <div style="margin-top:7px"><span class="access-status ${pillClass}">${statusLabel}</span></div>
+          ${sessionLine}
+        </div>
+        <div class="user-actions">
+          <select id="role-${u.uid}" class="search" aria-label="Role for ${esc(u.email||"user")}" ${isSelf?"disabled":""}>
+            <option value="viewer" ${role==="viewer"?"selected":""}>Viewer</option>
+            <option value="admin" ${role==="admin"?"selected":""}>Admin</option>
+          </select>
+          <button class="btn primary" onclick="setUserAccess('${u.uid}','approved')" ${isSelf?"disabled":""}>${isApproved?"Save / Update":"Approve"}</button>
+          <button class="btn" onclick="setUserAccess('${u.uid}','revoked')" ${isSelf?"disabled":""}>Revoke</button>
+          <button class="btn danger" onclick="setUserAccess('${u.uid}','blocked')" ${isSelf?"disabled":""}>${isBlocked?"Blocked":"Block"}</button>
+          <button class="btn danger" onclick="removeUserAccess('${u.uid}')" ${isSelf?"disabled":""}>Remove</button>
+        </div>
+      </div>`;
+    }).join("")||'<div class="empty">No registered accounts or viewer requests.</div>';
+    filterUserRows();
   }).catch(e=>notify("Could not load users: "+e.message));
+}
+function filterUserRows(){
+  const q=(document.getElementById("userSearch")?.value||"").trim().toLowerCase();
+  const status=document.getElementById("userStatusFilter")?.value||"";
+  document.querySelectorAll("#userList .user-row").forEach(row=>{
+    row.style.display=(!q||row.dataset.email.includes(q))&&(!status||row.dataset.status===status)?"flex":"none";
+  });
 }
 async function setUserAccess(uid,status){
   if(!isSuperAdminUser()){notify("Only the Super Admin can change account access.");return;}
   if(!["approved","pending","revoked","blocked"].includes(status)){notify("Invalid access status.");return;}
+  if(currentUser&&uid===currentUser.uid){notify("You cannot change or block your own Super Admin account here.");return;}
   const role=document.getElementById("role-"+uid)?.value||"viewer";
   const row=document.getElementById("role-"+uid)?.closest(".user-row");
   const buttons=row?row.querySelectorAll("button"):[];
-  const button=Array.from(buttons).find(b=>b.getAttribute("onclick")?.includes("'"+status+"'"));
-  if(button){button.disabled=true;button.textContent=status==="approved"?"Saving…":status==="blocked"?"Blocking…":"Revoking…";}
+  const button=status==="approved"?buttons[0]:status==="revoked"?buttons[1]:buttons[2];
+  if(button){button.disabled=true;button.textContent=status==="approved"?"Saving…":status==="blocked"?"Blocking…":"Updating…";}
   try{
     await cloud.collection("users").doc(uid).update({
       role:role,
       status:status,
+      blockedAt:status==="blocked"?firebase.firestore.FieldValue.serverTimestamp():firebase.firestore.FieldValue.delete(),
+      blockedBy:status==="blocked"?(currentUser.email||"").toLowerCase():firebase.firestore.FieldValue.delete(),
       updatedAt:firebase.firestore.FieldValue.serverTimestamp(),
       updatedBy:(currentUser.email||"").toLowerCase()
     });
-    notify(status==="approved"?(role==="viewer"?"Viewer access is ACTIVE and saved.":"Admin access is ACTIVE and saved."):status==="blocked"?"Email blocked. This account cannot access AISGIS.":"User access REVOKED. Their active session will be blocked.");
+    const messages={
+      approved:role==="viewer"?"Viewer access is ACTIVE and saved.":"Admin access is ACTIVE and saved.",
+      revoked:"User access REVOKED. Their active session will be signed out.",
+      blocked:"Email account BLOCKED. The user cannot access the portal.",
+      pending:"User status set to pending."
+    };
+    notify(messages[status]);
     await refreshUsers();
   }catch(e){
     notify("Access update failed: "+(e.code||"error")+" — "+e.message+" Check Firestore rules.");
-    if(button){button.disabled=false;button.textContent=status==="approved"?"Approve / Re-approve":status==="blocked"?"Block":"Revoke";}
+    if(button){button.disabled=false;button.textContent=status==="approved"?"Approve":status==="blocked"?"Block":"Revoke";}
   }
 }
-async function removeUserAccess(uid,email){
-  if(!isSuperAdminUser()){notify("Only the Super Admin can remove accounts.");return;}
-  if(!confirm("Remove "+email+" from the User Access list? This deletes the access profile. The person may sign in again and appear as pending unless blocked instead."))return;
+async function removeUserAccess(uid){
+  if(!isSuperAdminUser()){notify("Only the Super Admin can remove registered accounts.");return;}
+  if(currentUser&&uid===currentUser.uid){notify("You cannot remove your own Super Admin account.");return;}
+  const row=document.querySelector(`#userList .user-row select[id="role-${uid}"]`)?.closest(".user-row");
+  const email=row?.querySelector("b")?.textContent||"this account";
+  if(!confirm(`Remove ${email} from the AISGIS registered user list?\n\nThis deletes the Firestore access-registration record. It does not delete the Google account from Firebase Authentication. If the person signs in again, a new pending request may be created. To prevent future access, use Block instead.`))return;
   try{
     await cloud.collection("users").doc(uid).delete();
-    notify("User access profile removed from the list.");
+    notify("User registration record removed.");
     await refreshUsers();
   }catch(e){
     notify("Remove failed: "+(e.code||"error")+" — "+e.message+" Check Firestore rules.");

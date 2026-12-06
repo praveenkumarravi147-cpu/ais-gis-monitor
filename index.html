@@ -308,8 +308,8 @@ header.top{align-items:center}@media(max-width:700px){header.top{display:flex;fl
   <div class="panelhead"><h2>Viewer requests & registered email IDs</h2><button class="btn" onclick="refreshUsers()">Refresh</button></div>
   <div class="notice info">Super Admin only. Review pending Google account requests, approve Viewer/Admin access, revoke access, block an email account, or remove its registration record.</div>
   <div class="user-row" style="align-items:flex-end;border:1px solid var(--line);border-radius:10px;padding:13px;margin:12px 0">
-    <div style="width:100%"><b>Add user manually</b><div class="small" style="margin-top:4px">Enter a Google email ID and choose Admin or Viewer. When that person signs in with this Google account, access is granted automatically (no approval wait).</div></div>
-    <div class="field" style="flex:2;min-width:200px;margin:0"><label>Email ID</label><input class="search" type="email" id="newUserEmail" placeholder="name@gmail.com" autocomplete="off" autocapitalize="off" spellcheck="false"></div>
+    <div style="width:100%"><b>Add user manually</b><div class="small" style="margin-top:4px">Enter any email ID (Gmail, NIC such as name@nic.in or name@gov.in, or other) and choose Admin or Viewer. When that person signs in with Google using this same email ID, access is granted automatically (no approval wait).</div></div>
+    <div class="field" style="flex:2;min-width:200px;margin:0"><label>Email ID</label><input class="search" type="email" id="newUserEmail" placeholder="name@gmail.com or name@nic.in" autocomplete="off" autocapitalize="off" spellcheck="false"></div>
     <div class="field" style="flex:1;min-width:110px;margin:0"><label>Role</label><select class="search" id="newUserRole"><option value="viewer">Viewer</option><option value="admin">Admin</option></select></div>
     <button class="btn primary" id="addUserBtn" onclick="addManualUser()">Save access</button>
   </div>

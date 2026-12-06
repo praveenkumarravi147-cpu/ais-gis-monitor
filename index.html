@@ -1016,17 +1016,20 @@ async function loadMaster(s){
  let f=$(`${s.toLowerCase()}File`).files[0];if(!f)return notify('Choose '+s+' master workbook first.');
  try{
    const key=Date.now()+"_"+Math.random().toString(36).slice(2,8);
-   const storagePath=await archivePortalFile(f,"master/"+s.toLowerCase(),key);
+   let storagePath='',fsFile=null;
+   try{storagePath=await withTimeout(archivePortalFile(f,"master/"+s.toLowerCase(),key),8000)}catch(e){fsFile=await archiveToFirestore(f,'master_'+s.toLowerCase()+'_'+key)}
    let a=parseMaster(await readRows(f),s,f.name);
    db.master=db.master.filter(x=>x.service!==s).concat(a);
    db.masterFiles=db.masterFiles||{};
-   db.masterFiles[s]={service:s,file:f.name,storagePath,uploadedAt:new Date().toISOString(),officers:a.length};
+   if(db.masterFiles[s]&&db.masterFiles[s].fsFile)deleteFirestoreFile(db.masterFiles[s].fsFile);
+   db.masterFiles[s]={service:s,file:f.name,storagePath,fsFile:fsFile||undefined,uploadedAt:new Date().toISOString(),officers:a.length};
    save();notify(s+' master saved and original Excel archived: '+a.length+' officers');renderAll();
- }catch(e){notify('Master upload/archive failed: '+e.message+'. Check Firebase Storage setup and rules.');}
+ }catch(e){notify('Master upload failed: '+e.message+'.');}
 }
 async function downloadMasterWorkbook(service){
  const meta=(db.masterFiles||{})[service];
  if(meta&&meta.storagePath)return downloadArchivedFile(meta.storagePath,meta.file||service+'_Master.xlsx');
+ if(meta&&meta.fsFile)return downloadFirestoreFile(meta.fsFile,meta.file||service+'_Master.xlsx');
  const officers=db.master.filter(x=>x.service===service);
  if(!officers.length)return notify('No saved '+service+' master list to download.');
  const rows=officers.map(x=>({'Officer Name':x.name,'Service':x.service,'IAS ID':x.id||'','GPF / PRAN':x.gpf||'','IFHRMS':x.ifhrms||'','Designation':x.designation||'','Office / Department':x.office||'','Register Status':regStatus(x),'Source File':x.file||'',...(x.details||{})}));
@@ -1046,7 +1049,7 @@ function deleteMaster(service){
     '\\nLinked confirmed / matching records: '+linked+
     '\\n\\nThis removes only the saved '+service+' officer master names. Monthly upload history and source deduction records will remain, but records linked to these officers will be moved back to the review queue so they are not incorrectly counted as confirmed. Other service master lists remain unchanged. Continue?')) return;
 
-  db.master = db.master.filter(m => m.service !== service); if(db.masterFiles)delete db.masterFiles[service];
+  db.master = db.master.filter(m => m.service !== service); if(db.masterFiles){if(db.masterFiles[service]&&db.masterFiles[service].fsFile)deleteFirestoreFile(db.masterFiles[service].fsFile);delete db.masterFiles[service]}
   db.events.forEach(e => {
     if(e.masterUid && officerIds.has(e.masterUid)){
       e.masterUid = '';

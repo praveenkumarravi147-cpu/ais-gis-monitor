@@ -200,7 +200,7 @@ html.dark-mode [style*="color:#142b49"],html.dark-mode [style*="color:#991b1b"]{
 <div class="scrim" id="scrim"></div><main class="main"><header class="top"><div><button class="menubtn" id="menuBtn" type="button" aria-label="Open menu" aria-expanded="false">☰</button><div class="eyebrow">DEPARTMENT MONITORING PORTAL</div><h1 id="title">Dashboard overview</h1><div class="muted" id="subtitle">One permanent master register · cumulative monthly reconciliation</div></div><div class="authbar"><span class="authstatus" id="authStatus">Connecting…</span><button class="btn" id="signOutBtn" onclick="signOutUser()" style="display:none">Sign out</button><button class="iconbtn" id="settingsBtn" type="button" onclick="openSettings()" aria-label="Settings" aria-haspopup="dialog" title="Settings"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9 a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3 a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06 a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg></button></div></header>
 
 <section class="view active" id="dashboard">
-<div class="dtabs" role="tablist"><button type="button" class="active" data-dtab="svc" role="tab">Service-wise monthly position</button><button type="button" data-dtab="retire" role="tab">Retirement watch</button></div>
+<div class="dtabs" role="tablist"><button type="button" class="active" data-dtab="svc" role="tab">Service-wise monthly position</button><button type="button" data-dtab="months" role="tab">All months</button><button type="button" data-dtab="retire" role="tab">Retirement watch</button><button type="button" data-dtab="latest" role="tab">Latest position</button><button type="button" data-dtab="uploads" role="tab">Recent uploads</button></div>
 <div class="dpane active" id="dpane-svc">
 <div id="setup" class="notice info">First-time setup: upload your IAS, IPS and IFS master lists in Master Data. After saving them, monthly uploads will only require deduction details.</div>
 <div class="cards"><div class="metric"><small>Master officers</small><strong id="total">0</strong><em>IAS + IPS + IFS</em></div><div class="metric"><small>Paid (selected month)</small><strong id="paid">0</strong><em id="paidSub">Confirmed officers</em></div><div class="metric"><small>Pending (selected month)</small><strong id="pending">0</strong><em>Not yet recorded as deducted</em></div><div class="metric"><small>Amount collected (selected month)</small><strong id="amount">₹0</strong><em>Confirmed deductions, all services</em></div></div>
@@ -209,11 +209,7 @@ html.dark-mode [style*="color:#142b49"],html.dark-mode [style*="color:#991b1b"]{
 <div id="svcCards" class="cards3"></div>
 <div id="svcDetail"></div>
 <div id="notInMaster"></div>
-<h3 style="margin:18px 0 8px;font-size:14px">All months – paid / pending by service</h3>
-<div class="tablewrap"><table><thead><tr><th>Month</th><th>IAS paid / master</th><th>IPS paid / master</th><th>IFS paid / master</th><th>Amount collected</th><th>Not in master</th></tr></thead><tbody id="monthTable"><tr><td colspan="6" class="empty">No data yet.</td></tr></tbody></table></div></div>
-<div class="grid2"><div class="panel"><div class="panelhead"><h2>Latest monthly position</h2><span class="pill neutral" id="latestMonth">No upload yet</span></div><div style="display:flex;justify-content:space-between;margin:17px 0 7px"><b id="percent">0% collected</b><span class="small" id="counts">0 / 0 officers</span></div><div class="progress"><i id="bar" style="width:0%"></i></div><p class="small">Earlier months are updated when a later salary upload reports a deduction for those months.</p></div>
-<div class="panel"><h2>Service-wise master list</h2><div id="serviceSummary" class="small" style="margin-top:15px">No master data loaded.</div></div></div>
-<div class="panel"><div class="panelhead"><h2>Recent salary uploads</h2><button class="btn" onclick="go('history')">View history</button></div><div class="tablewrap"><table><thead><tr><th>Salary upload month</th><th>Deduction months included</th><th>Rows read</th><th>Updated by</th></tr></thead><tbody id="recent"><tr><td colspan="4" class="empty">No uploads yet.</td></tr></tbody></table></div></div>
+</div>
 </div>
 <div class="dpane" id="dpane-retire">
 <div class="panel" id="retirePanel"><div class="panelhead"><h2>Retirement watch (age <span class="ageTxt">60</span>)</h2><span class="small">From date of birth in master list</span></div>
@@ -221,6 +217,12 @@ html.dark-mode [style*="color:#142b49"],html.dark-mode [style*="color:#991b1b"]{
 <div id="retireSummary" class="small" style="margin:4px 0 8px"></div>
 <div class="tablewrap"><table><thead><tr><th>Officer</th><th>Service</th><th>Designation</th><th>Date of birth</th><th>Retirement date</th><th>Status</th></tr></thead><tbody id="retireRows"><tr><td colspan="6" class="empty">Upload master list to see retirements.</td></tr></tbody></table></div>
 <p class="small">Rule used: retirement on the afternoon of the last day of the month in which the officer attains <span class="ageTxt">60</span>; if born on the 1st of a month, on the last day of the previous month (AIS retirement rules). Please verify against official orders.</p></div>
+</div>
+<div class="dpane" id="dpane-months"><div class="panel"><div class="panelhead"><h2>All months – paid / pending by service</h2></div><div class="tablewrap"><table><thead><tr><th>Month</th><th>IAS paid / master</th><th>IPS paid / master</th><th>IFS paid / master</th><th>Amount collected</th><th>Not in master</th></tr></thead><tbody id="monthTable"><tr><td colspan="6" class="empty">No data yet.</td></tr></tbody></table></div></div></div>
+<div class="dpane" id="dpane-latest"><div class="grid2"><div class="panel"><div class="panelhead"><h2>Latest monthly position</h2><span class="pill neutral" id="latestMonth">No upload yet</span></div><div style="display:flex;justify-content:space-between;margin:17px 0 7px"><b id="percent">0% collected</b><span class="small" id="counts">0 / 0 officers</span></div><div class="progress"><i id="bar" style="width:0%"></i></div><p class="small">Earlier months are updated when a later salary upload reports a deduction for those months.</p></div>
+<div class="panel"><h2>Service-wise master list</h2><div id="serviceSummary" class="small" style="margin-top:15px">No master data loaded.</div></div></div>
+</div>
+<div class="dpane" id="dpane-uploads"><div class="panel"><div class="panelhead"><h2>Recent salary uploads</h2><button class="btn" onclick="go('history')">View history</button></div><div class="tablewrap"><table><thead><tr><th>Salary upload month</th><th>Deduction months included</th><th>Rows read</th><th>Updated by</th></tr></thead><tbody id="recent"><tr><td colspan="4" class="empty">No uploads yet.</td></tr></tbody></table></div></div>
 </div>
 </section>
 
@@ -1057,7 +1059,7 @@ function renderRetirement(){
 function setRetireFilter(v){dashTab('retire');$('retireFilter').value=v;renderRetirement();$('retirePanel').scrollIntoView({behavior:'smooth'})}
 function dashTab(t){document.querySelectorAll('.dtabs button').forEach(b=>b.classList.toggle('active',b.dataset.dtab===t));document.querySelectorAll('.dpane').forEach(p=>p.classList.toggle('active',p.id==='dpane-'+t));try{sessionStorage.setItem('dashTab',t)}catch(e){}}
 document.addEventListener('click',e=>{let b=e.target.closest&&e.target.closest('.dtabs button');if(b)dashTab(b.dataset.dtab)});
-try{let t=sessionStorage.getItem('dashTab');if(t==='retire')dashTab('retire')}catch(e){}
+try{let t=sessionStorage.getItem('dashTab');if(['retire','months','latest','uploads'].includes(t))dashTab(t)}catch(e){}
 
 function downloadRetirement(){
  const rows=retireFiltered();if(!rows.length)return notify('No officers in this view.');

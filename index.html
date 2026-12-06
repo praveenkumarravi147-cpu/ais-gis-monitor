@@ -307,9 +307,15 @@ header.top{align-items:center}@media(max-width:700px){header.top{display:flex;fl
 <div class="panel">
   <div class="panelhead"><h2>Viewer requests & registered email IDs</h2><button class="btn" onclick="refreshUsers()">Refresh</button></div>
   <div class="notice info">Super Admin only. Review pending Google account requests, approve Viewer/Admin access, revoke access, block an email account, or remove its registration record.</div>
+  <div class="user-row" style="align-items:flex-end;border:1px solid var(--line);border-radius:10px;padding:13px;margin:12px 0">
+    <div style="width:100%"><b>Add user manually</b><div class="small" style="margin-top:4px">Enter a Google email ID and choose Admin or Viewer. When that person signs in with this Google account, access is granted automatically (no approval wait).</div></div>
+    <div class="field" style="flex:2;min-width:200px;margin:0"><label>Email ID</label><input class="search" type="email" id="newUserEmail" placeholder="name@gmail.com" autocomplete="off" autocapitalize="off" spellcheck="false"></div>
+    <div class="field" style="flex:1;min-width:110px;margin:0"><label>Role</label><select class="search" id="newUserRole"><option value="viewer">Viewer</option><option value="admin">Admin</option></select></div>
+    <button class="btn primary" id="addUserBtn" onclick="addManualUser()">Save access</button>
+  </div>
   <div class="row" style="align-items:center">
     <div class="field"><label>Search email ID</label><input class="search" id="userSearch" placeholder="Search registered email IDs" oninput="filterUserRows()"></div>
-    <div class="field"><label>Filter status</label><select class="search" id="userStatusFilter" onchange="filterUserRows()"><option value="">All statuses</option><option value="pending">Pending</option><option value="approved">Active</option><option value="revoked">Revoked</option><option value="blocked">Blocked</option></select></div>
+    <div class="field"><label>Filter status</label><select class="search" id="userStatusFilter" onchange="filterUserRows()"><option value="">All statuses</option><option value="pending">Pending</option><option value="invited">Added manually (not signed in yet)</option><option value="approved">Active</option><option value="revoked">Revoked</option><option value="blocked">Blocked</option></select></div>
   </div>
   <div id="userList"><div class="empty">No users loaded.</div></div>
 </div>
@@ -472,9 +478,20 @@ async function onSignedIn(user){
     if(!sessionStarted){sessionStarted=Date.now();localStorage.setItem(sessionKey,String(sessionStarted));}
     await ref.set({sessionActive:true,sessionStartedAt:sessionStarted,sessionLastSeenAt:Date.now()},{merge:true});
   }catch(sessionErr){console.warn("Could not update session timing:",sessionErr);}
+  let invite=null;
+  if(!isSuperAdminUser()&&(!snap.exists||((snap.data().status||"pending")==="pending"))){
+    try{
+      const iv=await cloud.collection("invites").doc((user.email||"").toLowerCase()).get();
+      if(iv.exists&&["viewer","admin"].includes(iv.data().role))invite=iv.data();
+    }catch(e){console.warn("Invite lookup failed (check Firestore rules):",e);}
+  }
   if(isSuperAdminUser()){
     currentProfile={email:user.email,role:"admin",status:"approved",displayName:user.displayName||""};
     await ref.set({...currentProfile,updatedAt:firebase.firestore.FieldValue.serverTimestamp()},{merge:true});
+  }else if(invite){
+    currentProfile={email:user.email,role:invite.role,status:"approved",displayName:user.displayName||"",approvedVia:"manual-add",approvedBy:invite.addedBy||SUPER_ADMIN_EMAIL};
+    await ref.set({...currentProfile,createdAt:firebase.firestore.FieldValue.serverTimestamp(),updatedAt:firebase.firestore.FieldValue.serverTimestamp()},{merge:true});
+    try{await cloud.collection("invites").doc((user.email||"").toLowerCase()).delete();}catch(e){console.warn("Could not clear invite:",e);}
   }else if(!snap.exists){
     currentProfile={email:user.email,role:"viewer",status:"pending",displayName:user.displayName||""};
     await ref.set({...currentProfile,createdAt:firebase.firestore.FieldValue.serverTimestamp()});
@@ -532,8 +549,21 @@ function refreshUsers(){
   if(!isSuperAdminUser())return;
   const list=document.getElementById("userList");
   list.innerHTML='<div class="empty">Loading registered accounts…</div>';
-  cloud.collection("users").get().then(s=>{
+  Promise.all([cloud.collection("users").get(),cloud.collection("invites").get().catch(e=>{console.warn("Could not load invites:",e);return null;})]).then(([s,inv])=>{
     const users=s.docs.map(d=>({uid:d.id,...d.data()}));
+    const knownEmails=new Set(users.map(u=>(u.email||"").toLowerCase()));
+    const inviteRowsHtml=inv?inv.docs.filter(d=>!knownEmails.has(d.id)||true).map(d=>{
+      const v=d.data(),em=(v.email||d.id).toLowerCase(),r=(v.role||"viewer").toLowerCase();
+      return `<div class="user-row" data-email="${esc(em)}" data-status="invited">
+        <div style="min-width:210px;flex:1;overflow-wrap:anywhere"><b>${esc(em)}</b>
+          <div style="margin-top:7px"><span class="access-status active">ADDED · ${r.toUpperCase()}</span></div>
+          <span class="session-meta">Waiting for first sign-in with this Google account</span></div>
+        <div class="user-actions">
+          <select class="search" aria-label="Role for ${esc(em)}"><option value="viewer" ${r==="viewer"?"selected":""}>Viewer</option><option value="admin" ${r==="admin"?"selected":""}>Admin</option></select>
+          <button class="btn primary" onclick="updateInvite(this)">Save / Update</button>
+          <button class="btn danger" onclick="removeInvite(this)">Remove</button>
+        </div></div>`;
+    }).join(""):"";
     const fmtTime=v=>{
       if(!v)return "—";
       const d=new Date(Number(v));
@@ -544,7 +574,7 @@ function refreshUsers(){
       const days=Math.floor(seconds/86400),hours=Math.floor((seconds%86400)/3600),mins=Math.floor((seconds%3600)/60);
       return days?`${days}d ${hours}h ${mins}m`:hours?`${hours}h ${mins}m`:`${mins}m`;
     };
-    list.innerHTML=users.map(u=>{
+    list.innerHTML=inviteRowsHtml+users.map(u=>{
       const role=(u.role||"viewer").toLowerCase();
       const status=(u.status||"pending").toLowerCase();
       const isApproved=status==="approved";
@@ -574,6 +604,45 @@ function refreshUsers(){
     }).join("")||'<div class="empty">No registered accounts or viewer requests.</div>';
     filterUserRows();
   }).catch(e=>notify("Could not load users: "+e.message));
+}
+async function addManualUser(){
+  if(!isSuperAdminUser()){notify("Only the Super Admin can add users.");return;}
+  const emailEl=document.getElementById("newUserEmail"),roleEl=document.getElementById("newUserRole"),btn=document.getElementById("addUserBtn");
+  const email=(emailEl.value||"").trim().toLowerCase();
+  const role=roleEl.value==="admin"?"admin":"viewer";
+  if(!/^[^\s@\/]+@[^\s@\/]+\.[^\s@\/]+$/.test(email)){notify("Enter a valid email ID.");return;}
+  if(email===SUPER_ADMIN_EMAIL){notify("This is already the Super Admin account.");return;}
+  btn.disabled=true;btn.textContent="Saving…";
+  try{
+    const all=await cloud.collection("users").get();
+    const found=all.docs.find(d=>(d.data().email||"").toLowerCase()===email);
+    if(found){
+      if((found.data().status||"")==="blocked"&&!confirm(email+" is currently BLOCKED. Unblock and give "+role.toUpperCase()+" access?")){return;}
+      await cloud.collection("users").doc(found.id).update({role:role,status:"approved",blockedAt:firebase.firestore.FieldValue.delete(),blockedBy:firebase.firestore.FieldValue.delete(),updatedAt:firebase.firestore.FieldValue.serverTimestamp(),updatedBy:(currentUser.email||"").toLowerCase()});
+      notify(role.toUpperCase()+" access saved for "+email+".");
+    }else{
+      await cloud.collection("invites").doc(email).set({email:email,role:role,addedBy:(currentUser.email||"").toLowerCase(),addedAt:firebase.firestore.FieldValue.serverTimestamp()});
+      notify(email+" added as "+role.toUpperCase()+". Access is active when they sign in with Google.");
+    }
+    emailEl.value="";
+    await refreshUsers();
+  }catch(e){
+    notify("Could not add user: "+(e.code||"error")+" — "+e.message+" Check Firestore rules for the 'invites' collection.");
+  }finally{btn.disabled=false;btn.textContent="Save access";}
+}
+async function updateInvite(btn){
+  if(!isSuperAdminUser())return;
+  const row=btn.closest(".user-row"),email=row.dataset.email,role=row.querySelector("select").value==="admin"?"admin":"viewer";
+  btn.disabled=true;
+  try{await cloud.collection("invites").doc(email).set({email:email,role:role,addedBy:(currentUser.email||"").toLowerCase(),addedAt:firebase.firestore.FieldValue.serverTimestamp()},{merge:true});notify("Role saved: "+role.toUpperCase()+" for "+email+".");await refreshUsers();}
+  catch(e){notify("Update failed: "+(e.code||"error")+" — "+e.message);btn.disabled=false;}
+}
+async function removeInvite(btn){
+  if(!isSuperAdminUser())return;
+  const email=btn.closest(".user-row").dataset.email;
+  if(!confirm("Remove "+email+" from the added-users list? They will need to request approval if they sign in."))return;
+  try{await cloud.collection("invites").doc(email).delete();notify("Removed "+email+".");await refreshUsers();}
+  catch(e){notify("Remove failed: "+(e.code||"error")+" — "+e.message);}
 }
 function filterUserRows(){
   const q=(document.getElementById("userSearch")?.value||"").trim().toLowerCase();

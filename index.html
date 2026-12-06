@@ -216,7 +216,7 @@ html.dark-mode .kuralpic{border-color:#8a6a24}
 .kuraltag{margin-bottom:3px;font-size:11px;gap:6px}.kuraltag b{padding:1px 9px}
 .kuraltext{font-size:16px;line-height:1.5}.kuralmean{margin:4px 0 0;font-size:13px;line-height:1.55}.kuralfoot{display:none}
 @media(max-width:700px){.kuralcard{grid-template-columns:66px 1fr;gap:10px;padding:9px 10px}.kuralpic{width:66px;height:80px}.kuraltext{font-size:14px;line-height:1.45}.kuralmean{font-size:12px;line-height:1.5}}
-.hdrwrap{align-items:flex-start}.hdrwrap .hdremb{margin:0 0 6px}
+.hdrwrap{flex-direction:column;align-items:flex-start;gap:0}.hdrwrap>div{display:grid;grid-template-columns:auto minmax(0,1fr);column-gap:14px;align-items:center;width:100%}.hdrwrap>div>.hdremb{grid-column:1;grid-row:1/span 3;margin:0;width:64px;height:auto}.hdrwrap>div>:not(.hdremb){grid-column:2}.hdrwrap .menubtn{margin-bottom:10px}@media(max-width:700px){.hdrwrap>div>.hdremb{width:54px}.hdrwrap>div{column-gap:10px}}
 </style>
 </head>
 <body class="auth-pending"><script>try{if(localStorage.getItem("aisgis_signed_in")==="1")document.documentElement.classList.add("aisgis-cached-session");if(localStorage.getItem("aisgis_last_admin_nav")==="1")document.documentElement.classList.add("aisgis-cached-admin")}catch(e){}</script><div class="layout">

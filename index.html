@@ -110,7 +110,7 @@
         var isDate=v2 instanceof Date;
         cell.font={name:FONT,size:SIZE,bold:(isHdr||isTot||isTitle)};
         cell.border=BORDER;
-        cell.alignment={vertical:'middle',horizontal:isHdr?'center':(numeric?'right':(isDate?'center':'left')),wrapText:true};
+        cell.alignment={vertical:'middle',horizontal:'center',wrapText:true};
         if(isHdr)cell.fill={type:'pattern',pattern:'solid',fgColor:{argb:'FFD9E1F2'}};
         else if(isTot)cell.fill={type:'pattern',pattern:'solid',fgColor:{argb:'FFF2F2F2'}};
         if(isDate)cell.numFmt='dd/mm/yyyy';

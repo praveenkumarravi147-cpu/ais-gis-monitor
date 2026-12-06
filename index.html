@@ -602,21 +602,62 @@ async function signOutUser(){
 function isSuperAdminUser(){return !!currentUser&&(currentUser.email||"").toLowerCase()===SUPER_ADMIN_EMAIL;}
 function canEditData(){return isSuperAdminUser()||!!(currentProfile&&currentProfile.status==="approved"&&currentProfile.role==="admin");}
 
-async function loadSharedData(){
+const chunksRef=cloud.collection("portalData").doc("shared").collection("chunks");
+let remoteRev=0,remoteChunks=0,liveUnsub=null;
+async function readShared(){
   const snap=await sharedStateRef.get();
-  if(snap.exists&&snap.data().payload){
-    db={...db,...snap.data().payload};
+  if(!snap.exists)return null;
+  const d=snap.data();remoteRev=d.rev||0;remoteChunks=d.chunkCount||0;
+  if(d.chunked){
+    const parts=[];
+    for(let i=0;i<remoteChunks;i++){const c=await chunksRef.doc("c"+i).get();parts.push(c.exists?(c.data().s||""):"");}
+    return JSON.parse(parts.join("")||"{}");
+  }
+  return d.payload||null;
+}
+async function writeShared(){
+  const meta=await sharedStateRef.get();
+  const liveRev=meta.exists?(meta.data().rev||0):0,oldCount=meta.exists?(meta.data().chunkCount||0):0;
+  if(liveRev!==remoteRev)throw new Error("CONFLICT");
+  const str=JSON.stringify(db),SZ=250000,parts=[];
+  for(let i=0;i<str.length;i+=SZ)parts.push(str.slice(i,i+SZ));
+  const batch=cloud.batch();
+  parts.forEach((t,i)=>batch.set(chunksRef.doc("c"+i),{s:t}));
+  for(let i=parts.length;i<oldCount;i++)batch.delete(chunksRef.doc("c"+i));
+  await batch.commit();
+  const prev=remoteRev;remoteRev=liveRev+1;remoteChunks=parts.length;
+  try{await sharedStateRef.set({chunked:true,chunkCount:parts.length,rev:remoteRev,updatedAt:firebase.firestore.FieldValue.serverTimestamp(),updatedBy:currentUser.email});}
+  catch(e){remoteRev=prev;throw e}
+}
+async function loadSharedData(){
+  const payload=await readShared();
+  if(payload){
+    db={...db,...payload};
     try{localStorage.setItem(DB,JSON.stringify(db));}catch(e){}
   }else if(canEditData()){
-    await sharedStateRef.set({payload:db,updatedAt:firebase.firestore.FieldValue.serverTimestamp(),updatedBy:currentUser.email});
+    await writeShared();
   }
 }
 async function pushSharedData(){
   if(!cloudReady||!canEditData())return;
   try{
-    await sharedStateRef.set({payload:db,updatedAt:firebase.firestore.FieldValue.serverTimestamp(),updatedBy:currentUser.email});
+    await writeShared();
     document.getElementById("authStatus").textContent="Synced · "+currentUser.email;
-  }catch(e){notify("Cloud sync failed: "+e.message);}
+  }catch(e){
+    if(e.message==="CONFLICT"){
+      notify("Another admin saved newer data. Loading the latest — please repeat your last change.");
+      try{const pl=await readShared();if(pl){db={...db,...pl};try{localStorage.setItem(DB,JSON.stringify(db))}catch(_){}renderAll();}}catch(_){}
+    }else notify("Cloud sync failed: "+e.message);
+  }
+}
+function startLive(){
+  if(liveUnsub)return;
+  liveUnsub=sharedStateRef.onSnapshot(async s=>{
+    if(!s.exists)return;const d=s.data();
+    if((d.rev||0)>remoteRev){
+      try{const pl=await readShared();if(pl){db={...db,...pl};try{localStorage.setItem(DB,JSON.stringify(db))}catch(_){}renderAll();notify("Data updated by "+(d.updatedBy||"another user"));}}catch(e){}
+    }
+  },function(){liveUnsub=null});
 }
 async function onSignedIn(user){
   currentUser=user;
@@ -686,7 +727,7 @@ async function onSignedIn(user){
   }
   await loadSharedData();
   if(!auth.currentUser||auth.currentUser.uid!==user.uid||userRequestedSignOut)return;
-  cloudReady=true;
+  cloudReady=true;startLive();
   document.body.classList.add("portal-authenticated");
   document.body.classList.remove("auth-pending");
   document.getElementById("authScreen").style.display="none";
@@ -991,6 +1032,7 @@ const show=(title,html,bad)=>{head.textContent=title;box.classList.remove('hide'
 if(!db.master.length){show('Cannot reconcile','Master list is empty on this device. Open <b>Master Data</b> and upload IAS / IPS / IFS lists first (or wait for cloud data to load, then try again).',true);return}
 let f=$('paymentFile').files[0],salary=$('salaryMonth').value,fee=Number($('fee').value)||SETTINGS.fee;
 if(!f||!salary){show('Cannot reconcile','Please select the salary month and choose the deduction workbook.',true);return}
+if(db.uploads.some(u=>u.salaryMonth===salary&&u.file===f.name)&&!confirm('A file named "'+f.name+'" was already uploaded for '+monthLabel(salary)+'. Uploading it again will double-count deductions. Continue anyway?'))return;
 btn.disabled=true;btn.textContent='Reading workbook…';
 try{
 show('Processing…','Reading <b>'+esc(f.name)+'</b>…');

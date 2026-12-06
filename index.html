@@ -369,14 +369,56 @@ html.dark-mode .kuralpic{border-color:#8a6a24}
 @media(max-width:700px){.kuralcard{grid-template-columns:66px 1fr;gap:10px;padding:9px 10px}.kuralpic{width:66px;height:80px}.kuraltext{font-size:14px;line-height:1.45}.kuralmean{font-size:12px;line-height:1.5}}
 header.top{align-items:center}@media(max-width:700px){header.top{display:flex;flex-wrap:wrap}header.top .authbar{margin-left:auto}}.hdrwrap{flex-direction:row;align-items:center;gap:14px}.hdrwrap>div{width:auto}.hdrwrap>div{display:grid;grid-template-columns:auto minmax(0,1fr);column-gap:14px;align-items:center;width:100%}.hdrwrap>div>.hdremb{grid-column:1;grid-row:1/span 3;margin:0;width:64px;height:auto}.hdrwrap>div>:not(.hdremb){grid-column:2}.hdrwrap .menubtn{margin:0;flex:none}@media(max-width:700px){.hdrwrap{gap:10px}.hdrwrap>div>.hdremb{width:46px}.hdrwrap>div{column-gap:9px}}
 </style>
+<style id="itf-css">
+/* ===== IT FILING module + restructured sidebar ===== */
+.navhead{display:flex;justify-content:space-between;align-items:center;padding:12px;border-radius:9px;margin:3px 0;color:#cbd7e5;font-weight:700;cursor:pointer;user-select:none}
+.navhead:hover{background:#ffffff1b;color:#fff}.navhead i{font-style:normal;font-size:11px;transition:transform .2s;opacity:.8}
+.navgrp.hasactive>.navhead{color:#fff;background:#ffffff12}
+.navgrp.collapsed>.navhead i{transform:rotate(-90deg)}.navgrp.collapsed>.navsub{display:none}
+.navsub{margin:0 0 6px 14px;padding-left:8px;border-left:1px solid #ffffff2e}
+.nav .navsub button{font-size:13px;font-weight:600;padding:10px 12px!important}
+.dsw{display:inline-flex;gap:4px;padding:4px;background:#e4ebf4;border-radius:12px;margin:0 0 14px}
+.dsw button{border:0;background:none;padding:10px 22px;border-radius:9px;font:800 13px Manrope,sans-serif;color:var(--muted);cursor:pointer;letter-spacing:.4px}
+.dsw button.active{background:var(--navy);color:#fff;box-shadow:0 3px 10px #142b4933}
+.itabs{display:flex;gap:6px;border-bottom:1px solid var(--line);margin:0 0 16px;overflow-x:auto;-webkit-overflow-scrolling:touch}
+.itabs button{background:none;border:0;border-bottom:3px solid transparent;color:var(--muted);padding:11px 16px;font:700 14px 'DM Sans',sans-serif;cursor:pointer;white-space:nowrap}
+.itabs button:hover{color:var(--ink)}.itabs button.active{color:var(--blue);border-bottom-color:var(--blue)}
+.ipane{display:none}.ipane.active{display:block}
+.isel,.ifield{border:1px solid #d7e0ea;border-radius:8px;padding:9px;background:#fff;color:var(--ink);font:inherit;min-width:0}
+.icards{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;margin:6px 0 12px}
+.icards .metric{padding:14px}.icards .metric strong{font-size:23px}
+.cg{color:var(--green)}.cr{color:var(--red)}.ca{color:var(--amber)}
+.sbar{display:flex;height:12px;border-radius:99px;overflow:hidden;background:#edf1f6;margin:8px 0 4px}.sbar i{display:block;height:100%}
+.sbar .g{background:var(--green)}.sbar .r{background:var(--red)}.sbar .a{background:#e0a030}.sbar .n{background:#94a3b8}
+.slegend{display:flex;flex-wrap:wrap;gap:12px;font-size:11px;color:var(--muted);margin:2px 0 8px}.slegend b{color:var(--ink)}
+.mbar{display:inline-block;width:70px;height:7px;border-radius:9px;background:#edf1f6;vertical-align:middle;margin-left:6px;overflow:hidden}.mbar i{display:block;height:100%;background:var(--green)}.mbar.red i{background:var(--red)}
+.itfhelp{font-size:12px;color:var(--muted);line-height:1.6;margin:4px 0 10px}
+details.itfup{background:#fff;border:1px solid var(--line);border-radius:13px;padding:0 19px;margin-bottom:15px;box-shadow:0 7px 25px #142b4909}
+details.itfup>summary{cursor:pointer;font:800 16px Manrope;padding:17px 0;list-style:none;display:flex;justify-content:space-between;align-items:center;gap:10px}
+details.itfup>summary::-webkit-details-marker{display:none}details.itfup>summary:after{content:'＋';font-size:18px;color:var(--blue)}details.itfup[open]>summary:after{content:'－'}
+details.itfup[open]{padding-bottom:16px}
+.itffilters{display:flex;flex-wrap:wrap;gap:10px;margin:0 0 10px}.itffilters .ifield{flex:1 1 150px}
+.seghint{font-size:12px;color:var(--muted);margin:-6px 0 12px}
+tr.itfrow{cursor:pointer}tr.itfrow:hover td{background:#eef4ff}
+tr.itfbad td{background:#fff5f4}
+@media(max-width:620px){.dsw{display:flex;width:100%}.dsw button{flex:1;padding:10px 8px}}
+html.dark-mode .dsw{background:#1c293d}html.dark-mode .sbar,html.dark-mode .mbar{background:#26354b}
+html.dark-mode :is(details.itfup,.isel,.ifield){background:#162132;color:var(--ink);border-color:var(--line)}
+html.dark-mode tr.itfrow:hover td{background:#1f2e45}html.dark-mode tr.itfbad td{background:#2a1c20}
+</style>
 </head>
 <body class="auth-pending"><script>try{if(localStorage.getItem("aisgis_signed_in")==="1")document.documentElement.classList.add("aisgis-cached-session");if(localStorage.getItem("aisgis_last_admin_nav")==="1")document.documentElement.classList.add("aisgis-cached-admin")}catch(e){}</script><div class="layout">
 <aside class="side"><div class="brand"><img class="tnemb sbemb" alt="Tamil Nadu Government emblem"><span>AISGIS MONITORING PORTAL<small>Treasuries & Accounts · Tamil Nadu</small></span></div><nav class="nav">
-<button class="active" data-view="dashboard">▦ Dashboard</button><button data-view="master">♙ Master Data</button><button data-view="upload">⇧ Monthly Upload</button><button data-view="review">☷ Match Review</button><button data-view="history">▤ Officer History & Reports</button><button data-view="backup">⛁ Backup & Restore</button><button data-view="users" id="usersNav" style="display:none" aria-hidden="true">♙ User Access</button><button data-view="audit" id="auditNav" style="display:none">☰ Audit Log</button></nav><div class="creator"><div class="chead">PAGES BY PRAVEEN</div><div id="praveenPages"></div><div class="cby">Site created by PRAVEEN</div></div><div class="sidefoot">AIS Group Insurance Scheme<br>Monthly subscription monitoring<br>Browser-based workspace</div></aside>
+<button class="active" data-view="dashboard">▦ Dashboard</button>
+<div class="navgrp" id="grpAisgis"><div class="navhead" role="button" tabindex="0">◈ AISGIS <i>▾</i></div><div class="navsub"><button data-view="master">♙ Master Data</button><button data-view="upload">⇧ Monthly Upload</button><button data-view="review">☷ Match Review</button><button data-view="history">▤ Officer History & Reports</button></div></div>
+<div class="navgrp" id="grpItf"><div class="navhead" role="button" tabindex="0">⌗ IT FILING <i>▾</i></div><div class="navsub"><button data-view="itfiling" data-itab="g24">▤ Form 24G · Monthly</button><button data-view="itfiling" data-itab="q24">▥ Form 24Q · Quarterly</button></div></div>
+<button data-view="backup">⛁ Backup & Restore</button><button data-view="users" id="usersNav" style="display:none" aria-hidden="true">♙ User Access</button><button data-view="audit" id="auditNav" style="display:none">☰ Audit Log</button></nav><div class="creator"><div class="chead">PAGES BY PRAVEEN</div><div id="praveenPages"></div><div class="cby">Site created by PRAVEEN</div></div><div class="sidefoot">AIS Group Insurance Scheme<br>Monthly subscription monitoring<br>Browser-based workspace</div></aside>
 <div class="scrim" id="scrim"></div><main class="main"><header class="top"><div class="hdrwrap"><button class="menubtn" id="menuBtn" type="button" aria-label="Open menu" aria-expanded="false">☰</button><div><img class="tnemb hdremb" alt="Tamil Nadu Government emblem"><div class="eyebrow">DEPARTMENT MONITORING PORTAL</div><h1 id="title">Dashboard overview</h1><div class="muted" id="subtitle">One permanent master register · cumulative monthly reconciliation</div></div></div><div class="authbar"><span class="authstatus" id="authStatus">Connecting…</span><button class="btn" id="signOutBtn" onclick="signOutUser()" style="display:none">Sign out</button><button class="iconbtn" id="settingsBtn" type="button" onclick="openSettings()" aria-label="Settings" aria-haspopup="dialog" title="Settings"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9 a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3 a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06 a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg></button></div></header>
 
 <section class="view active" id="dashboard">
 <div class="kuralcard" id="kuralCard" aria-live="polite"></div>
+<div class="dsw" id="dashSwitch" role="tablist"><button type="button" class="active" data-dsw="ais" role="tab">AISGIS</button><button type="button" data-dsw="itf" role="tab">IT FILING</button></div>
+<div id="dashAIS">
 <div class="dtabs" role="tablist"><button type="button" class="active" data-dtab="svc" role="tab">Service-wise monthly position</button><button type="button" data-dtab="months" role="tab">All months</button><button type="button" data-dtab="retire" role="tab">Retirement watch</button><button type="button" data-dtab="latest" role="tab">Latest position</button><button type="button" data-dtab="uploads" role="tab">Recent uploads</button></div>
 <div class="dpane active" id="dpane-svc">
 <div id="setup" class="notice info">First-time setup: upload your IAS, IPS and IFS master lists in Master Data. After saving them, monthly uploads will only require deduction details.</div>
@@ -400,6 +442,14 @@ header.top{align-items:center}@media(max-width:700px){header.top{display:flex;fl
 <div class="panel"><h2>Service-wise master list</h2><div id="serviceSummary" class="small" style="margin-top:15px">No master data loaded.</div></div></div>
 </div>
 <div class="dpane" id="dpane-uploads"><div class="panel"><div class="panelhead"><h2>Recent salary uploads</h2><button class="btn" onclick="go('history')">View history</button></div><div class="tablewrap"><table><thead><tr><th>Salary upload month</th><th>Deduction months included</th><th>Rows read</th><th>Updated by</th></tr></thead><tbody id="recent"><tr><td colspan="4" class="empty">No uploads yet.</td></tr></tbody></table></div></div>
+</div>
+</div><!-- /dashAIS -->
+<div id="dashITF" class="hide">
+<div class="seghint">Income-tax (TDS) filing status of DDOs, PAOs and Treasuries · data comes from the IT FILING uploads</div>
+<div class="grid2">
+<div class="panel"><div class="panelhead"><h2>Form 24G · Monthly</h2><select id="dg24Sel" class="isel"></select></div><div id="dg24Body"></div></div>
+<div class="panel"><div class="panelhead"><h2>Form 24Q · Quarterly</h2><select id="dq24Sel" class="isel"></select></div><div id="dq24Body"></div></div>
+</div>
 </div>
 </section>
 
@@ -446,7 +496,7 @@ header.top{align-items:center}@media(max-width:700px){header.top{display:flex;fl
 
 <section class="view edit-only" id="backup">
 <div class="panel"><div class="panelhead"><h2>Data backup &amp; restore</h2><span class="pill neutral" id="bkLast">No backup taken on this device</span></div>
-<div class="notice info">Backup saves the <b>entire portal data</b> in one JSON file: master officer register (IAS / IPS / IFS) <b>with the original master Excel files</b>, all monthly uploads, payment records, match reviews, remarks and cross-check notes. Keep the file safe (e.g. email to yourself / pen-drive / Drive).</div>
+<div class="notice info">Backup saves the <b>entire portal data</b> in one JSON file: master officer register (IAS / IPS / IFS) <b>with the original master Excel files</b>, all monthly uploads, payment records, match reviews, remarks, cross-check notes and the <b>IT FILING records (Form 24G / 24Q)</b>. Keep the file safe (e.g. email to yourself / pen-drive / Drive).</div>
 <div class="cards3" id="bkSummary"></div>
 <div class="grid2">
 <div><h3>1. Download backup</h3><p class="small">Creates a file like <b>AISGIS_Backup_2026-12-05_1030.json</b>.</p><button class="btn primary" onclick="backupData()">↓ Download full backup</button></div>
@@ -489,6 +539,49 @@ header.top{align-items:center}@media(max-width:700px){header.top{display:flex;fl
 </div>
 <div class="notice warn">For audit use, keep the original Treasury / PAO Excel files and downloaded reports according to departmental retention rules. This browser-based version is not a centrally managed database or an official accounting system.</div>
 </section>
+<section class="view" id="itfiling">
+<div class="itabs" role="tablist"><button type="button" class="active" data-itab="g24" role="tab">Form 24G · Monthly</button><button type="button" data-itab="q24" role="tab">Form 24Q · Quarterly</button></div>
+
+<div class="ipane active" id="ipane-g24">
+<details class="itfup edit-only" id="g24UpBox"><summary>Upload Form 24G filing details <span class="pill neutral">once every month · previous month</span></summary>
+<div class="notice info">Upload the Excel with PAO / DT-wise <b>Filed Date</b> for the previous month. The month and due date are read from the file – correct them below if needed, then save.</div>
+<label class="drop"><span><strong>Select Form 24G Excel</strong><small>Region · PAOs/DTs · Filed Date · Delay status · Reason for late filing (.xlsx, .xls, .csv)</small></span><input type="file" id="g24File" accept=".xlsx,.xls,.csv"></label>
+<div class="small" id="g24FileName">No file selected</div>
+<div class="row"><div class="field"><label>Form 24G for the month of</label><input type="month" id="g24Month"></div><div class="field"><label>Due date for filing</label><input type="date" id="g24Due"></div></div>
+<div id="g24Preview"></div>
+<button class="btn primary" id="g24Save" type="button" disabled>Save Form 24G data</button>
+</details>
+<div class="panel"><div class="panelhead"><h2>Form 24G – monthly filing monitor</h2><div class="row" style="align-items:center"><button class="btn dark" id="g24Dl" type="button">↓ Excel report</button><label class="small" for="g24Sel">Month</label><select id="g24Sel" class="isel"></select></div></div><div id="g24Cards"></div></div>
+<div class="panel"><div class="panelhead"><h2>Region-wise position</h2></div><div id="g24Region"></div></div>
+<div class="panel"><div class="panelhead"><h2>Filed late</h2></div><div id="g24Delayed"></div><div id="g24Missing"></div></div>
+<div class="panel"><div class="panelhead"><h2>All PAOs / DTs</h2></div>
+<div class="itffilters"><select id="g24Filter" class="isel"><option value="all">All units</option><option value="on">Filed on time</option><option value="late">Filed late</option><option value="nf">Not filed / blank</option></select><input id="g24Search" class="ifield" type="search" placeholder="Search PAO / DT / region / reason"></div>
+<div class="tablewrap"><table><thead><tr><th class="sno">S.NO</th><th>Region</th><th>PAO / DT</th><th>Filed on</th><th>Status</th><th>Reason for late filing</th></tr></thead><tbody id="g24Rows"><tr><td colspan="6" class="empty">No Form 24G uploaded yet.</td></tr></tbody></table></div></div>
+<div class="panel"><div class="panelhead"><h2>Month-wise trend</h2></div><div id="g24Trend"></div></div>
+<div class="panel"><div class="panelhead"><h2>Repeat late-filing watchlist</h2></div><div id="g24Watch"></div></div>
+<div class="panel"><div class="panelhead"><h2>Uploaded Form 24G files</h2><span class="pill neutral" id="g24Count">0 files</span></div><div id="g24Log"></div></div>
+</div>
+
+<div class="ipane" id="ipane-q24">
+<details class="itfup edit-only" id="q24UpBox"><summary>Upload Form 24Q filing status <span class="pill neutral">once every quarter</span></summary>
+<div class="notice info">Upload the Excel with PAO / DT-wise <b>DDOs to file, filed within due date, filed after due date and not filed</b>. Quarter and financial year are read from the file title – correct them below if needed, then save.</div>
+<label class="drop"><span><strong>Select Form 24Q Excel</strong><small>Region · PAOs/DTs · DDO counts (.xlsx, .xls, .csv)</small></span><input type="file" id="q24File" accept=".xlsx,.xls,.csv"></label>
+<div class="small" id="q24FileName">No file selected</div>
+<div class="row"><div class="field"><label>Financial year</label><select id="q24Fy" class="isel"></select></div><div class="field"><label>Quarter</label><select id="q24Q" class="isel"><option value="1">Q1 (Apr – Jun)</option><option value="2">Q2 (Jul – Sep)</option><option value="3">Q3 (Oct – Dec)</option><option value="4">Q4 (Jan – Mar)</option></select></div><div class="field"><label>Status as on</label><input type="date" id="q24AsOn"></div></div>
+<div id="q24Preview"></div>
+<button class="btn primary" id="q24Save" type="button" disabled>Save Form 24Q data</button>
+</details>
+<div class="panel"><div class="panelhead"><h2>Form 24Q – quarterly filing monitor</h2><div class="row" style="align-items:center"><button class="btn dark" id="q24Dl" type="button">↓ Excel report</button><label class="small" for="q24Sel">Quarter</label><select id="q24Sel" class="isel"></select></div></div><div id="q24Cards"></div></div>
+<div class="panel"><div class="panelhead"><h2>Region-wise position</h2></div><div id="q24Region"></div></div>
+<div class="panel"><div class="panelhead"><h2>Highest pending DDOs (not filed)</h2></div><div id="q24Top"></div></div>
+<div class="panel"><div class="panelhead"><h2>All PAOs / DTs</h2></div>
+<div class="itffilters"><select id="q24Filter" class="isel"><option value="all">All units</option><option value="pending">With DDOs not filed</option><option value="late">With late-filed DDOs</option><option value="clear">Fully filed</option></select><input id="q24Search" class="ifield" type="search" placeholder="Search PAO / DT / region"></div>
+<div class="tablewrap"><table><thead><tr><th class="sno">S.NO</th><th>Region</th><th>PAO / DT</th><th>DDOs to file</th><th>Within due date</th><th>After due date</th><th>Not filed</th><th>Filed %</th><th>vs previous quarter</th><th>Data check</th></tr></thead><tbody id="q24Rows"><tr><td colspan="10" class="empty">No Form 24Q uploaded yet.</td></tr></tbody></table></div></div>
+<div class="panel"><div class="panelhead"><h2>Quarter-wise trend</h2></div><div id="q24Trend"></div></div>
+<div class="panel"><div class="panelhead"><h2>Uploaded Form 24Q files</h2><span class="pill neutral" id="q24Count">0 files</span></div><div id="q24Log"></div></div>
+</div>
+</section>
+
 </main></div><div id="officerModal" class="modal" onclick="if(event.target===this)closeOfficer()"><div class="modalbox"><div class="panelhead"><h2 id="modalTitle">Officer details</h2><button class="btn" onclick="closeOfficer()">Close ✕</button></div><div id="modalBody"></div></div></div><div id="settingsModal" class="modal" onclick="if(event.target===this)closeSettings()" role="dialog" aria-modal="true" aria-labelledby="stTitle">
 <div class="modalbox settingsbox">
 <div class="panelhead"><div><h2 id="stTitle">Settings</h2><div class="small">Applied instantly · saved on this device only<span class="stsaved" id="stSaved">✓ Saved</span></div></div><button class="btn" id="stClose" type="button" onclick="closeSettings()" aria-label="Close settings">Close ✕</button></div>
@@ -1002,8 +1095,8 @@ function save(){
   if(cloudReady&&canEditData()){clearTimeout(cloudWriteTimer);cloudWriteTimer=setTimeout(pushSharedData,500);}
 }
 function load(){try{db={...db,...JSON.parse(localStorage.getItem(DB)||'{}')}}catch(e){}}
-function go(v){if(!canEditData()&&['master','upload','review','backup','users'].includes(v))return;if((v==='users'||v==='audit')&&!isSuperAdminUser())return;document.querySelectorAll('.view').forEach(x=>x.classList.toggle('active',x.id===v));document.querySelectorAll('.nav button').forEach(x=>x.classList.toggle('active',x.dataset.view===v));let t={dashboard:['Dashboard overview','One permanent master register · cumulative monthly reconciliation'],master:['Master Data Management','Upload IAS / IPS / IFS once · replace only when the official list changes'],upload:['Monthly Upload & Reconciliation','Upload salary-month deduction details only'],review:['Match Review','Manually confirm ambiguous officer-name matches'],history:['Officer History & Reports','Month-wise payment status, district reports, upload corrections and arrears remarks'],backup:['Backup & Restore','Download or restore the complete portal data'],audit:['Audit Log','Record of uploads, matches, deletions and access changes'],users:['User Access Management','Approve Google accounts and assign Admin / Viewer roles']};$('title').textContent=t[v][0];$('subtitle').textContent=t[v][1];renderAll();if(v==='users')refreshUsers();if(v==='backup')renderBackup()}
-document.querySelectorAll('.nav button').forEach(b=>b.onclick=()=>go(b.dataset.view));
+function go(v){if(!canEditData()&&['master','upload','review','backup','users'].includes(v))return;if((v==='users'||v==='audit')&&!isSuperAdminUser())return;document.querySelectorAll('.view').forEach(x=>x.classList.toggle('active',x.id===v));document.querySelectorAll('.nav button').forEach(x=>x.classList.toggle('active',x.dataset.view===v));let t={dashboard:['Dashboard overview','One permanent master register · cumulative monthly reconciliation'],master:['Master Data Management','Upload IAS / IPS / IFS once · replace only when the official list changes'],upload:['Monthly Upload & Reconciliation','Upload salary-month deduction details only'],review:['Match Review','Manually confirm ambiguous officer-name matches'],history:['Officer History & Reports','Month-wise payment status, district reports, upload corrections and arrears remarks'],backup:['Backup & Restore','Download or restore the complete portal data'],audit:['Audit Log','Record of uploads, matches, deletions and access changes'],users:['User Access Management','Approve Google accounts and assign Admin / Viewer roles'],itfiling:['IT Filing Monitoring','Form 24G (monthly) and Form 24Q (quarterly) TDS filing status of PAOs / DTs']};$('title').textContent=t[v][0];$('subtitle').textContent=t[v][1];renderAll();if(v==='users')refreshUsers();if(v==='backup')renderBackup();if(window.itfAfterGo)window.itfAfterGo(v)}
+document.querySelectorAll('.nav button').forEach(b=>{if(b.dataset.view)b.onclick=()=>{if(b.dataset.itab&&window.itfSetTab)window.itfSetTab(b.dataset.itab);go(b.dataset.view)}});
 function norm(s){return String(s??'').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/\([^)]*\)/g,' ').replace(/\b(dr|thiru|tmt|selvi|shri|sri|smt|mr|mrs|ms|miss|kumari)\b/g,' ').replace(/[^a-z0-9]/g,' ').replace(/\s+/g,' ').trim()}
 function core(s){return norm(s).split(' ').filter(t=>t.length>1).join(' ')}
 function sim(a,b){a=core(a);b=core(b);if(!a||!b)return 0;if(a===b)return 100;let A=a.split(' '),B=b.split(' '),common=A.filter(x=>B.includes(x)).length;let tok=200*common/(A.length+B.length);let x=a,y=b;if(x.length>y.length)[x,y]=[y,x];let p=Array.from({length:x.length+1},(_,i)=>i);for(let j=1;j<=y.length;j++){let c=[j];for(let i=1;i<=x.length;i++)c[i]=Math.min(c[i-1]+1,p[i]+1,p[i-1]+(x[i-1]===y[j-1]?0:1));p=c}return Math.max(tok,100*(1-p[x.length]/Math.max(a.length,b.length)))}
@@ -1754,6 +1847,390 @@ async function loadAudit(){
     try{render()}catch(e){}
   }
   if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',init);else init();
+})();
+</script>
+<script>
+/* ===== IT FILING module: Form 24G (monthly) + Form 24Q (quarterly) ===== */
+(function(){
+var MN=['January','February','March','April','May','June','July','August','September','October','November','December'];
+var state={tab:'g24',gMonth:'',qKey:'',seg:'ais'};
+var pend={g:null,q:null};
+function p2(n){return String(n).padStart(2,'0')}
+function D(){var d=db.itf;if(!d||typeof d!=='object')d=db.itf={};if(!Array.isArray(d.g24))d.g24=[];if(!Array.isArray(d.q24))d.q24=[];return d}
+function ukey(s){return String(s==null?'':s).toLowerCase().replace(/sub\s*\.?\s*pao/g,'spao').replace(/[^a-z0-9]+/g,' ').trim()}
+function num(v){if(typeof v==='number')return isFinite(v)?v:0;var s=String(v==null?'':v).trim();if(!s||/^(nil|-|—|na|n\/a)$/i.test(s))return 0;var m=s.replace(/,/g,'').match(/-?\d+(\.\d+)?/);return m?Number(m[0]):0}
+function iso(v){
+  if(v==null||v==='')return '';
+  if(v instanceof Date)return v.getFullYear()+'-'+p2(v.getMonth()+1)+'-'+p2(v.getDate());
+  if(typeof v==='number'){if(v>20000&&v<80000){var d=new Date(Math.round((Math.floor(v)-25569)*864e5));return d.getUTCFullYear()+'-'+p2(d.getUTCMonth()+1)+'-'+p2(d.getUTCDate())}return ''}
+  var s=String(v).trim(),m=s.match(/(\d{4})-(\d{2})-(\d{2})/);if(m)return m[0];
+  m=s.match(/(\d{1,2})[.\/-](\d{1,2})[.\/-](\d{4})/);return m?m[3]+'-'+p2(m[2])+'-'+p2(m[1]):'';
+}
+function dayNum(s){var a=s.split('-');return Date.UTC(+a[0],+a[1]-1,+a[2])/864e5}
+function fd(s){return s?s.slice(8,10)+'/'+s.slice(5,7)+'/'+s.slice(0,4):'—'}
+function nf(n){return Number(n||0).toLocaleString('en-IN')}
+function pc(a,b){return b?(a*100/b).toFixed(1).replace(/\.0$/,'')+'%':'—'}
+function pcn(a,b){return b?a*100/b:0}
+function dd(n){return n.toFixed(1).replace(/\.0$/,'')}
+function reg(r){return r||'—'}
+function who(){return (typeof currentUser!=='undefined'&&currentUser&&currentUser.email)||''}
+function pillS(r){return r.status==='O'?'<span class="pill ok">On time</span>':r.status==='D'?'<span class="pill bad">Late · '+r.delay+' day'+(r.delay>1?'s':'')+'</span>':'<span class="pill review">Not filed</span>'}
+function metric(l,v,sub,cls){return '<div class="metric"><small>'+l+'</small><strong class="'+(cls||'')+'">'+v+'</strong><em>'+sub+'</em></div>'}
+function empty(msg){return '<p class="small" style="padding:6px 2px">'+msg+'</p>'}
+function sbar(parts){var t=parts.reduce(function(a,p){return a+p.v},0)||1;return '<div class="sbar">'+parts.map(function(p){return p.v?'<i class="'+p.c+'" style="width:'+(p.v*100/t)+'%" title="'+esc(p.l)+': '+p.v+'"></i>':''}).join('')+'</div><div class="slegend">'+parts.map(function(p){return '<span>'+esc(p.l)+' <b>'+nf(p.v)+'</b></span>'}).join('')+'</div>'}
+function readSheets(file){return file.arrayBuffer().then(function(buf){var wb=XLSX.read(buf,{type:'array'});return wb.SheetNames.map(function(n){return XLSX.utils.sheet_to_json(wb.Sheets[n],{header:1,raw:true,defval:''})})})}
+function cellS(v){return String(v==null?'':v)}
+
+/* ---------- parsers ---------- */
+function parseG(sheets){
+  for(var s=0;s<sheets.length;s++){
+    var rows=sheets[s],h=-1,i;
+    for(i=0;i<Math.min(rows.length,40);i++){if(rows[i].some(function(c){return /filed\s*date/i.test(cellS(c))})){h=i;break}}
+    if(h<0)continue;
+    var col={};
+    rows[h].forEach(function(c,j){var t=cellS(c);if(/filed\s*date/i.test(t))col.filed=j;else if(/due/i.test(t))col.st=j;else if(/reason/i.test(t))col.reason=j;else if(/region/i.test(t))col.region=j;else if(/pao|dt/i.test(t)&&col.name==null)col.name=j});
+    if(col.name==null)continue;
+    var head=rows.slice(0,h+1).map(function(r){return r.join(' ')}).join(' ').replace(/\s+/g,' ');
+    var mm=head.match(/month\s+of\s+([A-Za-z]+)\s*[-,.]?\s*(\d{4})/i),month='';
+    if(mm){var k=MN.findIndex(function(n){return n.toLowerCase().slice(0,3)===mm[1].toLowerCase().slice(0,3)});if(k>-1)month=mm[2]+'-'+p2(k+1)}
+    var due=col.st!=null?iso(cellS(rows[h][col.st]).replace(/\s+/g,' ')):'';
+    var out=[];
+    for(i=h+1;i<rows.length;i++){
+      var r=rows[i],nm=cellS(r[col.name]).trim();
+      if(!nm||/^total/i.test(nm)||/^total/i.test(cellS(r[0]).trim()))continue;
+      out.push({region:cellS(col.region!=null?r[col.region]:'').trim(),name:nm,filed:col.filed!=null?iso(r[col.filed]):'',txt:col.st!=null?cellS(r[col.st]).trim():'',reason:col.reason!=null?cellS(r[col.reason]).trim():''});
+    }
+    if(out.length)return {month:month,due:due,rows:out};
+  }
+  return null;
+}
+function evalG(r,due){
+  var delay=0,status='N';
+  if(r.filed&&due){delay=Math.max(0,dayNum(r.filed)-dayNum(due));status=delay>0?'D':'O'}
+  else if(r.txt){var m=/delay\s*by\s*(\d+)/i.exec(r.txt);if(m){delay=+m[1];status='D'}else if(/within|on\s*time/i.test(r.txt))status='O'}
+  return {region:r.region,name:r.name,filed:r.filed,delay:delay,status:status,reason:r.reason};
+}
+function parseQ(sheets){
+  for(var s=0;s<sheets.length;s++){
+    var rows=sheets[s],h=-1,i;
+    for(i=0;i<Math.min(rows.length,40);i++){var t=rows[i].map(cellS);if(t.some(function(c){return /to\s*file/i.test(c)})&&t.some(function(c){return /pao/i.test(c)})){h=i;break}}
+    if(h<0)continue;
+    var col={};
+    rows[h].forEach(function(c,j){var t=cellS(c);if(/not\s*filed/i.test(t))col.f=j;else if(/after/i.test(t))col.a=j;else if(/within/i.test(t))col.w=j;else if(/to\s*file/i.test(t))col.t=j;else if(/region/i.test(t))col.region=j;else if(/pao|dt/i.test(t)&&col.name==null)col.name=j});
+    if(col.name==null||col.t==null)continue;
+    var head=rows.slice(0,h+1).map(function(r){return r.join(' ')}).join(' ').replace(/\s+/g,' ');
+    var qm=head.match(/Q\s*([1-4])\b[^0-9]*(\d{4})\s*[-–]\s*(\d{2,4})/i),q=0,fy='';
+    if(qm){q=+qm[1];fy=qm[2]+'-'+String(qm[3]).slice(-2)}
+    var out=[],decl=null;
+    for(i=h+1;i<rows.length;i++){
+      var r=rows[i],nm=cellS(r[col.name]).trim();
+      if(/^total/i.test(cellS(r[0]).trim())||/^total/i.test(nm)){decl={t:num(r[col.t]),w:col.w!=null?num(r[col.w]):0,a:col.a!=null?num(r[col.a]):0,f:col.f!=null?num(r[col.f]):0};continue}
+      if(!nm)continue;
+      out.push({region:cellS(col.region!=null?r[col.region]:'').trim(),name:nm,total:num(r[col.t]),within:col.w!=null?num(r[col.w]):0,after:col.a!=null?num(r[col.a]):0,notFiled:col.f!=null?num(r[col.f]):0});
+    }
+    if(out.length)return {q:q,fy:fy,rows:out,decl:decl};
+  }
+  return null;
+}
+
+/* ---------- analytics ---------- */
+function sortedG(){return D().g24.slice().sort(function(a,b){return a.month<b.month?-1:a.month>b.month?1:0})}
+function qOrd(r){return parseInt(r.fy,10)*10+Number(r.q)}
+function qLabel(r){return 'Q'+r.q+' '+r.fy}
+function qKey(r){return r.fy+'|'+r.q}
+function sortedQ(){return D().q24.slice().sort(function(a,b){return qOrd(a)-qOrd(b)})}
+function gStats(rec){
+  var st={n:rec.rows.length,on:0,de:0,nf:0,sum:0,max:0,maxName:'',b1:0,b2:0,b3:0,reg:{},order:[]};
+  rec.rows.forEach(function(r){
+    var k=reg(r.region),g=st.reg[k];if(!g){g=st.reg[k]={n:0,on:0,de:0,nf:0,sum:0,max:0};st.order.push(k)}
+    g.n++;
+    if(r.status==='O'){st.on++;g.on++}
+    else if(r.status==='D'){st.de++;g.de++;st.sum+=r.delay;g.sum+=r.delay;if(r.delay>st.max){st.max=r.delay;st.maxName=r.name}if(r.delay>g.max)g.max=r.delay;if(r.delay<=2)st.b1++;else if(r.delay<=7)st.b2++;else st.b3++}
+    else{st.nf++;g.nf++}
+  });
+  st.avg=st.de?st.sum/st.de:0;return st;
+}
+function gMissing(rec){
+  var present={},seen={};rec.rows.forEach(function(r){present[ukey(r.name)]=1});
+  D().g24.forEach(function(x){if(x===rec)return;x.rows.forEach(function(r){var k=ukey(r.name);if(present[k])return;var s=seen[k]||(seen[k]={name:r.name,region:r.region,last:''});if(x.month>s.last)s.last=x.month})});
+  return Object.keys(seen).map(function(k){return seen[k]}).sort(function(a,b){return a.name.localeCompare(b.name)});
+}
+function gWatch(){
+  var m={};
+  D().g24.forEach(function(x){x.rows.forEach(function(r){var k=ukey(r.name),e=m[k]||(m[k]={name:r.name,region:r.region,months:0,late:0,days:0,last:''});e.months++;if(r.status!=='O'){e.late++;e.days+=r.delay||0;if(x.month>e.last)e.last=x.month}})});
+  return Object.keys(m).map(function(k){return m[k]}).filter(function(e){return e.late>0}).sort(function(a,b){return b.late-a.late||b.days-a.days||a.name.localeCompare(b.name)});
+}
+function qStats(rec){
+  var st={n:rec.rows.length,t:0,w:0,a:0,f:0,clear:0,reg:{},order:[]};
+  rec.rows.forEach(function(r){
+    var k=reg(r.region),g=st.reg[k];if(!g){g=st.reg[k]={n:0,t:0,w:0,a:0,f:0};st.order.push(k)}
+    g.n++;g.t+=r.total;g.w+=r.within;g.a+=r.after;g.f+=r.notFiled;
+    st.t+=r.total;st.w+=r.within;st.a+=r.after;st.f+=r.notFiled;if(!r.notFiled)st.clear++;
+  });
+  return st;
+}
+function qPrev(rec){var a=sortedQ(),i=a.indexOf(rec);return i>0?a[i-1]:null}
+function qPrevMap(rec){var p=qPrev(rec),m={};if(p)p.rows.forEach(function(r){m[ukey(r.name)]=r});return m}
+function qMismatch(r){return r.total!==r.within+r.after+r.notFiled}
+function curG(){var a=sortedG();return a.filter(function(x){return x.month===state.gMonth})[0]||a[a.length-1]||null}
+function curQ(){var a=sortedQ();return a.filter(function(x){return qKey(x)===state.qKey})[0]||a[a.length-1]||null}
+function deltaTxt(d){return d<0?'<span class="cg">▼ '+Math.abs(d)+' fewer</span>':d>0?'<span class="cr">▲ '+d+' more</span>':'<span class="small">no change</span>'}
+
+/* ---------- 24G rendering ---------- */
+function fillMonthSelects(){
+  var a=sortedG().slice().reverse(),html=a.map(function(r){return '<option value="'+r.month+'">'+esc(monthLabel(r.month))+'</option>'}).join('')||'<option value="">No data</option>';
+  var cur=curG();state.gMonth=cur?cur.month:'';
+  ['g24Sel','dg24Sel'].forEach(function(id){var s=$(id);if(!s)return;s.innerHTML=html;s.value=state.gMonth})
+}
+function renderG(){
+  fillMonthSelects();
+  var recs=sortedG(),rec=curG();
+  $('g24Count').textContent=recs.length+' file'+(recs.length===1?'':'s');
+  if($('g24UpBox')&&!recs.length&&!$('g24UpBox').dataset.touched)$('g24UpBox').open=true;
+  if(!rec){
+    var m=empty('No Form 24G uploaded yet. Use “Upload Form 24G filing details” above.');
+    ['g24Cards','g24Region','g24Delayed','g24Missing','g24Trend','g24Watch','g24Log'].forEach(function(id){$(id).innerHTML=id==='g24Cards'?m:''});
+    renderGRows();return;
+  }
+  var st=gStats(rec),miss=gMissing(rec),prevI=recs.indexOf(rec)-1,prevSt=prevI>=0?gStats(recs[prevI]):null;
+  var ontimeSub=pc(st.on,st.n)+' of units'+(prevSt?' · prev '+pc(prevSt.on,prevSt.n):'');
+  $('g24Cards').innerHTML='<div class="icards">'+
+    metric('Units in file',nf(st.n),'PAOs / DTs · due '+fd(rec.due))+
+    metric('Filed on time',nf(st.on),ontimeSub,'cg')+
+    metric('Filed late',nf(st.de),st.de?'Avg '+dd(st.avg)+' days · max '+st.max+' ('+esc(st.maxName)+')':'No late filing ✔',st.de?'cr':'cg')+
+    (st.nf?metric('Not filed / blank',nf(st.nf),'No filing date in file','ca'):'')+
+    metric('Not in this month’s file',nf(miss.length),miss.length?'Seen in other months':'All known units present',miss.length?'ca':'cg')+'</div>'+
+    sbar([{l:'On time',v:st.on,c:'g'},{l:'Late',v:st.de,c:'r'},{l:'Not filed',v:st.nf,c:'n'}])+
+    (st.de?'<div class="dchips"><div class="dchip"><b>'+st.b1+'</b>1–2 days late</div><div class="dchip"><b>'+st.b2+'</b>3–7 days late</div><div class="dchip"><b>'+st.b3+'</b>more than 7 days</div></div>':'');
+  $('g24Region').innerHTML='<div class="tablewrap"><table><thead><tr><th>Region</th><th>Units</th><th>On time</th><th>Late</th><th>Not filed</th><th>On-time %</th><th>Avg delay (days)</th><th>Max delay</th></tr></thead><tbody>'+
+    st.order.map(function(k){var g=st.reg[k];return '<tr><td><b>'+esc(k)+'</b></td><td>'+g.n+'</td><td>'+g.on+'</td><td>'+g.de+'</td><td>'+g.nf+'</td><td>'+pc(g.on,g.n)+'<span class="mbar"><i style="width:'+pcn(g.on,g.n)+'%"></i></span></td><td>'+(g.de?dd(g.sum/g.de):'—')+'</td><td>'+(g.de?g.max:'—')+'</td></tr>'}).join('')+
+    '</tbody></table></div>';
+  var late=rec.rows.filter(function(r){return r.status!=='O'}).sort(function(a,b){return (b.delay||0)-(a.delay||0)||a.name.localeCompare(b.name)});
+  $('g24Delayed').innerHTML=late.length?'<div class="tablewrap"><table><thead><tr><th class="sno">S.NO</th><th>Region</th><th>PAO / DT</th><th>Filed on</th><th>Status</th><th>Reason</th></tr></thead><tbody>'+late.map(function(r,i){return '<tr><td class="sno">'+(i+1)+'</td><td>'+esc(reg(r.region))+'</td><td><b>'+esc(r.name)+'</b></td><td>'+fd(r.filed)+'</td><td>'+pillS(r)+'</td><td style="white-space:normal;min-width:200px">'+esc(r.reason||'—')+'</td></tr>'}).join('')+'</tbody></table></div><div class="row" style="margin:10px 0"><button class="btn" type="button" id="g24Remind">Copy reminder message</button></div>':'<div class="notice good">✅ All '+st.n+' PAOs / DTs filed Form 24G on or before the due date for '+esc(monthLabel(rec.month))+'.</div>';
+  var rb=$('g24Remind');if(rb)rb.onclick=function(){copyText('Reminder: Form 24G for '+monthLabel(rec.month)+' was filed after the due date ('+fd(rec.due)+') by the following PAOs / DTs. Kindly file on time.\n\n'+late.map(function(r,i){return (i+1)+'. '+r.name+(r.delay?' – '+r.delay+' day(s) late':'')}).join('\n'))};
+  $('g24Missing').innerHTML=miss.length?'<h3 style="margin:14px 0 6px">Not in this month’s file <span class="pill review">'+miss.length+'</span></h3><p class="small">These PAOs / DTs appear in other uploaded months but not in this file (the name may also be spelt differently).</p><div class="tablewrap"><table><thead><tr><th>Region</th><th>PAO / DT</th><th>Last seen in</th></tr></thead><tbody>'+miss.map(function(x){return '<tr><td>'+esc(reg(x.region))+'</td><td>'+esc(x.name)+'</td><td>'+esc(x.last?monthLabel(x.last):'—')+'</td></tr>'}).join('')+'</tbody></table></div>':'';
+  renderGRows();
+  $('g24Trend').innerHTML='<div class="tablewrap"><table><thead><tr><th>Month</th><th>Due date</th><th>Units</th><th>On time</th><th>Late</th><th>On-time %</th><th>Avg delay</th><th>Worst delay</th><th>Trend</th></tr></thead><tbody>'+
+    recs.slice().reverse().map(function(x,idx,arr){var s=gStats(x),pv=arr[idx+1]?gStats(arr[idx+1]):null,tr=pv?(pcn(s.on,s.n)>pcn(pv.on,pv.n)?'<span class="cg">▲ better</span>':pcn(s.on,s.n)<pcn(pv.on,pv.n)?'<span class="cr">▼ worse</span>':'<span class="small">same</span>'):'—';return '<tr class="itfrow" data-gm="'+x.month+'"><td><b>'+esc(monthLabel(x.month))+'</b>'+(x===rec?' <span class="pill neutral">viewing</span>':'')+'</td><td>'+fd(x.due)+'</td><td>'+s.n+'</td><td>'+s.on+'</td><td>'+s.de+'</td><td>'+pc(s.on,s.n)+'</td><td>'+(s.de?dd(s.avg):'—')+'</td><td>'+(s.de?s.max:'—')+'</td><td>'+tr+'</td></tr>'}).join('')+'</tbody></table></div><p class="small">Tap a month to view it above.</p>';
+  $('g24Trend').querySelectorAll('tr[data-gm]').forEach(function(tr){tr.onclick=function(){state.gMonth=tr.dataset.gm;renderITF();window.scrollTo({top:0,behavior:'smooth'})}});
+  var w=gWatch();
+  $('g24Watch').innerHTML=recs.length<2?empty('Upload at least two months of Form 24G to see repeat late filers.'):w.length?'<div class="tablewrap"><table><thead><tr><th class="sno">S.NO</th><th>Region</th><th>PAO / DT</th><th>Months late / not filed</th><th>Months on record</th><th>Total delay (days)</th><th>Last late month</th></tr></thead><tbody>'+w.slice(0,25).map(function(e,i){return '<tr><td class="sno">'+(i+1)+'</td><td>'+esc(reg(e.region))+'</td><td><b>'+esc(e.name)+'</b></td><td><span class="pill '+(e.late>=2?'bad':'review')+'">'+e.late+'</span></td><td>'+e.months+'</td><td>'+e.days+'</td><td>'+esc(monthLabel(e.last))+'</td></tr>'}).join('')+'</tbody></table></div>':'<div class="notice good">✅ No PAO / DT has filed late in any uploaded month.</div>';
+  $('g24Log').innerHTML='<div class="tablewrap"><table><thead><tr><th class="sno">S.NO</th><th>Month</th><th>Due date</th><th>File</th><th>Rows</th><th>Uploaded on</th><th>Uploaded by</th><th class="edit-only">Action</th></tr></thead><tbody>'+recs.slice().reverse().map(function(x,i){return '<tr><td class="sno">'+(i+1)+'</td><td><b>'+esc(monthLabel(x.month))+'</b></td><td>'+fd(x.due)+'</td><td>'+esc(x.file||'')+'</td><td>'+x.rows.length+'</td><td>'+esc(x.uploadedAt?new Date(x.uploadedAt).toLocaleString('en-IN'):'')+'</td><td>'+esc(x.uploadedBy||'')+'</td><td class="edit-only"><button class="btn danger" type="button" data-del-g="'+esc(x.id)+'">Delete</button></td></tr>'}).join('')+'</tbody></table></div>';
+  $('g24Log').querySelectorAll('[data-del-g]').forEach(function(b){b.onclick=function(){delRec('g24',b.dataset.delG)}});
+}
+function renderGRows(){
+  var rec=curG(),tb=$('g24Rows');if(!rec){tb.innerHTML='<tr><td colspan="6" class="empty">No Form 24G uploaded yet.</td></tr>';return}
+  var f=$('g24Filter').value,q=ukey($('g24Search').value);
+  var rows=rec.rows.filter(function(r){return (f==='all'||(f==='on'&&r.status==='O')||(f==='late'&&r.status==='D')||(f==='nf'&&r.status==='N'))&&(!q||ukey([r.region,r.name,r.reason].join(' ')).indexOf(q)>-1)});
+  tb.innerHTML=rows.length?rows.map(function(r,i){return '<tr><td class="sno">'+(i+1)+'</td><td>'+esc(reg(r.region))+'</td><td><b>'+esc(r.name)+'</b></td><td>'+fd(r.filed)+'</td><td>'+pillS(r)+'</td><td style="white-space:normal;min-width:180px">'+esc(r.reason||'')+'</td></tr>'}).join(''):'<tr><td colspan="6" class="empty">No matching units.</td></tr>';
+}
+
+/* ---------- 24Q rendering ---------- */
+function fillQSelects(){
+  var a=sortedQ().slice().reverse(),html=a.map(function(r){return '<option value="'+esc(qKey(r))+'">'+esc(qLabel(r))+'</option>'}).join('')||'<option value="">No data</option>';
+  var cur=curQ();state.qKey=cur?qKey(cur):'';
+  ['q24Sel','dq24Sel'].forEach(function(id){var s=$(id);if(!s)return;s.innerHTML=html;s.value=state.qKey})
+}
+function renderQ(){
+  fillQSelects();
+  var recs=sortedQ(),rec=curQ();
+  $('q24Count').textContent=recs.length+' file'+(recs.length===1?'':'s');
+  if($('q24UpBox')&&!recs.length&&!$('q24UpBox').dataset.touched)$('q24UpBox').open=true;
+  if(!rec){
+    ['q24Cards','q24Region','q24Top','q24Trend','q24Log'].forEach(function(id){$(id).innerHTML=id==='q24Cards'?empty('No Form 24Q uploaded yet. Use “Upload Form 24Q filing status” above.'):''});
+    renderQRows();return;
+  }
+  var st=qStats(rec),prev=qPrev(rec),ps=prev?qStats(prev):null,pm=qPrevMap(rec);
+  var filed=st.w+st.a;
+  $('q24Cards').innerHTML='<div class="icards">'+
+    metric('DDOs to file',nf(st.t),st.n+' PAOs / DTs · as on '+fd(rec.asOn))+
+    metric('Filed within due date',nf(st.w),pc(st.w,st.t)+' of DDOs','cg')+
+    metric('Filed after due date',nf(st.a),pc(st.a,st.t)+' of DDOs','ca')+
+    metric('Not filed',nf(st.f),(ps?(st.f<ps.f?'▼ ':st.f>ps.f?'▲ ':'')+'prev quarter '+nf(ps.f):pc(st.f,st.t)+' of DDOs'),st.f?'cr':'cg')+
+    metric('Overall filed',pc(filed,st.t),st.clear+' of '+st.n+' units fully filed',filed===st.t?'cg':'')+'</div>'+
+    sbar([{l:'Within due date',v:st.w,c:'g'},{l:'After due date',v:st.a,c:'a'},{l:'Not filed',v:st.f,c:'r'}]);
+  $('q24Region').innerHTML='<div class="tablewrap"><table><thead><tr><th>Region</th><th>PAOs / DTs</th><th>DDOs to file</th><th>Within due date</th><th>After due date</th><th>Not filed</th><th>Filed %</th></tr></thead><tbody>'+
+    st.order.map(function(k){var g=st.reg[k];return '<tr><td><b>'+esc(k)+'</b></td><td>'+g.n+'</td><td>'+nf(g.t)+'</td><td>'+nf(g.w)+'</td><td>'+nf(g.a)+'</td><td>'+(g.f?'<b class="cr">'+nf(g.f)+'</b>':'0')+'</td><td>'+pc(g.w+g.a,g.t)+'<span class="mbar"><i style="width:'+pcn(g.w+g.a,g.t)+'%"></i></span></td></tr>'}).join('')+
+    '<tr><td><b>TOTAL</b></td><td><b>'+st.n+'</b></td><td><b>'+nf(st.t)+'</b></td><td><b>'+nf(st.w)+'</b></td><td><b>'+nf(st.a)+'</b></td><td><b>'+nf(st.f)+'</b></td><td><b>'+pc(filed,st.t)+'</b></td></tr></tbody></table></div>';
+  var top=rec.rows.filter(function(r){return r.notFiled>0}).sort(function(a,b){return b.notFiled-a.notFiled||a.name.localeCompare(b.name)}),mx=top.length?top[0].notFiled:1;
+  $('q24Top').innerHTML=top.length?'<div class="tablewrap"><table><thead><tr><th class="sno">#</th><th>Region</th><th>PAO / DT</th><th>Not filed</th><th>% of its DDOs</th><th>vs previous quarter</th></tr></thead><tbody>'+top.slice(0,15).map(function(r,i){var p=pm[ukey(r.name)];return '<tr><td class="sno">'+(i+1)+'</td><td>'+esc(reg(r.region))+'</td><td><b>'+esc(r.name)+'</b></td><td><b class="cr">'+nf(r.notFiled)+'</b><span class="mbar red"><i style="width:'+(r.notFiled*100/mx)+'%"></i></span></td><td>'+pc(r.notFiled,r.total)+'</td><td>'+(p?deltaTxt(r.notFiled-p.notFiled):'—')+'</td></tr>'}).join('')+'</tbody></table></div><div class="row" style="margin:10px 0"><button class="btn" type="button" id="q24Remind">Copy reminder message</button></div>':'<div class="notice good">✅ All DDOs have filed Form 24Q for '+esc(qLabel(rec))+'.</div>';
+  var rb=$('q24Remind');if(rb)rb.onclick=function(){copyText('Reminder: Form 24Q for '+qLabel(rec)+' – DDOs yet to file (status as on '+fd(rec.asOn)+'). Kindly ensure filing at the earliest.\n\n'+top.map(function(r,i){return (i+1)+'. '+r.name+' – '+r.notFiled+' DDO(s) not filed'}).join('\n'))};
+  renderQRows();
+  $('q24Trend').innerHTML='<div class="tablewrap"><table><thead><tr><th>Quarter</th><th>Status as on</th><th>PAOs / DTs</th><th>DDOs to file</th><th>Within due date</th><th>After due date</th><th>Not filed</th><th>Filed %</th></tr></thead><tbody>'+
+    recs.slice().reverse().map(function(x){var s=qStats(x);return '<tr class="itfrow" data-qk="'+esc(qKey(x))+'"><td><b>'+esc(qLabel(x))+'</b>'+(x===rec?' <span class="pill neutral">viewing</span>':'')+'</td><td>'+fd(x.asOn)+'</td><td>'+s.n+'</td><td>'+nf(s.t)+'</td><td>'+nf(s.w)+'</td><td>'+nf(s.a)+'</td><td>'+nf(s.f)+'</td><td>'+pc(s.w+s.a,s.t)+'</td></tr>'}).join('')+'</tbody></table></div><p class="small">Tap a quarter to view it above.</p>';
+  $('q24Trend').querySelectorAll('tr[data-qk]').forEach(function(tr){tr.onclick=function(){state.qKey=tr.dataset.qk;renderITF();window.scrollTo({top:0,behavior:'smooth'})}});
+  $('q24Log').innerHTML='<div class="tablewrap"><table><thead><tr><th class="sno">S.NO</th><th>Quarter</th><th>Status as on</th><th>File</th><th>Rows</th><th>Uploaded on</th><th>Uploaded by</th><th class="edit-only">Action</th></tr></thead><tbody>'+recs.slice().reverse().map(function(x,i){return '<tr><td class="sno">'+(i+1)+'</td><td><b>'+esc(qLabel(x))+'</b></td><td>'+fd(x.asOn)+'</td><td>'+esc(x.file||'')+'</td><td>'+x.rows.length+'</td><td>'+esc(x.uploadedAt?new Date(x.uploadedAt).toLocaleString('en-IN'):'')+'</td><td>'+esc(x.uploadedBy||'')+'</td><td class="edit-only"><button class="btn danger" type="button" data-del-q="'+esc(x.id)+'">Delete</button></td></tr>'}).join('')+'</tbody></table></div>';
+  $('q24Log').querySelectorAll('[data-del-q]').forEach(function(b){b.onclick=function(){delRec('q24',b.dataset.delQ)}});
+}
+function renderQRows(){
+  var rec=curQ(),tb=$('q24Rows');if(!rec){tb.innerHTML='<tr><td colspan="10" class="empty">No Form 24Q uploaded yet.</td></tr>';return}
+  var f=$('q24Filter').value,q=ukey($('q24Search').value),pm=qPrevMap(rec),hasPrev=!!qPrev(rec);
+  var rows=rec.rows.filter(function(r){return (f==='all'||(f==='pending'&&r.notFiled>0)||(f==='late'&&r.after>0)||(f==='clear'&&!r.notFiled))&&(!q||ukey(r.region+' '+r.name).indexOf(q)>-1)});
+  tb.innerHTML=rows.length?rows.map(function(r,i){var p=pm[ukey(r.name)],bad=qMismatch(r);return '<tr'+(bad?' class="itfbad"':'')+'><td class="sno">'+(i+1)+'</td><td>'+esc(reg(r.region))+'</td><td><b>'+esc(r.name)+'</b></td><td>'+nf(r.total)+'</td><td>'+nf(r.within)+'</td><td>'+nf(r.after)+'</td><td>'+(r.notFiled?'<b class="cr">'+nf(r.notFiled)+'</b>':'0')+'</td><td>'+pc(r.within+r.after,r.total)+'</td><td>'+(hasPrev?(p?deltaTxt(r.notFiled-p.notFiled):'<span class="small">new</span>'):'—')+'</td><td>'+(bad?'<span class="pill review">Total ≠ sum of parts</span>':'<span class="pill ok">OK</span>')+'</td></tr>'}).join(''):'<tr><td colspan="10" class="empty">No matching units.</td></tr>';
+}
+
+/* ---------- Dashboard > IT FILING segment ---------- */
+function renderDash(){
+  var g=curG(),q=curQ(),open=function(t,l){return '<div class="row" style="margin-top:12px"><button class="btn dark" type="button" onclick="itfOpen(\''+t+'\')">'+l+' ›</button></div>'};
+  if(!g)$('dg24Body').innerHTML=empty('No Form 24G uploaded yet.')+open('g24','Open 24G section');
+  else{
+    var st=gStats(g),recs=sortedG(),pi=recs.indexOf(g)-1,ps=pi>=0?gStats(recs[pi]):null,late=g.rows.filter(function(r){return r.status!=='O'}).sort(function(a,b){return (b.delay||0)-(a.delay||0)});
+    $('dg24Body').innerHTML='<div class="icards">'+metric('Filed on time',pc(st.on,st.n),st.on+' of '+st.n+' units'+(ps?' · prev '+pc(ps.on,ps.n):''),'cg')+metric('Filed late',nf(st.de),st.de?'Avg '+dd(st.avg)+' days · max '+st.max:'None ✔',st.de?'cr':'cg')+metric('Due date',fd(g.due),esc(monthLabel(g.month)))+'</div>'+sbar([{l:'On time',v:st.on,c:'g'},{l:'Late',v:st.de,c:'r'},{l:'Not filed',v:st.nf,c:'n'}])+
+      (late.length?'<div class="tablewrap"><table style="min-width:0"><thead><tr><th>Late filers</th><th>Delay</th></tr></thead><tbody>'+late.slice(0,6).map(function(r){return '<tr><td>'+esc(r.name)+'</td><td>'+pillS(r)+'</td></tr>'}).join('')+'</tbody></table></div>'+(late.length>6?'<p class="small">+ '+(late.length-6)+' more</p>':''):'<div class="notice good">✅ Everyone filed on time.</div>')+open('g24','Open 24G section');
+  }
+  if(!q)$('dq24Body').innerHTML=empty('No Form 24Q uploaded yet.')+open('q24','Open 24Q section');
+  else{
+    var s=qStats(q),pq=qPrev(q),pst=pq?qStats(pq):null,top=q.rows.filter(function(r){return r.notFiled>0}).sort(function(a,b){return b.notFiled-a.notFiled});
+    $('dq24Body').innerHTML='<div class="icards">'+metric('Overall filed',pc(s.w+s.a,s.t),nf(s.w+s.a)+' of '+nf(s.t)+' DDOs',s.f?'':'cg')+metric('Not filed',nf(s.f),pst?'prev quarter '+nf(pst.f):'DDOs pending',s.f?'cr':'cg')+metric('Filed late',nf(s.a),'after due date','ca')+'</div>'+sbar([{l:'Within due date',v:s.w,c:'g'},{l:'After due date',v:s.a,c:'a'},{l:'Not filed',v:s.f,c:'r'}])+
+      (top.length?'<div class="tablewrap"><table style="min-width:0"><thead><tr><th>Highest pending</th><th>Not filed</th></tr></thead><tbody>'+top.slice(0,6).map(function(r){return '<tr><td>'+esc(r.name)+'</td><td><b class="cr">'+nf(r.notFiled)+'</b> <span class="small">of '+nf(r.total)+'</span></td></tr>'}).join('')+'</tbody></table></div>'+(top.length>6?'<p class="small">+ '+(top.length-6)+' more PAOs / DTs</p>':''):'<div class="notice good">✅ All DDOs have filed.</div>')+open('q24','Open 24Q section');
+  }
+}
+function renderITF(){try{renderG();renderQ();renderDash()}catch(e){console.error('IT filing render failed',e)}}
+
+/* ---------- upload handling ---------- */
+function fyOptions(sel,pick){
+  var y=new Date().getFullYear(),h='';for(var i=y+1;i>=2022;i--){var v=i+'-'+p2((i+1)%100);h+='<option value="'+v+'">'+v+'</option>'}
+  sel.innerHTML=h;if(pick&&sel.querySelector('option[value="'+pick+'"]'))sel.value=pick;
+}
+function fileDateGuess(name){var m=String(name||'').match(/(\d{1,2})[_.\-](\d{1,2})[_.\-](\d{4})/);return m?m[3]+'-'+p2(m[2])+'-'+p2(m[1]):''}
+function todayISO(){var d=new Date();return d.getFullYear()+'-'+p2(d.getMonth()+1)+'-'+p2(d.getDate())}
+function prevMonthISO(){var d=new Date();d=new Date(d.getFullYear(),d.getMonth()-1,1);return d.getFullYear()+'-'+p2(d.getMonth()+1)}
+function previewG(){
+  var p=pend.g,box=$('g24Preview');if(!p){box.innerHTML='';$('g24Save').disabled=true;return}
+  var due=$('g24Due').value,rows=p.rows.map(function(r){return evalG(r,due)}),on=0,de=0,nfc=0;
+  rows.forEach(function(r){if(r.status==='O')on++;else if(r.status==='D')de++;else nfc++});
+  var w=[];if(!$('g24Month').value)w.push('Month not detected – please select it.');if(!due)w.push('Due date not detected – please enter it so delay can be calculated.');
+  var ex=$('g24Month').value&&D().g24.some(function(x){return x.month===$('g24Month').value});if(ex)w.push('Form 24G for '+monthLabel($('g24Month').value)+' is already saved – saving will replace it.');
+  box.innerHTML='<div class="notice good">✔ Read <b>'+rows.length+'</b> PAO / DT rows · on time <b>'+on+'</b> · late <b>'+de+'</b>'+(nfc?' · not filed / blank <b>'+nfc+'</b>':'')+'</div>'+(w.length?'<div class="notice warn">'+w.map(esc).join('<br>')+'</div>':'');
+  $('g24Save').disabled=!($('g24Month').value&&due);
+}
+function previewQ(){
+  var p=pend.q,box=$('q24Preview');if(!p){box.innerHTML='';$('q24Save').disabled=true;return}
+  var s=qStats({rows:p.rows}),w=[],bad=p.rows.filter(qMismatch);
+  if(!p.detected)w.push('Quarter / financial year not detected from the title – please select them.');
+  if(p.decl&&(p.decl.t!==s.t||p.decl.w!==s.w||p.decl.a!==s.a||p.decl.f!==s.f))w.push('The TOTAL row in the file ('+[p.decl.t,p.decl.w,p.decl.a,p.decl.f].map(nf).join(' / ')+') differs from the sum of the rows ('+[s.t,s.w,s.a,s.f].map(nf).join(' / ')+'). This often happens when a number is stored as text (e.g. “06”). The portal uses the row-wise sum.');
+  if(bad.length)w.push(bad.length+' row(s) where DDOs to file ≠ within + after + not filed: '+bad.slice(0,4).map(function(r){return r.name}).join(', ')+(bad.length>4?' …':''));
+  var key=$('q24Fy').value+'|'+$('q24Q').value;if(D().q24.some(function(x){return qKey(x)===key}))w.push('Form 24Q for Q'+$('q24Q').value+' '+$('q24Fy').value+' is already saved – saving will replace it.');
+  box.innerHTML='<div class="notice good">✔ Read <b>'+p.rows.length+'</b> PAO / DT rows · DDOs to file <b>'+nf(s.t)+'</b> · within <b>'+nf(s.w)+'</b> · after <b>'+nf(s.a)+'</b> · not filed <b>'+nf(s.f)+'</b></div>'+(w.length?'<div class="notice warn">'+w.map(esc).join('<br>')+'</div>':'');
+  $('q24Save').disabled=false;
+}
+function bindUploads(){
+  $('g24File').onchange=function(e){
+    var f=e.target.files[0];pend.g=null;$('g24FileName').textContent=f?f.name:'No file selected';
+    if(!f)return previewG();
+    readSheets(f).then(function(sh){var r=parseG(sh);if(!r){notify('Could not find a Form 24G table (a “Filed Date” heading) in this file.','error');pend.g=null;return previewG()}
+      pend.g={file:f.name,rows:r.rows};$('g24Month').value=r.month||prevMonthISO();if(!r.month)pend.g.noMonth=true;$('g24Due').value=r.due||'';previewG();
+    }).catch(function(err){notify('Could not read the file: '+err.message,'error');pend.g=null;previewG()});
+  };
+  $('g24Month').onchange=$('g24Due').onchange=previewG;
+  $('g24Save').onclick=function(){
+    if(!canEditData())return notify('Only admins can upload data.','warn');
+    var p=pend.g,m=$('g24Month').value,due=$('g24Due').value;if(!p)return notify('Select a Form 24G Excel file first.','warn');if(!m||!due)return notify('Please select the month and due date.','warn');
+    var d=D(),i=d.g24.findIndex(function(x){return x.month===m});
+    if(i>-1&&!confirm('Form 24G for '+monthLabel(m)+' is already saved.\n\nReplace it with this file?'))return;
+    var rec={id:'g'+Date.now(),month:m,due:due,file:p.file,uploadedAt:new Date().toISOString(),uploadedBy:who(),rows:p.rows.map(function(r){return evalG(r,due)})};
+    if(i>-1)d.g24.splice(i,1);d.g24.push(rec);state.gMonth=m;save();
+    if(typeof audit==='function')audit('IT filing 24G upload',monthLabel(m)+' · '+p.file+' · '+rec.rows.length+' rows');
+    pend.g=null;$('g24File').value='';$('g24FileName').textContent='No file selected';$('g24Month').value='';$('g24Due').value='';previewG();$('g24UpBox').open=false;
+    renderITF();notify('Form 24G for '+monthLabel(m)+' saved ('+rec.rows.length+' rows).','success');
+  };
+  $('q24File').onchange=function(e){
+    var f=e.target.files[0];pend.q=null;$('q24FileName').textContent=f?f.name:'No file selected';
+    if(!f)return previewQ();
+    readSheets(f).then(function(sh){var r=parseQ(sh);if(!r){notify('Could not find a Form 24Q table (“DDOs to file” heading) in this file.','error');return previewQ()}
+      pend.q={file:f.name,rows:r.rows,decl:r.decl,detected:!!(r.q&&r.fy)};
+      if(r.fy){if(!$('q24Fy').querySelector('option[value="'+r.fy+'"]'))$('q24Fy').insertAdjacentHTML('afterbegin','<option value="'+r.fy+'">'+r.fy+'</option>');$('q24Fy').value=r.fy}
+      if(r.q)$('q24Q').value=String(r.q);
+      $('q24AsOn').value=fileDateGuess(f.name)||todayISO();previewQ();
+    }).catch(function(err){notify('Could not read the file: '+err.message,'error');pend.q=null;previewQ()});
+  };
+  $('q24Fy').onchange=$('q24Q').onchange=previewQ;
+  $('q24Save').onclick=function(){
+    if(!canEditData())return notify('Only admins can upload data.','warn');
+    var p=pend.q;if(!p)return notify('Select a Form 24Q Excel file first.','warn');
+    var fy=$('q24Fy').value,q=Number($('q24Q').value),asOn=$('q24AsOn').value||todayISO(),key=fy+'|'+q,d=D(),i=d.q24.findIndex(function(x){return qKey(x)===key});
+    if(i>-1&&!confirm('Form 24Q for Q'+q+' '+fy+' is already saved.\n\nReplace it with this file?'))return;
+    var rec={id:'q'+Date.now(),fy:fy,q:q,asOn:asOn,file:p.file,uploadedAt:new Date().toISOString(),uploadedBy:who(),rows:p.rows};
+    if(i>-1)d.q24.splice(i,1);d.q24.push(rec);state.qKey=key;save();
+    if(typeof audit==='function')audit('IT filing 24Q upload','Q'+q+' '+fy+' · '+p.file+' · '+rec.rows.length+' rows');
+    pend.q=null;$('q24File').value='';$('q24FileName').textContent='No file selected';previewQ();$('q24UpBox').open=false;
+    renderITF();notify('Form 24Q for Q'+q+' '+fy+' saved ('+rec.rows.length+' rows).','success');
+  };
+  ['g24UpBox','q24UpBox'].forEach(function(id){$(id).addEventListener('toggle',function(){$(id).dataset.touched='1'})});
+}
+function delRec(kind,id){
+  if(!canEditData())return notify('Only admins can delete uploads.','warn');
+  var d=D(),a=d[kind],i=a.findIndex(function(x){return x.id===id});if(i<0)return;
+  var lbl=kind==='g24'?'Form 24G · '+monthLabel(a[i].month):'Form 24Q · '+qLabel(a[i]);
+  if(!confirm('Delete '+lbl+'?\n\nThe saved filing data for this period will be removed. You can upload the corrected file again afterwards.'))return;
+  a.splice(i,1);save();if(typeof audit==='function')audit('IT filing delete',lbl);renderITF();notify(lbl+' deleted.','success');
+}
+function copyText(t){(navigator.clipboard?navigator.clipboard.writeText(t):Promise.reject()).then(function(){notify('Reminder message copied. Paste it in WhatsApp or email.','success')},function(){notify('Could not copy automatically. Please select and copy manually.','error')})}
+
+/* ---------- Excel reports ---------- */
+function sheet(rows){return XLSX.utils.json_to_sheet(rows)}
+function dlG(){
+  var rec=curG();if(!rec)return notify('No Form 24G data to export.','warn');
+  var st=gStats(rec),wb=XLSX.utils.book_new();
+  XLSX.utils.book_append_sheet(wb,sheet([{'Item':'Form 24G month','Value':monthLabel(rec.month)},{'Item':'Due date','Value':fd(rec.due)},{'Item':'Units in file','Value':st.n},{'Item':'Filed on time','Value':st.on},{'Item':'Filed late','Value':st.de},{'Item':'Not filed / blank','Value':st.nf},{'Item':'On-time %','Value':pc(st.on,st.n)},{'Item':'Average delay (days)','Value':dd(st.avg)},{'Item':'Longest delay (days)','Value':st.max}]),'Summary');
+  XLSX.utils.book_append_sheet(wb,sheet(st.order.map(function(k){var g=st.reg[k];return {'Region':k,'Units':g.n,'On time':g.on,'Late':g.de,'Not filed':g.nf,'On-time %':pc(g.on,g.n),'Max delay (days)':g.max}})),'Region-wise');
+  XLSX.utils.book_append_sheet(wb,sheet(rec.rows.map(function(r,i){return {'S.NO':i+1,'Region':reg(r.region),'PAO / DT':r.name,'Filed date':fd(r.filed),'Status':r.status==='O'?'On time':r.status==='D'?'Late':'Not filed','Delay (days)':r.delay||0,'Reason for late filing':r.reason||''}})),'PAO-wise');
+  var late=rec.rows.filter(function(r){return r.status!=='O'}).sort(function(a,b){return (b.delay||0)-(a.delay||0)});
+  XLSX.utils.book_append_sheet(wb,sheet(late.length?late.map(function(r,i){return {'S.NO':i+1,'Region':reg(r.region),'PAO / DT':r.name,'Filed date':fd(r.filed),'Delay (days)':r.delay||0,'Reason':r.reason||''}}):[{'Result':'No late filing'}]),'Late filers');
+  styledWriteFile(wb,'Form24G_'+rec.month+'.xlsx');notify('Form 24G report downloaded.','success');
+}
+function dlQ(){
+  var rec=curQ();if(!rec)return notify('No Form 24Q data to export.','warn');
+  var st=qStats(rec),pm=qPrevMap(rec),hasPrev=!!qPrev(rec),wb=XLSX.utils.book_new();
+  XLSX.utils.book_append_sheet(wb,sheet([{'Item':'Form 24Q','Value':qLabel(rec)},{'Item':'Status as on','Value':fd(rec.asOn)},{'Item':'PAOs / DTs','Value':st.n},{'Item':'DDOs to file','Value':st.t},{'Item':'Filed within due date','Value':st.w},{'Item':'Filed after due date','Value':st.a},{'Item':'Not filed','Value':st.f},{'Item':'Overall filed %','Value':pc(st.w+st.a,st.t)}]),'Summary');
+  XLSX.utils.book_append_sheet(wb,sheet(st.order.map(function(k){var g=st.reg[k];return {'Region':k,'PAOs / DTs':g.n,'DDOs to file':g.t,'Within due date':g.w,'After due date':g.a,'Not filed':g.f,'Filed %':pc(g.w+g.a,g.t)}})),'Region-wise');
+  XLSX.utils.book_append_sheet(wb,sheet(rec.rows.map(function(r,i){var p=pm[ukey(r.name)],o={'S.NO':i+1,'Region':reg(r.region),'PAO / DT':r.name,'DDOs to file':r.total,'Within due date':r.within,'After due date':r.after,'Not filed':r.notFiled,'Filed %':pc(r.within+r.after,r.total)};if(hasPrev)o['Change in not filed vs previous quarter']=p?r.notFiled-p.notFiled:'new';return o})),'PAO-wise');
+  var top=rec.rows.filter(function(r){return r.notFiled>0}).sort(function(a,b){return b.notFiled-a.notFiled});
+  XLSX.utils.book_append_sheet(wb,sheet(top.length?top.map(function(r,i){return {'S.NO':i+1,'Region':reg(r.region),'PAO / DT':r.name,'DDOs to file':r.total,'Not filed':r.notFiled,'% not filed':pc(r.notFiled,r.total)}}):[{'Result':'All DDOs filed'}]),'Pending');
+  styledWriteFile(wb,'Form24Q_'+rec.fy+'_Q'+rec.q+'.xlsx');notify('Form 24Q report downloaded.','success');
+}
+
+/* ---------- navigation / tabs / dashboard segment ---------- */
+function syncNav(){
+  var on=$('itfiling')&&$('itfiling').classList.contains('active');
+  document.querySelectorAll('.nav button[data-itab]').forEach(function(b){b.classList.toggle('active',on&&b.dataset.itab===state.tab)});
+  document.querySelectorAll('.navgrp').forEach(function(g){var a=g.querySelector('button.active');g.classList.toggle('hasactive',!!a);if(a)g.classList.remove('collapsed')});
+}
+function setTab(t){
+  state.tab=t==='q24'?'q24':'g24';
+  document.querySelectorAll('.itabs button').forEach(function(b){b.classList.toggle('active',b.dataset.itab===state.tab)});
+  document.querySelectorAll('.ipane').forEach(function(p){p.classList.toggle('active',p.id==='ipane-'+state.tab)});
+  syncNav();
+}
+function setSeg(s){
+  state.seg=s==='itf'?'itf':'ais';
+  $('dashAIS').classList.toggle('hide',state.seg!=='ais');$('dashITF').classList.toggle('hide',state.seg!=='itf');
+  document.querySelectorAll('#dashSwitch button').forEach(function(b){b.classList.toggle('active',b.dataset.dsw===state.seg)});
+  try{sessionStorage.setItem('dashSeg',state.seg)}catch(e){}
+}
+window.itfSetTab=setTab;
+window.itfAfterGo=function(){syncNav()};
+window.itfOpen=function(t){setTab(t);go('itfiling')};
+
+function init(){
+  fyOptions($('q24Fy'));$('q24AsOn').value=todayISO();
+  bindUploads();
+  document.querySelectorAll('.itabs button').forEach(function(b){b.onclick=function(){setTab(b.dataset.itab)}});
+  document.querySelectorAll('#dashSwitch button').forEach(function(b){b.onclick=function(){setSeg(b.dataset.dsw)}});
+  document.querySelectorAll('.navhead').forEach(function(h){
+    h.onclick=function(){h.parentNode.classList.toggle('collapsed')};
+    h.onkeydown=function(e){if(e.key==='Enter'||e.key===' '){e.preventDefault();h.click()}};
+  });
+  [['g24Sel','gMonth'],['dg24Sel','gMonth'],['q24Sel','qKey'],['dq24Sel','qKey']].forEach(function(x){$(x[0]).onchange=function(){state[x[1]]=this.value;renderITF()}});
+  $('g24Filter').onchange=renderGRows;$('g24Search').oninput=renderGRows;$('q24Filter').onchange=renderQRows;$('q24Search').oninput=renderQRows;
+  $('g24Dl').onclick=dlG;$('q24Dl').onclick=dlQ;
+  var seg='ais';try{seg=sessionStorage.getItem('dashSeg')||'ais'}catch(e){}
+  setSeg(seg);syncNav();
+  var o=window.renderAll;if(typeof o==='function')window.renderAll=function(){var r=o.apply(this,arguments);renderITF();return r};
+  var ob=window.renderBackup;if(typeof ob==='function')window.renderBackup=function(){var r=ob.apply(this,arguments);var b=$('bkSummary');if(b){var d=D();b.insertAdjacentHTML('beforeend','<div class="metric"><small>Form 24G months</small><strong>'+d.g24.length+'</strong></div><div class="metric"><small>Form 24Q quarters</small><strong>'+d.q24.length+'</strong></div>')}return r};
+  renderITF();
+}
+if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',init);else init();
 })();
 </script>
 </body></html>

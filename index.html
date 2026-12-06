@@ -1071,7 +1071,7 @@ try{storagePath=await withTimeout(archivePortalFile(f,'monthly',Date.now()+'_'+M
 let newEvents=[],uploadId='UP'+Date.now()+'-'+Math.random().toString(36).slice(2,7);
 for(let p of parsed){p.uploadId=uploadId;p.key=paymentEventKey(p)+'|'+uploadId;let cand=candidatesFor(p);p.candidates=cand.slice(0,5);p.status='Pending review';p.masterUid='';let d=autoDecide(cand);p.status=d.status;p.masterUid=d.uid;if(d.status==='Confirmed')p.remark=remarkFor(p)+(d.multi?' (auto-picked from similar names)':'');newEvents.push(p)}
 db.events.push(...newEvents);
-db.uploads.push({id:uploadId,salaryMonth:salary,file:f.name,rows:parsed.length,months:[...new Set(parsed.map(x=>x.month))].sort(),time:new Date().toISOString(),storagePath});
+db.uploads.push({id:uploadId,salaryMonth:salary,file:f.name,rows:parsed.length,months:[...new Set(parsed.map(x=>x.month))].sort(),time:new Date().toISOString(),storagePath,workbookSheets:(storagePath?undefined:(function(){try{let tot=0,out=[];for(const nm of sourceWb.SheetNames){let rws=XLSX.utils.sheet_to_json(sourceWb.Sheets[nm],{header:1,defval:'',raw:false});tot+=rws.length;if(tot>20000)return undefined;out.push({name:nm,rows:rws})}return out}catch(e){return undefined}})())});
 save();
 let ok=newEvents.filter(x=>x.status==='Confirmed').length,sel=newEvents.filter(x=>x.status==='Needs selection').length,un=newEvents.filter(x=>x.status==='Unmatched').length;
 renderAll();
@@ -1109,7 +1109,7 @@ async function downloadUploadedWorkbook(id){
  const u=db.uploads.find(x=>x.id===id);
  if(!u)return notify('Uploaded workbook record not found.');
  if(u.storagePath)return downloadArchivedFile(u.storagePath,u.file||'Monthly_Upload.xlsx');
- if(!Array.isArray(u.workbookSheets)||!u.workbookSheets.length)return notify('This older upload has no archived original workbook. Upload it again in the updated version to enable downloads.');
+ if(!Array.isArray(u.workbookSheets)||!u.workbookSheets.length)return notify('No original workbook copy is saved for this upload. Delete it and upload the file again to enable download.');
  const wb=XLSX.utils.book_new();
  u.workbookSheets.forEach((s,i)=>{const name=String(s.name||('Sheet'+(i+1))).slice(0,31);XLSX.utils.book_append_sheet(wb,XLSX.utils.aoa_to_sheet(s.rows||[]),name||('Sheet'+(i+1)));});
  const base=String(u.file||'Monthly_Upload').replace(/\.[^.]+$/,'').replace(/[^a-z0-9_-]+/gi,'_');

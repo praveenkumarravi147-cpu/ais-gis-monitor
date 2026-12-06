@@ -1671,4 +1671,63 @@ async function loadAudit(){
   wrap("removeUserAccess",{pre:function(u){return u},post:function(t){audit("Remove user",t)}});
 })();
 </script>
+<script>
+/* ===== Checks tab: district not-submitted tracker + amount / duplicate checks ===== */
+(function(){
+  var chk={rows:null};
+  function amt(e){var v=String(e.amount==null?'':e.amount).replace(/[^0-9.]/g,'');return v===''?null:Number(v)}
+  function months(){return [...new Set(db.uploads.map(function(u){return u.salaryMonth}).filter(Boolean))].sort()}
+  function compute(month){
+    var fee=SETTINGS.fee||120,ev=db.events.filter(function(e){return e.status!=='Rejected'});
+    var known={},seen={};
+    db.events.forEach(function(e){var d=(e.district||'').trim();if(!d)return;var k=norm(d);known[k]=known[k]||{name:d,last:''};if(e.salaryMonth>known[k].last)known[k].last=e.salaryMonth;});
+    ev.filter(function(e){return e.salaryMonth===month}).forEach(function(e){var d=(e.district||'').trim();if(d)seen[norm(d)]=1});
+    var missing=Object.keys(known).filter(function(k){return !seen[k]}).map(function(k){return known[k]}).sort(function(a,b){return a.name.localeCompare(b.name)});
+    var odd=ev.filter(function(e){if(e.salaryMonth!==month)return false;var a=amt(e);return a!==null&&(a<=0||a%fee!==0)});
+    var cnt={};ev.filter(function(e){return e.status==='Confirmed'&&e.masterUid&&e.month}).forEach(function(e){var k=e.masterUid+'|'+e.month;(cnt[k]=cnt[k]||[]).push(e)});
+    var dups=[];Object.keys(cnt).forEach(function(k){var a=cnt[k];if(a.length>1&&a.some(function(e){return e.salaryMonth===month}))dups.push(a)});
+    return {fee:fee,missing:missing,odd:odd,dups:dups,known:Object.keys(known).length,seen:Object.keys(seen).length};
+  }
+  function mname(e){var m=db.master.find(function(x){return x.uid===e.masterUid});return m?m.name:e.name}
+  function render(){
+    var box=document.getElementById('checksBody'),sel=document.getElementById('checksMonth');if(!box||!sel)return;
+    var ms=months(),old=sel.value;sel.innerHTML=ms.map(function(m){return '<option value="'+m+'">'+monthLabel(m)+'</option>'}).join('')||'<option value="">No uploads</option>';
+    sel.value=ms.indexOf(old)>-1?old:(ms[ms.length-1]||'');
+    var month=sel.value;if(!month){box.innerHTML='<p class="small">Upload a monthly file first.</p>';return}
+    var r=compute(month);chk.rows=r;chk.month=month;
+    var h='<div class="notice '+(r.missing.length?'warn':'')+'"><b>'+(r.missing.length?'⚠ '+r.missing.length+' of '+r.known+' districts / PAOs have not submitted for '+esc(monthLabel(month)):'✅ All '+r.known+' known districts / PAOs have submitted for '+esc(monthLabel(month)))+'</b></div>';
+    if(r.missing.length)h+='<div class="tablewrap"><table><thead><tr><th class="sno">S.NO</th><th>District / PAO</th><th>Last submitted</th></tr></thead><tbody>'+r.missing.map(function(x,i){return '<tr><td class="sno">'+(i+1)+'</td><td>'+esc(x.name)+'</td><td>'+(x.last?esc(monthLabel(x.last)):'—')+'</td></tr>'}).join('')+'</tbody></table></div><div class="row" style="margin:10px 0"><button class="btn" onclick="copyReminder()">Copy reminder message</button></div>';
+    h+='<h3 style="margin:18px 0 6px">Unusual amounts <span class="pill neutral">'+r.odd.length+'</span></h3><p class="small">Amounts that are zero or not a multiple of ₹'+r.fee+' (a multiple can be several months paid together).</p>';
+    h+=r.odd.length?'<div class="tablewrap"><table><thead><tr><th>Officer</th><th>District / PAO</th><th>Deduction month</th><th>Amount</th></tr></thead><tbody>'+r.odd.map(function(e){return '<tr><td>'+esc(mname(e))+'</td><td>'+esc(e.district||'')+'</td><td>'+esc(monthLabel(e.month))+'</td><td><b>₹'+esc(amt(e))+'</b></td></tr>'}).join('')+'</tbody></table></div>':'<p class="small">None found ✅</p>';
+    h+='<h3 style="margin:18px 0 6px">Possible double deductions <span class="pill neutral">'+r.dups.length+'</span></h3><p class="small">Same officer, same deduction month, recorded more than once.</p>';
+    h+=r.dups.length?'<div class="tablewrap"><table><thead><tr><th>Officer</th><th>Deduction month</th><th>Times</th><th>Districts / files</th></tr></thead><tbody>'+r.dups.map(function(a){return '<tr><td>'+esc(mname(a[0]))+'</td><td>'+esc(monthLabel(a[0].month))+'</td><td><b>'+a.length+'</b></td><td>'+esc(a.map(function(e){return (e.district||'?')+' ('+(e.file||'')+')'}).join('; '))+'</td></tr>'}).join('')+'</tbody></table></div>':'<p class="small">None found ✅</p>';
+    box.innerHTML=h;
+  }
+  window.copyReminder=function(){
+    var r=chk.rows;if(!r||!r.missing.length)return;
+    var t='Reminder: AIS Group Insurance Scheme subscription details for '+monthLabel(chk.month)+' have not been received from the following Treasuries / PAOs. Kindly send them at the earliest.\n\n'+r.missing.map(function(x,i){return (i+1)+'. '+x.name}).join('\n');
+    (navigator.clipboard?navigator.clipboard.writeText(t):Promise.reject()).then(function(){notify('Reminder message copied. Paste it in WhatsApp or email.','success')},function(){notify('Could not copy automatically. Please select and copy manually.','error')});
+  };
+  window.downloadChecks=function(){
+    var r=chk.rows;if(!r)return notify('Nothing to export.');
+    var wb=XLSX.utils.book_new();
+    XLSX.utils.book_append_sheet(wb,XLSX.utils.json_to_sheet(r.missing.map(function(x,i){return {'S.NO':i+1,'District / PAO':x.name,'Last submitted':x.last?monthLabel(x.last):''}})),'Not submitted');
+    XLSX.utils.book_append_sheet(wb,XLSX.utils.json_to_sheet(r.odd.map(function(e){return {Officer:mname(e),District:e.district||'','Deduction month':monthLabel(e.month),Amount:amt(e)}})),'Unusual amounts');
+    XLSX.utils.book_append_sheet(wb,XLSX.utils.json_to_sheet(r.dups.map(function(a){return {Officer:mname(a[0]),'Deduction month':monthLabel(a[0].month),Times:a.length,Sources:a.map(function(e){return (e.district||'?')+' ('+(e.file||'')+')'}).join('; ')}})),'Double deductions');
+    XLSX.writeFile(wb,'AISGIS_checks_'+chk.month+'.xlsx');notify('Checks report downloaded.','success');
+  };
+  function init(){
+    var tabs=document.querySelector('.dtabs'),after=document.getElementById('dpane-uploads');if(!tabs||!after)return;
+    var b=document.createElement('button');b.type='button';b.dataset.dtab='checks';b.setAttribute('role','tab');b.textContent='Checks';tabs.appendChild(b);
+    b.onclick=function(){dashTab('checks');render()};
+    var pane=document.createElement('div');pane.className='dpane';pane.id='dpane-checks';
+    pane.innerHTML='<div class="panel"><div class="panelhead"><h2>Submission &amp; amount checks</h2><div style="display:flex;gap:8px;flex-wrap:wrap"><select id="checksMonth"></select><button class="btn" onclick="downloadChecks()">Download Excel</button></div></div><div id="checksBody"></div></div>';
+    after.after(pane);
+    document.getElementById('checksMonth').onchange=render;
+    var o=window.renderAll;if(typeof o==='function')window.renderAll=function(){var r=o.apply(this,arguments);try{render()}catch(e){}return r};
+    try{render()}catch(e){}
+  }
+  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',init);else init();
+})();
+</script>
 </body></html>

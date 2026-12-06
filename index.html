@@ -2,6 +2,152 @@
 <html lang="en"><head><script>try{if(JSON.parse(localStorage.getItem("aisgis_settings_v1")||"{}").darkMode===true)document.documentElement.classList.add("dark-mode")}catch(e){}</script><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>AISGIS Monitoring Portal</title>
 <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/exceljs@4.4.0/dist/exceljs.min.js"></script>
+<script>
+/* ===== Styled Excel export (Verdana 12, borders, bold headings, wrap, auto-fit, formulas) ===== */
+(function(){
+  var FONT='Verdana',SIZE=12,LINE_H=18,CHAR_W=1.45;
+  var thin={style:'thin',color:{argb:'FF000000'}};
+  var BORDER={top:thin,left:thin,bottom:thin,right:thin};
+  function colLetter(n){var s='';while(n>0){var m=(n-1)%26;s=String.fromCharCode(65+m)+s;n=Math.floor((n-1)/26)}return s}
+  function isNum(v){return typeof v==='number'&&isFinite(v)}
+  function isEmpty(v){return v===''||v===null||v===undefined}
+  function txt(v){if(isEmpty(v))return '';if(v instanceof Date)return 'dd/mm/yyyy';if(isNum(v))return v.toLocaleString('en-IN');return String(v)}
+  var NO_TOTAL=/(^|[^a-z])(s\.?\s?no|sl\.?\s?no|serial|id|gpf|pran|ifhrms|year|row|token|phone|mobile|pin|code|age|date|distinct)([^a-z]|$)/i;
+  var STATUS=/^(PAID|PENDING|RETIRED)\b/i;
+
+  function build(ex,name,sh,opts){
+    var rows=XLSX.utils.sheet_to_json(sh,{header:1,defval:'',raw:true,blankrows:true});
+    while(rows.length&&rows[rows.length-1].every(isEmpty))rows.pop();
+    if(!rows.length)rows=[['']];
+    var ncols=1;rows.forEach(function(r){if(r.length>ncols)ncols=r.length});
+    rows=rows.map(function(r){var a=r.slice();while(a.length<ncols)a.push('');return a.map(function(v){return(typeof v==='string'&&v.length>32000)?v.slice(0,32000):v})});
+
+    var original=!!opts.original,hdr=0;
+    if(original){
+      var need=Math.max(2,Math.ceil(ncols*0.5));
+      for(var i=0;i<rows.length;i++){if(rows[i].filter(function(c){return !isEmpty(c)}).length>=need){hdr=i;break}}
+    }
+    var hasTotal=!original&&rows.length>hdr+2&&rows[rows.length-1].some(function(c){return typeof c==='string'&&c.trim().toUpperCase()==='TOTAL'});
+    var dataEnd=hasTotal?rows.length-2:rows.length-1; // last index of real data rows
+    var nData=Math.max(0,dataEnd-hdr);
+
+    // column analysis
+    var numCols={},statusCols={};
+    if(!original&&nData>0){
+      for(var j=0;j<ncols;j++){
+        var h=String(rows[hdr][j]);var vals=[];
+        for(var i2=hdr+1;i2<=dataEnd;i2++){if(!isEmpty(rows[i2][j]))vals.push(rows[i2][j])}
+        if(!vals.length)continue;
+        if(j>0&&!NO_TOTAL.test(h)&&vals.every(isNum))numCols[j]=true;
+        else if(j>0&&vals.filter(function(v){return typeof v==='string'&&STATUS.test(v)}).length>=vals.length/2)statusCols[j]=true;
+      }
+    }
+    var summaryFix=(!original&&name==='Summary'&&rows[hdr].indexOf('Pending officers')>-1&&rows[hdr].indexOf('Active officers')>-1&&rows[hdr].indexOf('Paid officers')>-1);
+    var cA=rows[hdr].indexOf('Active officers'),cP=rows[hdr].indexOf('Paid officers'),cN=rows[hdr].indexOf('Pending officers');
+
+    // formula grid: {r,c} -> {f,result}
+    var fgrid={};
+    function setF(r,c,f,res){fgrid[r+','+c]={formula:f,result:res}}
+    if(summaryFix){
+      for(var r1=hdr+1;r1<=dataEnd;r1++){
+        var a=rows[r1][cA],p=rows[r1][cP];
+        if(isNum(a)&&isNum(p))setF(r1,cN,colLetter(cA+1)+(r1+1)+'-'+colLetter(cP+1)+(r1+1),a-p);
+      }
+    }
+    var totalRowIdx=-1;
+    if(!original&&nData>0){
+      var addRow=!hasTotal&&(Object.keys(numCols).length||Object.keys(statusCols).length);
+      if(addRow){totalRowIdx=rows.length;var nr=[];for(var q=0;q<ncols;q++)nr.push('');rows.push(nr)}
+      else if(hasTotal)totalRowIdx=rows.length-1;
+      if(totalRowIdx>-1){
+        var first=hdr+2,last=dataEnd+1; // excel rows (1-based) of data
+        var col0=colLetter(1);
+        if(!hasTotal){
+          rows[totalRowIdx][0]='TOTAL ('+nData+' records)';
+          setF(totalRowIdx,0,'"TOTAL ("&SUBTOTAL(103,'+col0+first+':'+col0+last+')&" records)"','TOTAL ('+nData+' records)');
+        }
+        Object.keys(numCols).forEach(function(jj){
+          jj=+jj;var rng=colLetter(jj+1)+first+':'+colLetter(jj+1)+last,s=0;
+          for(var i3=hdr+1;i3<=dataEnd;i3++)if(isNum(rows[i3][jj]))s+=rows[i3][jj];
+          setF(totalRowIdx,jj,(hasTotal?'SUM(':'SUBTOTAL(109,')+rng+')',s);
+        });
+        Object.keys(statusCols).forEach(function(jj){
+          jj=+jj;var rng=colLetter(jj+1)+first+':'+colLetter(jj+1)+last;
+          var cp=0,cn=0,cr=0;
+          for(var i4=hdr+1;i4<=dataEnd;i4++){var v=String(rows[i4][jj]);if(/^PAID/i.test(v))cp++;else if(/^PENDING/i.test(v))cn++;else if(/^RETIRED/i.test(v))cr++}
+          var res=cp+' paid, '+cn+' pending, '+cr+' retired';
+          setF(totalRowIdx,jj,'COUNTIF('+rng+',"PAID*")&" paid, "&COUNTIF('+rng+',"PENDING*")&" pending, "&COUNTIF('+rng+',"RETIRED*")&" retired"',res);
+        });
+      }
+    }
+
+    // widths
+    var widths=[];
+    for(var c=0;c<ncols;c++){
+      var mx=0;
+      for(var r=0;r<rows.length;r++){
+        var f=fgrid[r+','+c];var t=f?txt(f.result):txt(rows[r][c]);
+        var bold=(r===hdr||r===totalRowIdx);
+        t.split('\n').forEach(function(line){var L=line.length*(bold?1.1:1);if(L>mx)mx=L});
+      }
+      widths.push(Math.min(45,Math.max(10,Math.ceil(mx*CHAR_W)+2)));
+    }
+
+    var ws=ex.addWorksheet(String(name).slice(0,31)||'Sheet',{views:[{state:'frozen',ySplit:hdr+1}]});
+    ws.columns=widths.map(function(w){return{width:w}});
+
+    for(var r2=0;r2<rows.length;r2++){
+      var row=ws.getRow(r2+1);
+      var isHdr=(r2===hdr),isTot=(r2===totalRowIdx),isTitle=(original&&r2<hdr);
+      var lines=1;
+      for(var c2=0;c2<ncols;c2++){
+        var cell=row.getCell(c2+1),v2=rows[r2][c2],fg=fgrid[r2+','+c2],disp;
+        if(fg){cell.value={formula:fg.formula,result:fg.result};disp=txt(fg.result)}
+        else if(isEmpty(v2)){cell.value=null;disp=''}
+        else{cell.value=v2;disp=txt(v2)}
+        var numeric=isNum(fg?fg.result:v2)&&!isHdr;
+        var isDate=v2 instanceof Date;
+        cell.font={name:FONT,size:SIZE,bold:(isHdr||isTot||isTitle)};
+        cell.border=BORDER;
+        cell.alignment={vertical:'middle',horizontal:isHdr?'center':(numeric?'right':(isDate?'center':'left')),wrapText:true};
+        if(isHdr)cell.fill={type:'pattern',pattern:'solid',fgColor:{argb:'FFD9E1F2'}};
+        else if(isTot)cell.fill={type:'pattern',pattern:'solid',fgColor:{argb:'FFF2F2F2'}};
+        if(isDate)cell.numFmt='dd/mm/yyyy';
+        else if(numeric&&(numCols[c2]||(fg&&numCols[c2]))&&!Number.isInteger(fg?fg.result:v2))cell.numFmt='#,##0.00';
+        else if(numeric&&numCols[c2])cell.numFmt='#,##0';
+        // row height estimate
+        var cpl=Math.max(1,Math.floor((widths[c2]-2)/CHAR_W/(isHdr||isTot?1.1:1)));
+        var n=0;disp.split('\n').forEach(function(line){n+=Math.max(1,Math.ceil(line.length/cpl))});
+        if(n>lines)lines=n;
+      }
+      row.height=lines*LINE_H+4;
+    }
+    if(original&&sh['!merges']){sh['!merges'].forEach(function(m){try{ws.mergeCells(m.s.r+1,m.s.c+1,m.e.r+1,m.e.c+1)}catch(e){}})}
+    if(rows.length>hdr+1&&!original){ws.autoFilter={from:{row:hdr+1,column:1},to:{row:hdr+1,column:ncols}}}
+    ws.pageSetup={paperSize:9,orientation:ncols>6?'landscape':'portrait',fitToPage:true,fitToWidth:1,fitToHeight:0,printTitlesRow:(hdr+1)+':'+(hdr+1),margins:{left:0.4,right:0.4,top:0.5,bottom:0.5,header:0.3,footer:0.3}};
+  }
+
+  window.styledWriteFile=async function(wb,fileName,opts){
+    opts=opts||{};
+    var outName=String(fileName||'download.xlsx').replace(/\.(xls|csv)$/i,'.xlsx');
+    if(typeof ExcelJS==='undefined'){return XLSX.writeFile(wb,outName)}
+    try{
+      var ex=new ExcelJS.Workbook();ex.creator='AISGIS Portal';ex.created=new Date();
+      wb.SheetNames.forEach(function(n){if(wb.Sheets[n])build(ex,n,wb.Sheets[n],opts)});
+      var buf=await ex.xlsx.writeBuffer();
+      var blob=new Blob([buf],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'});
+      var a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=outName;
+      document.body.appendChild(a);a.click();a.remove();
+      setTimeout(function(){URL.revokeObjectURL(a.href)},5000);
+    }catch(e){
+      console.warn('Styled Excel export failed, using plain export:',e);
+      try{XLSX.writeFile(wb,outName)}catch(e2){if(typeof notify==='function')notify('Excel download failed: '+e2.message)}
+    }
+  };
+})();
+
+</script>
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore-compat.js"></script><script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-storage-compat.js"></script>
@@ -394,6 +540,14 @@ async function archivePortalFile(file,folder,key){
 async function downloadArchivedFile(path,fileName){
   try{
     const url=await fileStore.ref(path).getDownloadURL();
+    if(/\.(xlsx|xls|csv)$/i.test(fileName||path)&&typeof ExcelJS!=="undefined"){
+      try{
+        const buf=await (await fetch(url)).arrayBuffer();
+        const swb=XLSX.read(buf,{type:"array",cellDates:true});
+        await styledWriteFile(swb,safeFileName(fileName||"download.xlsx"),{original:true});
+        return;
+      }catch(styleErr){console.warn("Could not restyle archived workbook; downloading original file:",styleErr);}
+    }
     const a=document.createElement("a");a.href=url;a.download=safeFileName(fileName||"download.xlsx");a.target="_blank";a.rel="noopener";
     document.body.appendChild(a);a.click();a.remove();
   }catch(e){notify("File download failed: "+e.message+". Check Firebase Storage rules and access.");}
@@ -537,7 +691,7 @@ async function onSignedIn(user){
   document.body.classList.remove("auth-pending");
   document.getElementById("authScreen").style.display="none";
   document.getElementById("bootScreen").classList.remove("show");
-  document.getElementById("authStatus").textContent=(currentProfile.role||"admin").toUpperCase()+" · "+user.email;
+  document.getElementById("authStatus").textContent=(isSuperAdminUser()?"SUPER ADMIN":(currentProfile.role||"admin").toUpperCase())+" · "+user.email;
   const usersNav=document.getElementById("usersNav");const isAdminNav=isSuperAdminUser();usersNav.style.display=isAdminNav?"inline-block":"none";usersNav.setAttribute("aria-hidden",isAdminNav?"false":"true");if(isAdminNav){localStorage.setItem("aisgis_last_admin_nav","1");document.documentElement.classList.add("aisgis-cached-admin")}else{localStorage.removeItem("aisgis_last_admin_nav");document.documentElement.classList.remove("aisgis-cached-admin")}
   document.body.classList.toggle("viewer-mode",!canEditData());
   const viewer=!canEditData();
@@ -789,7 +943,7 @@ async function downloadMasterWorkbook(service){
  if(!officers.length)return notify('No saved '+service+' master list to download.');
  const rows=officers.map(x=>({'Officer Name':x.name,'Service':x.service,'IAS ID':x.id||'','GPF / PRAN':x.gpf||'','IFHRMS':x.ifhrms||'','Designation':x.designation||'','Office / Department':x.office||'','Register Status':regStatus(x),'Source File':x.file||'',...(x.details||{})}));
  const wb=XLSX.utils.book_new();XLSX.utils.book_append_sheet(wb,XLSX.utils.json_to_sheet(rows),service);
- XLSX.writeFile(wb,service+'_Master_Name_List.xlsx');
+ styledWriteFile(wb,service+'_Master_Name_List.xlsx');
 }
 
 function deleteMaster(service){
@@ -868,7 +1022,7 @@ function markChecked(i){let e=db.events[i];if(!e)return;let note=prompt('Cross-c
 function clearChecked(i){let e=db.events[i];if(!e)return;e.checked=false;e.note='';save();renderAll()}
 function addToMaster(i){let e=db.events[i];if(!e)return;let sv=['IAS','IPS','IFS'].includes((e.service||'').toUpperCase())?e.service.toUpperCase():'';if(!sv){sv=(prompt('Service for '+e.name+' (IAS / IPS / IFS)?','IAS')||'').toUpperCase().trim();if(!['IAS','IPS','IFS'].includes(sv))return notify('Enter IAS, IPS or IFS.')}if(!confirm('Add "'+e.name+'" ('+sv+') to the master list and credit this deduction?'))return;let uid=sv+'-'+idNorm(e.gpf)+'-'+core(e.name).replace(/ /g,'-')+'-'+Date.now();db.master.push({uid,name:e.name,service:sv,id:'',gpf:e.gpf||'',ifhrms:e.ifhrms||'',designation:e.designation||'',office:e.office||'',details:{...(e.details||{})},file:'Added from monthly upload '+(e.file||''),recordStatus:'Active',movement:[]});e.masterUid=uid;e.status='Confirmed';e.remark=remarkFor(e)+' (officer added to master from monthly upload)';rematchPending(true);notify('Added to master list and credited')}
 function reviewRows(){let selD=$('rvDistrict'),curD=selD?selD.value:'';let all=db.events.map((e,i)=>({...e,index:i})).filter(e=>['Needs selection','Unmatched','Pending review'].includes(e.status));let districts=[...new Set(all.map(e=>e.district).filter(Boolean))].sort();if(selD){selD.innerHTML='<option value="">All</option>'+districts.map(d=>`<option>${esc(d)}</option>`).join('');selD.value=districts.includes(curD)?curD:''}let st=$('rvStatus')?.value||'',sv=$('rvService')?.value||'',ds=selD?selD.value:'',q=norm($('rvSearch')?.value||''),so=$('rvSort')?.value||'name';let arr=all.filter(e=>(st==='Checked'?e.checked:st?e.status===st:true)&&(!sv||(e.service||'').toUpperCase()===sv)&&(!ds||e.district===ds)&&(!q||norm(e.name).includes(q)));let cmp={name:(a,b)=>core(a.name).localeCompare(core(b.name)),district:(a,b)=>(a.district||'').localeCompare(b.district||'')||core(a.name).localeCompare(core(b.name)),amount:(a,b)=>(b.amount||0)-(a.amount||0),service:(a,b)=>(a.service||'').localeCompare(b.service||'')||core(a.name).localeCompare(core(b.name)),month:(a,b)=>(a.month||'').localeCompare(b.month||'')||core(a.name).localeCompare(core(b.name)),status:(a,b)=>(a.status||'').localeCompare(b.status||'')||core(a.name).localeCompare(core(b.name))}[so]||0;arr.sort(cmp);return {all,arr}}
-function exportReview(){let {arr}=reviewRows();if(!arr.length)return notify('Nothing to export.');let rows=arr.map(e=>{let c=(e.candidates||[])[0]||{};return {Name:e.name,Service:e.service||'',District_PAO:e.district||'',GPF_PRAN:e.gpf||'',IFHRMS:e.ifhrms||'',Salary_Month:monthLabel(e.salaryMonth),Deduction_Month:monthLabel(e.month),Amount:e.amount,Status:e.status==='Unmatched'?'Not in master list':e.status,Best_Master_Match:c.name||'',Match_Percent:c.score||'',Cross_Checked:e.checked?'Yes':'',Note:e.note||'',Source_File:e.file||'',Excel_Row:e.row||''}});let wb=XLSX.utils.book_new();XLSX.utils.book_append_sheet(wb,XLSX.utils.json_to_sheet(rows),'Cross-check list');XLSX.writeFile(wb,'GIS_Unmatched_CrossCheck_'+new Date().toISOString().slice(0,10)+'.xlsx')}
+function exportReview(){let {arr}=reviewRows();if(!arr.length)return notify('Nothing to export.');let rows=arr.map(e=>{let c=(e.candidates||[])[0]||{};return {Name:e.name,Service:e.service||'',District_PAO:e.district||'',GPF_PRAN:e.gpf||'',IFHRMS:e.ifhrms||'',Salary_Month:monthLabel(e.salaryMonth),Deduction_Month:monthLabel(e.month),Amount:e.amount,Status:e.status==='Unmatched'?'Not in master list':e.status,Best_Master_Match:c.name||'',Match_Percent:c.score||'',Cross_Checked:e.checked?'Yes':'',Note:e.note||'',Source_File:e.file||'',Excel_Row:e.row||''}});let wb=XLSX.utils.book_new();XLSX.utils.book_append_sheet(wb,XLSX.utils.json_to_sheet(rows),'Cross-check list');styledWriteFile(wb,'GIS_Unmatched_CrossCheck_'+new Date().toISOString().slice(0,10)+'.xlsx')}
 function renderReview(){let {all,arr}=reviewRows();$('reviewCount').textContent=all.length+' to review'+(arr.length!==all.length?' · '+arr.length+' shown':'');if(!arr.length){$('reviewList').innerHTML='<div class="empty">'+(all.length?'No records match this filter.':'No possible matches waiting for review.')+'</div>';return}$('reviewList').innerHTML=arr.map(e=>`<div class="panel" style="box-shadow:none"><div class="panelhead"><div><b>${esc(e.name)}</b> <span class="pill review">${e.status==='Unmatched'?'Not in master list':esc(e.status)}</span>${e.checked?' <span class="pill ok">Cross-checked</span>':''}<div class="small">${esc(e.service||'Service not specified')} · ${esc(e.district)} · ${monthLabel(e.month)} deduction in ${monthLabel(e.salaryMonth)} salary · ₹${e.amount}</div>${e.note?`<div class="small"><b>Note:</b> ${esc(e.note)}</div>`:''}</div><span class="small">${esc(e.file)}</span></div><div><b>Possible master officers</b>${(e.candidates||[]).slice(0,8).map(c=>`<div class="candidate"><label><input type="radio" name="pick${e.index}" value="${esc(c.uid)}"><span><b>${esc(c.name)}</b> · ${c.service} · ${c.score}% ${c.idMatch?'· ID verified':''}<small>IAS ID: ${esc(c.id)} | GPF/PRAN: ${esc(c.gpf)} | IFHRMS: ${esc(c.ifhrms)}</small></span></label></div>`).join('')||'<p class="small">Not found in master list. Amount was deducted — cross-check, then add to master or mark as checked.</p>'}</div><div class="row" style="margin-top:10px"><button class="btn primary" onclick="confirmPicked(${e.index})">Confirm selected officer</button><button class="btn" onclick="addToMaster(${e.index})">+ Add to master &amp; credit</button><button class="btn" onclick="markChecked(${e.index})">${e.checked?'Edit note':'Mark cross-checked / note'}</button>${e.checked?`<button class="btn" onclick="clearChecked(${e.index})">Clear check</button>`:''}<button class="btn danger" onclick="markUnpaid(${e.index})">Reject / leave unpaid</button></div></div>`).join('')}
 ['rvStatus','rvService','rvDistrict','rvSort'].forEach(id=>{let el=$(id);if(el)el.onchange=renderReview});if($('rvSearch'))$('rvSearch').oninput=renderReview;
 function confirmPicked(i){let x=document.querySelector(`input[name="pick${i}"]:checked`);if(!x)return notify('Select the correct master officer first.');confirmEvent(i,x.value)}
@@ -890,7 +1044,7 @@ async function downloadUploadedWorkbook(id){
  const wb=XLSX.utils.book_new();
  u.workbookSheets.forEach((s,i)=>{const name=String(s.name||('Sheet'+(i+1))).slice(0,31);XLSX.utils.book_append_sheet(wb,XLSX.utils.aoa_to_sheet(s.rows||[]),name||('Sheet'+(i+1)));});
  const base=String(u.file||'Monthly_Upload').replace(/\.[^.]+$/,'').replace(/[^a-z0-9_-]+/gi,'_');
- XLSX.writeFile(wb,(base||'Monthly_Upload')+'_download.xlsx');
+ styledWriteFile(wb,(base||'Monthly_Upload')+'_download.xlsx',{original:true});
 }
 function renderHistory(){let y=$('historyYear').value||'2026',months=allMonths(y),q=norm($('historySearch').value),sv=$('historyService').value;let list=db.master.filter(m=>(!sv||m.service===sv)&&(!q||norm([m.name,m.id,m.gpf,m.ifhrms].join(' ')).includes(q)));$('historyHead').innerHTML='<tr><th class="sno">S.NO</th><th>Officer</th><th>Service</th>'+months.map(m=>`<th>${monthLabel(m)}</th>`).join('')+'<th>Paid months</th><th>Remarks</th></tr>';$('historyRows').innerHTML=list.slice(0,1000).map((m,idx)=>{let rk=null;if(regStatus(m)==='Retired'){let bd=findDOB(m).date;if(bd){let rd=retireDate(bd);rk=rd.getUTCFullYear()+'-'+String(rd.getUTCMonth()+1).padStart(2,'0')}}let cells=months.map(mon=>{let x=statusFor(m.uid,mon);let after=rk&&mon>rk;return `<td>${x.paid?'<span class="pill ok">Paid</span>':after?'<span class="pill na">Retired</span>':'<span class="pill bad">Pending</span>'}${x.events.length?`<div class="small">${x.events.map(e=>'₹'+e.amount+' · '+esc(monthLabel(e.salaryMonth))+' salary').join('<br>')}</div>`:''}</td>`}).join('');let ev=db.events.filter(e=>e.masterUid===m.uid&&e.status==='Confirmed');return `<tr><td class="sno">${idx+1}</td><td><button class="btn" onclick="showOfficer('${esc(m.uid)}')">${esc(m.name)}</button><div class="small">${esc(m.id||m.gpf||'')}</div>${regStatus(m)!=='Active'?`<span class="pill ret">${esc(regStatus(m))}</span>`:''}</td><td>${m.service}</td>${cells}<td>${new Set(ev.map(e=>e.month)).size}/12</td><td>${ev.filter(e=>e.month!==e.salaryMonth).map(e=>esc(e.remark||`${monthLabel(e.month)} deducted in ${monthLabel(e.salaryMonth)} salary`)).join('<br>')}</td></tr>`}).join('')||`<tr><td colspan="17" class="empty">No officers match this search.</td></tr>`;renderUploadRegister()}
 function renderMaster(){let counts={IAS:0,IPS:0,IFS:0};db.master.forEach(m=>counts[m.service]=(counts[m.service]||0)+1);$('masterCount').textContent=db.master.length+' officers saved';['IAS','IPS','IFS'].forEach(s=>$(s.toLowerCase()+'Count').textContent=(counts[s]||0)+' '+s+' officers saved');let q=norm($('masterSearch').value),sf=$('masterStatusFilter')?.value||'';let arr=db.master.filter(m=>(!sf||regStatus(m)===sf)&&(!q||norm([m.name,m.id,m.gpf,m.ifhrms].join(' ')).includes(q)));$('masterRows').innerHTML=arr.slice(0,1000).map(m=>`<tr><td><b>${esc(m.name)}</b></td><td>${m.service}</td><td>${esc(m.id)}</td><td>${esc(m.gpf)}</td><td>${esc(m.ifhrms)}</td><td>${esc(m.designation)}</td><td><button class="btn" onclick="showOfficer('${esc(m.uid)}')">Details</button> <button class="btn" onclick="movementOfficer('${esc(m.uid)}')">${esc(regStatus(m))} / Movement</button></td></tr>`).join('')||'<tr><td colspan="7" class="empty">No master officers.</td></tr>'}
@@ -914,9 +1068,9 @@ if(kind==='paid'){head='<th>#</th><th>Officer</th><th>IAS ID</th><th>GPF / PRAN<
 else{head='<th>#</th><th>Officer</th><th>IAS ID</th><th>GPF / PRAN</th><th>IFHRMS</th><th>Designation</th><th>Office</th><th>Record status</th>'+(kind==='retired'?'<th>Retirement date</th>':'')+(kind==='master'?'<th>Payment</th>':'')+'<th></th>';body=rows.map((r,i)=>`<tr><td>${i+1}</td><td><b>${esc(r.m.name)}</b></td><td>${esc(r.m.id)}</td><td>${esc(r.m.gpf)}</td><td>${esc(r.m.ifhrms)}</td><td>${esc(r.m.designation)}</td><td>${esc(r.m.office)}</td><td>${esc(regStatus(r.m))}</td>${kind==='retired'?'<td>'+(findDOB(r.m).date?fmtD(retireDate(findDOB(r.m).date)):'—')+'</td>':''}${kind==='master'?'<td>'+pill(r.st)+'</td>':''}<td>${det(r)}</td></tr>`).join('')}
 $('dlBody').innerHTML=rows.length?`<div class="tablewrap" style="max-height:60vh"><table><thead><tr>${head}</tr></thead><tbody>${body}</tbody></table></div>`:'<div class="empty">No officers in this list.</div>'}
 function xlName(t){return t.replace(/[\\\/\?\*\[\]:]/g,' ').slice(0,31)}
-function downloadDashList(){if(!dashList)return;let {sv,kind}=dashList,month=dashSel,rows=svcRows(sv,kind,month).map(r=>exportRow(r,month));if(!rows.length)return notify('No officers in this list.');let wb=XLSX.utils.book_new();XLSX.utils.book_append_sheet(wb,XLSX.utils.json_to_sheet(rows),xlName(sv+' '+KIND_LABEL[kind]));XLSX.writeFile(wb,'GIS_'+sv+'_'+kind+'_'+monthLabel(month).replace(' ','-')+'.xlsx')}
-function downloadNotInMaster(){let rows=nmRows(dashSel);if(!rows.length)return notify('No names to export.');let wb=XLSX.utils.book_new();XLSX.utils.book_append_sheet(wb,XLSX.utils.json_to_sheet(rows),'Not in master');XLSX.writeFile(wb,'GIS_Not_in_master_'+monthLabel(dashSel).replace(' ','-')+'.xlsx')}
-function downloadMonthReport(){let month=dashSel;if(!month)return notify('No month selected.');let D=dashIndex(),St=svcStats(month,D),nm=D.nm[month]||[],wb=XLSX.utils.book_new();let sum=['IAS','IPS','IFS'].map(k=>({Service:k,'Master list total':St[k].total,'Active officers':St[k].active,'Paid officers':St[k].paid,'Pending officers':St[k].pending,'Retired officers':St[k].retired,'Amount collected':St[k].amount,'Names not in master':nm.filter(e=>(e.service||'').toUpperCase()===k).length}));XLSX.utils.book_append_sheet(wb,XLSX.utils.json_to_sheet(sum),'Summary');['IAS','IPS','IFS'].forEach(sv=>['paid','pending','retired'].forEach(kd=>{let rows=svcRows(sv,kd,month).map(r=>exportRow(r,month));if(rows.length)XLSX.utils.book_append_sheet(wb,XLSX.utils.json_to_sheet(rows),xlName(sv+' '+(kd==='paid'?'Paid':kd==='retired'?'Retired':'Pending')))}));let n=nmRows(month);if(n.length)XLSX.utils.book_append_sheet(wb,XLSX.utils.json_to_sheet(n),'Not in master');XLSX.writeFile(wb,'GIS_Month_Report_'+monthLabel(month).replace(' ','-')+'.xlsx')}
+function downloadDashList(){if(!dashList)return;let {sv,kind}=dashList,month=dashSel,rows=svcRows(sv,kind,month).map(r=>exportRow(r,month));if(!rows.length)return notify('No officers in this list.');let wb=XLSX.utils.book_new();XLSX.utils.book_append_sheet(wb,XLSX.utils.json_to_sheet(rows),xlName(sv+' '+KIND_LABEL[kind]));styledWriteFile(wb,'GIS_'+sv+'_'+kind+'_'+monthLabel(month).replace(' ','-')+'.xlsx')}
+function downloadNotInMaster(){let rows=nmRows(dashSel);if(!rows.length)return notify('No names to export.');let wb=XLSX.utils.book_new();XLSX.utils.book_append_sheet(wb,XLSX.utils.json_to_sheet(rows),'Not in master');styledWriteFile(wb,'GIS_Not_in_master_'+monthLabel(dashSel).replace(' ','-')+'.xlsx')}
+function downloadMonthReport(){let month=dashSel;if(!month)return notify('No month selected.');let D=dashIndex(),St=svcStats(month,D),nm=D.nm[month]||[],wb=XLSX.utils.book_new();let sum=['IAS','IPS','IFS'].map(k=>({Service:k,'Master list total':St[k].total,'Active officers':St[k].active,'Paid officers':St[k].paid,'Pending officers':St[k].pending,'Retired officers':St[k].retired,'Amount collected':St[k].amount,'Names not in master':nm.filter(e=>(e.service||'').toUpperCase()===k).length}));XLSX.utils.book_append_sheet(wb,XLSX.utils.json_to_sheet(sum),'Summary');['IAS','IPS','IFS'].forEach(sv=>['paid','pending','retired'].forEach(kd=>{let rows=svcRows(sv,kd,month).map(r=>exportRow(r,month));if(rows.length)XLSX.utils.book_append_sheet(wb,XLSX.utils.json_to_sheet(rows),xlName(sv+' '+(kd==='paid'?'Paid':kd==='retired'?'Retired':'Pending')))}));let n=nmRows(month);if(n.length)XLSX.utils.book_append_sheet(wb,XLSX.utils.json_to_sheet(n),'Not in master');styledWriteFile(wb,'GIS_Month_Report_'+monthLabel(month).replace(' ','-')+'.xlsx')}
 function renderDashboard(){
 let counts={IAS:0,IPS:0,IFS:0};db.master.forEach(m=>counts[m.service]=(counts[m.service]||0)+1);
 $('total').textContent=db.master.length;
@@ -1077,7 +1231,7 @@ function downloadDistrict(){
  XLSX.utils.book_append_sheet(wb,XLSX.utils.json_to_sheet(sum),'Summary');
  XLSX.utils.book_append_sheet(wb,XLSX.utils.json_to_sheet(all.map(distExportRow)),'All officers');
  ['IAS','IPS','IFS'].forEach(sv=>{const a=all.filter(r=>r.sv===sv);if(a.length)XLSX.utils.book_append_sheet(wb,XLSX.utils.json_to_sheet(a.map(distExportRow)),sv)});
- XLSX.writeFile(wb,'GIS_'+d.replace(/[^A-Za-z0-9]+/g,'_')+'_'+monthLabel(month).replace(' ','-')+'.xlsx');
+ styledWriteFile(wb,'GIS_'+d.replace(/[^A-Za-z0-9]+/g,'_')+'_'+monthLabel(month).replace(' ','-')+'.xlsx');
 }
 $('districtRows').addEventListener('click',e=>{const tr=e.target.closest('tr.distrow');if(tr)openDistrict(tr.dataset.d)});
 
@@ -1161,7 +1315,7 @@ function downloadRetirement(){
  const label=$('retireFilter').options[$('retireFilter').selectedIndex].text;
  const data=rows.map((x,i)=>({'Sl.No':i+1,Name:x.m.name,Service:x.m.service,'IAS ID':x.m.id,'GPF / PRAN':x.m.gpf,IFHRMS:x.m.ifhrms,Designation:x.m.designation,Office:x.m.office,'Date of birth':x.dob?fmtD(x.dob):x.raw,['Retirement date (age '+SETTINGS.retireAge+')']:x.ret?fmtD(x.ret):'','Status':x.ret?(x.diff<0?'Retired – still Active in master':x.diff===0?'Retiring this month':'Retiring in '+x.diff+' months'):'DOB not readable'}));
  const wb=XLSX.utils.book_new();XLSX.utils.book_append_sheet(wb,XLSX.utils.json_to_sheet(data),xlName('Retirement'));
- XLSX.writeFile(wb,'GIS_Retirement_'+label.replace(/[^A-Za-z0-9]+/g,'_')+'_'+new Date().toISOString().slice(0,10)+'.xlsx');
+ styledWriteFile(wb,'GIS_Retirement_'+label.replace(/[^A-Za-z0-9]+/g,'_')+'_'+new Date().toISOString().slice(0,10)+'.xlsx');
 }
 $('retireFilter').onchange=renderRetirement;$('retireService').onchange=renderRetirement;
 /* ===== History sub-tabs ===== */
@@ -1247,9 +1401,9 @@ function exportMaster(){
    }));
    XLSX.utils.book_append_sheet(wb,XLSX.utils.json_to_sheet(rows),s);
  }
- XLSX.writeFile(wb,'AIS_GIS_Master_Name_List.xlsx');
+ styledWriteFile(wb,'AIS_GIS_Master_Name_List.xlsx');
 }
-function downloadReport(){if(!db.master.length)return notify('No master data.');let y=$('historyYear').value||'2026',months=allMonths(y);let rows=db.master.map(m=>{let o={Officer:m.name,Service:m.service,IAS_ID:m.id,GPF_PRAN:m.gpf,IFHRMS:m.ifhrms};let rk=null;if(regStatus(m)==='Retired'){let bd=findDOB(m).date;if(bd){let rd=retireDate(bd);rk=rd.getUTCFullYear()+'-'+String(rd.getUTCMonth()+1).padStart(2,'0')}}months.forEach(mon=>{let x=statusFor(m.uid,mon);o[monthLabel(mon)]=x.paid?`PAID ₹${x.amount}`:(rk&&mon>rk)?'RETIRED':'PENDING';if(x.paid)o[monthLabel(mon)+' Remarks']=x.events.map(e=>e.remark).join('; ')});o['Paid months']=new Set(db.events.filter(e=>e.masterUid===m.uid&&e.status==='Confirmed'&&e.month.startsWith(y)).map(e=>e.month)).size;return o});let wb=XLSX.utils.book_new();XLSX.utils.book_append_sheet(wb,XLSX.utils.json_to_sheet(rows),'Officer Month History');XLSX.utils.book_append_sheet(wb,XLSX.utils.json_to_sheet(db.uploads),'Upload Log');XLSX.writeFile(wb,'AIS_GIS_'+y+'_Officer_Month_History.xlsx')}
+function downloadReport(){if(!db.master.length)return notify('No master data.');let y=$('historyYear').value||'2026',months=allMonths(y);let rows=db.master.map(m=>{let o={Officer:m.name,Service:m.service,IAS_ID:m.id,GPF_PRAN:m.gpf,IFHRMS:m.ifhrms};let rk=null;if(regStatus(m)==='Retired'){let bd=findDOB(m).date;if(bd){let rd=retireDate(bd);rk=rd.getUTCFullYear()+'-'+String(rd.getUTCMonth()+1).padStart(2,'0')}}months.forEach(mon=>{let x=statusFor(m.uid,mon);o[monthLabel(mon)]=x.paid?`PAID ₹${x.amount}`:(rk&&mon>rk)?'RETIRED':'PENDING';if(x.paid)o[monthLabel(mon)+' Remarks']=x.events.map(e=>e.remark).join('; ')});o['Paid months']=new Set(db.events.filter(e=>e.masterUid===m.uid&&e.status==='Confirmed'&&e.month.startsWith(y)).map(e=>e.month)).size;return o});let wb=XLSX.utils.book_new();XLSX.utils.book_append_sheet(wb,XLSX.utils.json_to_sheet(rows),'Officer Month History');XLSX.utils.book_append_sheet(wb,XLSX.utils.json_to_sheet(db.uploads.map(u=>{const o={};Object.entries(u).forEach(([k,v])=>{if(k==='workbookSheets'||k==='storagePath')return;o[k]=Array.isArray(v)?v.join(', '):(v&&typeof v==='object')?JSON.stringify(v):v});return o})),'Upload Log');styledWriteFile(wb,'AIS_GIS_'+y+'_Officer_Month_History.xlsx')}
 load();renderAll();
 </script><script>
 /* ===== Menu toggle + Pages by PRAVEEN ===== */

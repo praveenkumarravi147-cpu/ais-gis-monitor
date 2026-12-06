@@ -543,6 +543,26 @@ async function archivePortalFile(file,folder,key){
   await fileStore.ref(path).put(file,{contentType:file.type||"application/octet-stream"});
   return path;
 }
+const fileChunksRef=cloud.collection("portalData").doc("files").collection("chunks");
+function fileToBase64(file){return new Promise((res,rej)=>{const r=new FileReader();r.onload=()=>res(String(r.result).split(",")[1]||"");r.onerror=()=>rej(r.error||new Error("Read failed"));r.readAsDataURL(file)})}
+async function archiveToFirestore(file,id){
+  if(file.size>15*1024*1024)throw new Error("File larger than 15 MB");
+  const b64=await fileToBase64(file),SZ=600000,n=Math.ceil(b64.length/SZ)||1;
+  for(let i=0;i<n;i++)await fileChunksRef.doc(id+"_"+i).set({s:b64.slice(i*SZ,(i+1)*SZ)});
+  return {id:id,n:n,size:file.size,type:file.type||"application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"};
+}
+async function downloadFirestoreFile(meta,fileName){
+  try{
+    notify("Preparing original file…");
+    let b64="";
+    for(let i=0;i<meta.n;i++){const d=await fileChunksRef.doc(meta.id+"_"+i).get();if(!d.exists)throw new Error("part "+(i+1)+" missing");b64+=d.data().s||""}
+    const bin=atob(b64),bytes=new Uint8Array(bin.length);for(let i=0;i<bin.length;i++)bytes[i]=bin.charCodeAt(i);
+    const blob=new Blob([bytes],{type:meta.type||"application/octet-stream"});
+    const a=document.createElement("a");a.href=URL.createObjectURL(blob);a.download=fileName||"download.xlsx";document.body.appendChild(a);a.click();a.remove();
+    setTimeout(()=>URL.revokeObjectURL(a.href),10000);
+  }catch(e){notify("File download failed: "+e.message)}
+}
+async function deleteFirestoreFile(meta){try{for(let i=0;i<meta.n;i++)await fileChunksRef.doc(meta.id+"_"+i).delete()}catch(e){console.warn("Could not delete archived file parts",e)}}
 async function downloadArchivedFile(path,fileName){
   try{
     const url=await fileStore.ref(path).getDownloadURL();
@@ -1071,7 +1091,8 @@ try{storagePath=await withTimeout(archivePortalFile(f,'monthly',Date.now()+'_'+M
 let newEvents=[],uploadId='UP'+Date.now()+'-'+Math.random().toString(36).slice(2,7);
 for(let p of parsed){p.uploadId=uploadId;p.key=paymentEventKey(p)+'|'+uploadId;let cand=candidatesFor(p);p.candidates=cand.slice(0,5);p.status='Pending review';p.masterUid='';let d=autoDecide(cand);p.status=d.status;p.masterUid=d.uid;if(d.status==='Confirmed')p.remark=remarkFor(p)+(d.multi?' (auto-picked from similar names)':'');newEvents.push(p)}
 db.events.push(...newEvents);
-db.uploads.push({id:uploadId,salaryMonth:salary,file:f.name,rows:parsed.length,months:[...new Set(parsed.map(x=>x.month))].sort(),time:new Date().toISOString(),storagePath,workbookSheets:(storagePath?undefined:(function(){try{let tot=0,out=[];for(const nm of sourceWb.SheetNames){let rws=XLSX.utils.sheet_to_json(sourceWb.Sheets[nm],{header:1,defval:'',raw:false});tot+=rws.length;if(tot>20000)return undefined;out.push({name:nm,rows:rws})}return out}catch(e){return undefined}})())});
+let fsFile=null;if(!storagePath){try{fsFile=await archiveToFirestore(f,uploadId);archiveNote=''}catch(e){archiveNote=' (Original Excel could not be saved for download: '+(e.message||e)+'. Reconciliation itself is saved.)'}}
+db.uploads.push({id:uploadId,salaryMonth:salary,file:f.name,rows:parsed.length,months:[...new Set(parsed.map(x=>x.month))].sort(),time:new Date().toISOString(),storagePath,fsFile:fsFile||undefined,workbookSheets:((storagePath||fsFile)?undefined:(function(){try{let tot=0,out=[];for(const nm of sourceWb.SheetNames){let rws=XLSX.utils.sheet_to_json(sourceWb.Sheets[nm],{header:1,defval:'',raw:false});tot+=rws.length;if(tot>20000)return undefined;out.push({name:nm,rows:rws})}return out}catch(e){return undefined}})())});
 save();
 let ok=newEvents.filter(x=>x.status==='Confirmed').length,sel=newEvents.filter(x=>x.status==='Needs selection').length,un=newEvents.filter(x=>x.status==='Unmatched').length;
 renderAll();
@@ -1109,6 +1130,7 @@ async function downloadUploadedWorkbook(id){
  const u=db.uploads.find(x=>x.id===id);
  if(!u)return notify('Uploaded workbook record not found.');
  if(u.storagePath)return downloadArchivedFile(u.storagePath,u.file||'Monthly_Upload.xlsx');
+ if(u.fsFile)return downloadFirestoreFile(u.fsFile,u.file||'Monthly_Upload.xlsx');
  if(!Array.isArray(u.workbookSheets)||!u.workbookSheets.length)return notify('No original workbook copy is saved for this upload. Delete it and upload the file again to enable download.');
  const wb=XLSX.utils.book_new();
  u.workbookSheets.forEach((s,i)=>{const name=String(s.name||('Sheet'+(i+1))).slice(0,31);XLSX.utils.book_append_sheet(wb,XLSX.utils.aoa_to_sheet(s.rows||[]),name||('Sheet'+(i+1)));});
@@ -1191,6 +1213,7 @@ function deleteUpload(id){
   // New uploads have an ID. Older saved uploads may not, so support those too.
   let u = db.uploads.find(x => id ? x.id === id : !x.id);
   if(!u) return notify('This upload record could not be found. Refresh the page and try again.');
+ if(u.fsFile) deleteFirestoreFile(u.fsFile);
 
   const isLinkedEvent = e => {
     if (u.id) return e.uploadId === u.id;

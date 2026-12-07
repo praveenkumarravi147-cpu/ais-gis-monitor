@@ -1221,7 +1221,7 @@ function findHeaderLoose(rows){
   throw Error('Header row not found. Expected headings such as Name of the AIS Officer, Service, GPF No / PRAN, Designation, Amount of AISGIS deducted, Month & year, and Office.');
 }
 function withTimeout(pr,ms){return Promise.race([pr,new Promise((_,rej)=>setTimeout(()=>rej(new Error('timeout')),ms))])}
-function parsePayments(rows,file,salaryMonth,fee){let {i,h}=findHeaderLoose(rows),c={name:subsFindColumn(h,'name',['name of the ais officer','officer name','name of the officer','employee name','name']),service:subsFindColumn(h,'service',['service','ias ips ifs','all india service']),gpf:subsFindColumn(h,'gpf',['gpf no/pran','gpf no','gpf/pran','gpf account no','gpf number','pran no','pran']),ifhrms:subsFindColumn(h,'ifhrms',['ifhrms no','ifhrms number','ifhrms id','ifhrms']),amount:subsFindColumn(h,'amount',['amount of aisgis deducted','amount of aigis deducted','amount of gis deducted','gis amount','subscription amount','amount deducted','amount']),month:subsFindColumn(h,'month',['month & year for which deducted','month and year for which deducted','month & year','month/year','month for which deducted','subscription month']),district:subsFindColumn(h,'district',['name of the office in which the ais officer is serving','office in which serving','district name','district','treasury','pao']),designation:subsFindColumn(h,'designation',['designation','post']),token:subsFindColumn(h,'token',['token no','token number','salary bill']),settlementDate:subsFindColumn(h,'settlementDate',['settlement date']),remarks:subsFindColumn(h,'remarks',['remarks','remark'])};let result=[];for(let n=i+1;n<rows.length;n++){let r=rows[n],name=String(c.name>=0?r[c.name]??'':'').trim();if(!name||/^(grand\s*)?total$/i.test(name)||/^sl\.?\s*no/i.test(name))continue;let months=c.month>=0?parseMonths(r[c.month]):[];let previous=[];h.forEach((head,j)=>{let nh=norm(head);if(/previous|prev month|arrear/.test(nh)){let v=r[j];let found=parseMonths(head).concat(parseMonths(v));if(!found.length&&v!==''&&v!==null&&v!==undefined&&String(v).toLowerCase()!=='no'&&String(v)!=='0'){let d=new Date(salaryMonth+'-01T00:00:00');d.setMonth(d.getMonth()-1);found.push(d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0'))}previous.push(...found)}});months=[...new Set([...months,...previous])];if(!months.length)months=[salaryMonth];let rawAmount=c.amount>=0?String(r[c.amount]??'').replace(/[^\d.]/g,''):'';let amount=rawAmount&&Number(rawAmount)>0?Number(rawAmount):fee;let sv=c.service>=0?String(r[c.service]||'').toUpperCase():'';for(let month of months)result.push({rid:'R'+Date.now()+'-'+n+'-'+month,name,service:sv,gpf:c.gpf>=0?String(r[c.gpf]||''):'',ifhrms:c.ifhrms>=0?String(r[c.ifhrms]||''):'',district:c.district>=0?String(r[c.district]||''):'',designation:c.designation>=0?String(r[c.designation]||''):'',month,salaryMonth,amount,token:pickVal(h,r,['token no','token number','token']),settlementDate:pickVal(h,r,['settlement date','date of settlement']),office:pickVal(h,r,['office','name of office']),details:Object.fromEntries(h.map((k,j)=>[String(k||('Column '+(j+1))),String(r[j]??'')]).filter(([k,v])=>k&&v!=='')),file,row:n+1,fee})}return result}
+function parsePayments(rows,file,salaryMonth,fee){let {i,h}=findHeaderLoose(rows),c={name:subsFindColumn(h,'name',['name of the ais officer','officer name','name of the officer','employee name','name']),service:subsFindColumn(h,'service',['service','ias ips ifs','all india service']),gpf:subsFindColumn(h,'gpf',['gpf no/pran','gpf no','gpf/pran','gpf account no','gpf number','pran no','pran']),ifhrms:subsFindColumn(h,'ifhrms',['ifhrms no','ifhrms number','ifhrms id','ifhrms']),amount:subsFindColumn(h,'amount',['amount of aisgis deducted','amount of aigis deducted','amount of gis deducted','gis amount','subscription amount','amount deducted','amount']),month:subsFindColumn(h,'month',['month & year for which deducted','month and year for which deducted','month & year','month/year','month for which deducted','subscription month']),district:subsFindColumn(h,'district',['name of the office in which the ais officer is serving','office in which serving','district name','district','treasury','pao']),designation:subsFindColumn(h,'designation',['designation','post']),token:subsFindColumn(h,'token',['token no','token number','salary bill']),settlementDate:subsFindColumn(h,'settlementDate',['settlement date']),remarks:subsFindColumn(h,'remarks',['remarks','remark'])};let result=[];for(let n=i+1;n<rows.length;n++){let r=rows[n],name=String(c.name>=0?r[c.name]??'':'').trim();if(!name||/^(grand\s*)?total$/i.test(name)||/^sl\.?\s*no/i.test(name))continue;let months=c.month>=0?parseMonths(r[c.month]):[];let previous=[];h.forEach((head,j)=>{let nh=norm(head);if(/previous|prev month|arrear/.test(nh)){let v=r[j];let found=parseMonths(head).concat(parseMonths(v));if(!found.length&&v!==''&&v!==null&&v!==undefined&&String(v).toLowerCase()!=='no'&&String(v)!=='0'){let d=new Date(salaryMonth+'-01T00:00:00');d.setMonth(d.getMonth()-1);found.push(d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0'))}previous.push(...found)}});months=[...new Set([...months,...previous])];if(!months.length)months=[salaryMonth];let rawAmount=c.amount>=0?String(r[c.amount]??'').replace(/[^\d.]/g,''):'';let amount=rawAmount&&Number(rawAmount)>0?Number(rawAmount):'';let sv=c.service>=0?String(r[c.service]||'').toUpperCase():'';for(let month of months)result.push({rid:'R'+Date.now()+'-'+n+'-'+month,name,service:sv,gpf:c.gpf>=0?String(r[c.gpf]||''):'',ifhrms:c.ifhrms>=0?String(r[c.ifhrms]||''):'',district:c.district>=0?String(r[c.district]||''):'',designation:c.designation>=0?String(r[c.designation]||''):'',month,salaryMonth,amount,serialNo:pickVal(h,r,['s.no','sl.no','sl no','serial no']),token:pickVal(h,r,['token no','token number','token']),settlementDate:pickVal(h,r,['settlement date','date of settlement']),office:pickVal(h,r,['office','name of office']),remarks:pickVal(h,r,['remarks','remark']),details:Object.fromEntries(h.map((k,j)=>[String(k||('Column '+(j+1))),String(r[j]??'')]).filter(([k,v])=>k&&v!=='')),file,row:n+1,fee})}return result}
 function candidatesFor(p){return db.master.filter(m=>!p.service||p.service==='AIS'||m.service===p.service).map(m=>{let nameScore=sim(m.name,p.name),ids=[['gpf',m.gpf,p.gpf],['ifhrms',m.ifhrms,p.ifhrms],['id',m.id,p.id]].filter(x=>x[1]&&x[2]);let idMatch=ids.some(x=>idNorm(x[1])===idNorm(x[2]));let conflict=ids.some(x=>idNorm(x[1])!==idNorm(x[2]));let score=idMatch?100:nameScore;return {uid:m.uid,name:m.name,service:m.service,id:m.id,gpf:m.gpf,ifhrms:m.ifhrms,designation:m.designation,score:Math.round(score),nameScore:Math.round(nameScore),idMatch,conflict}}).filter(x=>x.score>=55).sort((a,b)=>b.score-a.score)}
 function paymentEventKey(p){return [p.salaryMonth,p.month,norm(p.name),idNorm(p.gpf),idNorm(p.ifhrms),p.amount,p.file,p.row].join('|')}
 $('paymentFile').onchange=e=>{$('paymentName').textContent=e.target.files[0]?.name||'No file selected'};
@@ -1582,7 +1582,7 @@ function subsBuild(parsed){
     const pick=re=>{const k=Object.keys(det).find(x=>re.test(x));return k?String(det[k]).trim():''};
     let amount=p.amount;const ak=Object.keys(det).find(x=>/amou?nt/i.test(x));if(ak){const n=Number(String(det[ak]).replace(/[^\d.]/g,''));if(n>0)amount=n}
     let token=p.token||pick(/token/i);const sd=p.settlementDate;if(sd&&token&&!token.includes(sd))token+=' & '+sd;else if(sd&&!token)token=sd;
-    out.push({name:p.name,service:sv||'Unknown',gpf:p.gpf,ifhrms:p.ifhrms,designation:p.designation,office:pick(/office(?!r)/i),token,district:p.district,amount,months:o.months.slice().sort(),details:det})});
+    const fixedDetails={'S.NO':p.serialNo||'', 'Name of the AIS Officer':p.name||'', 'Service (IAS/IPS/IFS)':p.service||'', 'GPF No / PRAN':p.gpf||'', 'IFHRMS ID':p.ifhrms||'', 'Designation':p.designation||'', 'Name of the Office in which the AIS Officer is serving':p.district||pick(/office(?!r)/i), 'Amount of AISGIS deducted':p.amount==null?'':String(p.amount), 'Month & year for which deducted':o.months.map(monthLabel).join(', '), 'Token no of the salary bill & settlement date':token||'', 'Remarks':p.remarks||''};out.push({name:p.name,service:sv||'Unknown',gpf:p.gpf,ifhrms:p.ifhrms,designation:p.designation,office:pick(/office(?!r)/i),token,district:p.district,amount,months:o.months.slice().sort(),details:fixedDetails})});
   return out}
 function subsMatchDistrict(text,list){const t=String(text||'').toLowerCase().replace(/[^a-z]/g,'');if(!t)return '';let best='',bl=0;list.forEach(li=>{const kk=li.toLowerCase().replace(/[^a-z]/g,'');[kk].concat(GIS_ALT[kk]||[]).forEach(v=>{if(v&&t.includes(v)&&v.length>bl){best=li;bl=v.length}})});return best}
 function subsSuggest(officers,fileName){
@@ -1791,51 +1791,106 @@ async function subsOcrPdfPage(pdfPage,pageNo,Tesseract){
    This PDF's page 2 has a ruled 10-column grid; recognize the table area as a whole,
    then assign OCR words by the actual column and officer-row boundaries. */
 async function subsOcrGridTable(pdfPage,pageNo,Tesseract){
-  const vp=pdfPage.getViewport({scale:3.2}),canvas=document.createElement('canvas');
+  const scale=3.4,vp=pdfPage.getViewport({scale}),canvas=document.createElement('canvas');
   canvas.width=Math.ceil(vp.width);canvas.height=Math.ceil(vp.height);
   const ctx=canvas.getContext('2d',{willReadFrequently:true});
   await pdfPage.render({canvasContext:ctx,viewport:vp,background:'#fff'}).promise;
   const W=canvas.width,H=canvas.height;
-  /* The AISGIS table occupies the central upper portion of this landscape treasury statement. */
-  const x0=Math.round(W*.045),x1=Math.round(W*.895),y0=Math.round(H*.195),y1=Math.round(H*.595);
-  const crop=document.createElement('canvas');crop.width=x1-x0;crop.height=y1-y0;
-  crop.getContext('2d').drawImage(canvas,x0,y0,crop.width,crop.height,0,0,crop.width,crop.height);
-  let rec;
-  try{rec=await Tesseract.recognize(crop,'eng',{tessedit_pageseg_mode:'6',preserve_interword_spaces:'1',user_defined_dpi:'300'})}
-  catch(e){rec=await Tesseract.recognize(crop,'eng')}
-  const words=(rec.data&&rec.data.words)||[];
-  const txt=words.map(w=>w.text||'').join(' ').toLowerCase();
-  const hits=[/name/,/service|ias|ips|ifs/,/gpf|pran/,/designation/,/amount|aisgis|deduct/,/office|month|token/].filter(re=>re.test(txt)).length;
-  if(hits<4||words.length<35){canvas.width=canvas.height=crop.width=crop.height=1;return null}
-  /* Column edges correspond to the printed vertical rules, normalized to page width. */
-  const xEdges=[.062,.084,.193,.247,.314,.465,.624,.669,.715,.818,.881].map(v=>v*W);
-  /* Row separators are estimated from the printed table rules. Crop each officer row
-     separately so OCR does not merge text across adjacent horizontal grid lines. */
-  const yEdges=[.281,.326,.362,.398,.426,.472,.507,.544,.587].map(v=>v*H);
-  const headers=['Sl. No','Name of the AIS Officer','Service (IAS/IPS/IFS)','GPF No / PRAN','Designation','Name of the Office in which the AIS Officer is serving','Amount of AISGIS deducted','Month & year for which deducted','Token no of the salary bill & settlement date','Remarks'];
-  const rows=[headers,...Array.from({length:8},()=>Array(10).fill(''))];
-  for(let r=0;r<8;r++){
-    const ry0=Math.max(0,Math.round(yEdges[r]-2)),ry1=Math.min(H,Math.round(yEdges[r+1]+2));
-    const rowCanvas=document.createElement('canvas');rowCanvas.width=x1-x0;rowCanvas.height=ry1-ry0;
-    rowCanvas.getContext('2d').drawImage(canvas,x0,ry0,rowCanvas.width,rowCanvas.height,0,0,rowCanvas.width,rowCanvas.height);
-    let rr;
-    try{rr=await Tesseract.recognize(rowCanvas,'eng',{tessedit_pageseg_mode:'6',preserve_interword_spaces:'1',user_defined_dpi:'300'})}
-    catch(e){rr=await Tesseract.recognize(rowCanvas,'eng')}
-    const rw=(rr.data&&rr.data.words)||[],cells=Array.from({length:10},()=>[]);
-    for(const w of rw){
-      if(!w.text||!w.text.trim())continue;
-      const cx=x0+(w.bbox.x0+w.bbox.x1)/2;
-      let ci=-1;for(let c=0;c<10;c++)if(cx>=xEdges[c]&&cx<xEdges[c+1]){ci=c;break}
-      if(ci>=0)cells[ci].push({text:w.text.trim(),y:(w.bbox.y0+w.bbox.y1)/2,x:w.bbox.x0,conf:w.confidence||0});
-    }
-    for(let c=0;c<10;c++){
-      cells[c].sort((u,v)=>u.y-v.y||u.x-v.x);
-      rows[r+1][c]=cells[c].map(v=>v.text).join(' ').replace(/\s+/g,' ').trim();
-    }
-    rowCanvas.width=rowCanvas.height=1;
+  let pageOcr;
+  try{pageOcr=await Tesseract.recognize(canvas,'eng',{tessedit_pageseg_mode:'11',preserve_interword_spaces:'1',user_defined_dpi:'300'})}
+  catch(e){pageOcr=await Tesseract.recognize(canvas,'eng')}
+  const words=(pageOcr.data&&pageOcr.data.words)||[];
+  const clean=x=>String(x||'').toLowerCase().replace(/[^a-z0-9]/g,'');
+  const kinds={
+    sno:/^(slno|sl|sno|serialno|serialnumber)$/,
+    name:/(nameoftheaisofficer|nameoftheofficer|officername|employeename)/,
+    service:/(service|iasipsifs|allindiaservice)/,
+    gpf:/(gpf|pran|providentfund)/,
+    ifhrms:/(ifhrms|ifhrmsid|ifhrmsno)/,
+    designation:/(designation|post)/,
+    office:/(nameof theoffice|nameofoffice|officeinwhich|officeris serving|office)/,
+    amount:/(amount|aisgis|aigis|gis|deduct|subscription)/,
+    month:/(month|year|period)/,
+    token:/(token|salarybill|settlementdate)/,
+    remarks:/(remarks|remark)/
+  };
+  const headerWords=words.filter(w=>w.text&&w.confidence>=12&&w.bbox);
+  const keywordScore=w=>{const t=clean(w.text);return Object.entries(kinds).reduce((n,[k,re])=>n+(re.test(t)?1:0),0)};
+  /* Locate the subscription table by the cluster of heading words, not by a fixed page number
+     or fixed crop coordinates. The covering letter and receipt abstract lack this cluster. */
+  const candidate=headerWords.filter(w=>/(name|service|gpf|pran|designation|amount|deduct|month|token|ifhrms|office)/i.test(w.text));
+  const bands=[];
+  candidate.forEach(w=>{const cy=(w.bbox.y0+w.bbox.y1)/2;let b=bands.find(x=>Math.abs(x.y-cy)<H*.022);if(!b){b={y:cy,words:[]};bands.push(b)}b.words.push(w);b.y=b.words.reduce((a,z)=>a+(z.bbox.y0+z.bbox.y1)/2,0)/b.words.length});
+  bands.sort((a,b)=>a.y-b.y);
+  const headerBand=bands.map(b=>({b,score:new Set(b.words.map(w=>{const t=clean(w.text);return Object.keys(kinds).find(k=>kinds[k].test(t))||''}).filter(Boolean)).size})).sort((a,b)=>b.score-a.score)[0];
+  if(!headerBand||headerBand.score<4){canvas.width=canvas.height=1;return null}
+  const headY=headerBand.b.y;
+  const headWords=headerBand.b.words;
+  let left=Math.max(0,Math.min(...headWords.map(w=>w.bbox.x0))-W*.055);
+  let right=Math.min(W,Math.max(...headWords.map(w=>w.bbox.x1))+W*.06);
+  /* Detect ruled grid lines from pixel projections. Runs of dark pixels across most of
+     the table width/height are treated as actual printed row/column separators. */
+  const id=ctx.getImageData(0,0,W,H).data;
+  const dark=(x,y)=>{const q=(y*W+x)*4;return (.299*id[q]+.587*id[q+1]+.114*id[q+2])<145};
+  const hStart=Math.max(0,Math.floor(headY-H*.035)),hEnd=Math.min(H,Math.floor(headY+H*.42));
+  const hProj=[];
+  for(let y=hStart;y<hEnd;y++){let n=0,step=Math.max(1,Math.floor((right-left)/700));for(let x=Math.floor(left);x<right;x+=step)if(dark(x,y))n++;hProj.push(n/Math.ceil((right-left)/step))}
+  function runs(proj,threshold,minGap=2){let a=[],on=-1;for(let i=0;i<proj.length;i++){if(proj[i]>=threshold){if(on<0)on=i}else if(on>=0){if(i-on>=minGap)a.push([on,i-1]);on=-1}}if(on>=0&&proj.length-on>=minGap)a.push([on,proj.length-1]);return a}
+  let hRuns=runs(hProj,.27,2).map(([a,b])=>Math.round((a+b)/2)+hStart);
+  /* Merge nearby duplicate detections of thick rules. */
+  const merge=a=>{let out=[];a.sort((x,y)=>x-y).forEach(v=>{if(!out.length||v-out[out.length-1]>5)out.push(v);else out[out.length-1]=Math.round((out[out.length-1]+v)/2)});return out};
+  hRuns=merge(hRuns);
+  const vProj=[];const vy0=Math.max(0,headY-H*.045),vy1=Math.min(H,headY+H*.42);
+  for(let x=Math.floor(left);x<right;x++){let n=0,step=Math.max(1,Math.floor((vy1-vy0)/500));for(let y=Math.floor(vy0);y<vy1;y+=step)if(dark(x,y))n++;vProj.push(n/Math.ceil((vy1-vy0)/step))}
+  let vRuns=merge(runs(vProj,.24,3).map(([a,b])=>Math.round((a+b)/2)+Math.floor(left)));
+  if(vRuns.length<5){canvas.width=canvas.height=1;return null}
+  /* Keep the contiguous grid surrounding the heading text; discard stray page rules. */
+  const near=vRuns.filter(x=>x>=left-W*.02&&x<=right+W*.02);
+  if(near.length>=5)vRuns=near;
+  /* Serial-number OCR gives the number and vertical position of real officer rows; this
+     avoids counting the heading, totals row, or receipt pages as officers. */
+  const serials=words.filter(w=>{const t=clean(w.text);const cx=(w.bbox.x0+w.bbox.x1)/2,cy=(w.bbox.y0+w.bbox.y1)/2;return /^\d{1,2}$/.test(t)&&cx<left+W*.16&&cy>headY+H*.025&&cy<headY+H*.38&&w.confidence>=25})
+    .map(w=>({n:Number(clean(w.text)),y:(w.bbox.y0+w.bbox.y1)/2})).filter(x=>x.n>0&&x.n<100);
+  const unique=[];serials.sort((a,b)=>a.y-b.y).forEach(x=>{if(!unique.some(z=>Math.abs(z.y-x.y)<H*.012))unique.push(x)});
+  if(unique.length<2){canvas.width=canvas.height=1;return null}
+  const rowCenters=unique.map(x=>x.y),rowEdges=rowCenters.map((y,i)=>[i?Math.round((rowCenters[i-1]+y)/2):Math.round(y-H*.019),i<rowCenters.length-1?Math.round((y+rowCenters[i+1])/2):Math.round(y+H*.019)]);
+  const cols=['sno','name','service','gpf','ifhrms','designation','office','amount','month','token','remarks'];
+  const canonical=['S.NO','Name of the AIS Officer','Service (IAS/IPS/IFS)','GPF No / PRAN','IFHRMS ID','Designation','Name of the Office in which the AIS Officer is serving','Amount of AISGIS deducted','Month & year for which deducted','Token no of the salary bill & settlement date','Remarks'];
+  const colIndex={};
+  /* OCR each heading cell and map by meaning. A missing source heading remains an empty field. */
+  for(let c=0;c<vRuns.length-1;c++){
+    const xa=vRuns[c],xb=vRuns[c+1];if(xb-xa<W*.012)continue;
+    const ya=Math.max(0,Math.round(headY-H*.055)),yb=Math.min(H,Math.round(Math.min(...rowCenters)-H*.018));
+    if(yb<=ya)continue;
+    const cell=document.createElement('canvas');cell.width=xb-xa;cell.height=yb-ya;
+    cell.getContext('2d').drawImage(canvas,xa,ya,cell.width,cell.height,0,0,cell.width,cell.height);
+    let hr;try{hr=await Tesseract.recognize(cell,'eng',{tessedit_pageseg_mode:'6',preserve_interword_spaces:'1',user_defined_dpi:'300'})}catch(e){hr=await Tesseract.recognize(cell,'eng')}
+    const ht=clean((hr.data&&hr.data.text)||'');
+    const tests={sno:/slno|serialno|sno/,name:/nameoftheaisofficer|nameoftheofficer|officername|name/,service:/service|iasipsifs/,gpf:/gpf|pran|providentfund/,ifhrms:/ifhrms/,designation:/designation|post/,office:/office|district|treasury|pao/,amount:/amount|aisgis|aigis|gis|deduct|subscription/,month:/month|year|period/,token:/token|salarybill|settlementdate/,remarks:/remarks|remark/};
+    let best='',bestScore=0;for(const k of cols){const re=tests[k];if(re.test(ht)){let sc=(k==='name'&&/name/.test(ht)?3:1)+(k==='amount'&&/amount|deduct/.test(ht)?2:0);if(sc>bestScore){best=k;bestScore=sc}}}
+    if(best&&!Object.prototype.hasOwnProperty.call(colIndex,best))colIndex[best]=c;
+    cell.width=cell.height=1;
   }
-  /* The synthetic headings are the actual column names printed on the statement. */
-  return {page:pageNo,rows,score:hits,recognized:words.length};
+  if(colIndex.name===undefined||colIndex.service===undefined){canvas.width=canvas.height=1;return null}
+  const out=[canonical];
+  for(const [ya,yb] of rowEdges){
+    const row=Array(11).fill('');
+    for(const k of cols){if(colIndex[k]===undefined)continue;const c=colIndex[k],xa=vRuns[c],xb=vRuns[c+1];
+      const padX=Math.max(1,Math.round((xb-xa)*.035)),padY=Math.max(1,Math.round((yb-ya)*.07));
+      const cell=document.createElement('canvas');cell.width=Math.max(1,xb-xa-2*padX);cell.height=Math.max(1,yb-ya-2*padY);
+      cell.getContext('2d').drawImage(canvas,xa+padX,ya+padY,cell.width,cell.height,0,0,cell.width,cell.height);
+      let cr;try{cr=await Tesseract.recognize(cell,'eng',{tessedit_pageseg_mode:'6',preserve_interword_spaces:'1',user_defined_dpi:'300'})}catch(e){cr=await Tesseract.recognize(cell,'eng')}
+      let val=((cr.data&&cr.data.text)||'').replace(/[\r\n]+/g,' ').replace(/\s+/g,' ').trim();
+      if(k==='service'){const m=val.toUpperCase().match(/\b(IAS|IPS|IFS|IFOS)\b/);val=m?(m[1]==='IFOS'?'IFS':m[1]):''}
+      if(k==='sno')row[0]=val;else{const ix={'name':1,'service':2,'gpf':3,'ifhrms':4,'designation':5,'office':6,'amount':7,'month':8,'token':9,'remarks':10}[k];row[ix]=val}
+      cell.width=cell.height=1;
+    }
+    /* Ignore totals/signature rows and blank OCR bands. */
+    if(row[1]&& !/^(total|grand total)$/i.test(row[1]))out.push(row);
+  }
+  canvas.width=canvas.height=1;
+  if(out.length<3)return null;
+  return {page:pageNo,rows:out,score:headerBand.score,recognized:words.length,columns:Object.keys(colIndex)};
 }
 
 async function subsParsePdf(f,month){
@@ -1897,9 +1952,9 @@ async function subsPreview(){
 function subsRenderPreview(){
   const P=subsPrev,box=$('subsPreviewBox');if(!P)return;
   const c=subsCounts(P.officers),G=gisState();
-  const cols=[];P.officers.forEach(o=>Object.keys(o.details||{}).forEach(k=>{if(!cols.includes(k))cols.push(k)}));
-  const head='<tr><th class="sno">S.NO</th><th>Service*</th>'+cols.map(k=>'<th>'+esc(k)+'</th>').join('')+'</tr>';
-  const body=P.officers.map((o,i)=>'<tr><td class="sno">'+(i+1)+'</td><td>'+(o.service==='Unknown'?'<span class="pill review">Unknown</span>':'<b>'+esc(o.service)+'</b>')+'</td>'+cols.map(k=>'<td>'+esc((o.details||{})[k]??'')+'</td>').join('')+'</tr>').join('');
+  const cols=['S.NO','Name of the AIS Officer','Service (IAS/IPS/IFS)','GPF No / PRAN','IFHRMS ID','Designation','Name of the Office in which the AIS Officer is serving','Amount of AISGIS deducted','Month & year for which deducted','Token no of the salary bill & settlement date','Remarks'];
+  const head='<tr>'+cols.map(k=>'<th>'+esc(k)+'</th>').join('')+'</tr>'; 
+  const body=P.officers.map((o,i)=>'<tr>'+cols.map(k=>'<td>'+esc((o.details||{})[k]??'')+'</td>').join('')+'</tr>').join('');
   const opts='<option value="">— Select District / PAO —</option>'+G.districts.map(d=>'<option value="'+esc(d)+'"'+(d===P.suggest?' selected':'')+'>'+esc(d)+'</option>').join('');
   box.classList.remove('hide');
   box.innerHTML='<div class="notice good"><b>'+esc(P.file)+'</b> · '+(P.isPdf?esc(P.sheet):'sheet “'+esc(P.sheet)+'”')+' · salary month <b>'+esc(monthLabel(P.month))+'</b><br><b>'+c.total+'</b> officers read: IAS <b>'+c.IAS+'</b> · IPS <b>'+c.IPS+'</b> · IFS <b>'+c.IFS+'</b>'+(c.Unknown?' · Unknown service <b>'+c.Unknown+'</b>':'')+'</div>'

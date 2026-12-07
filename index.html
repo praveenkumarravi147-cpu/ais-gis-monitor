@@ -2211,19 +2211,22 @@ async function subsPreview(){
   }catch(e){console.error(e);subsPrev=null;box.classList.remove('hide');box.innerHTML='<div class="notice" style="background:#fef2f2;border-color:#fecaca;color:#991b1b"><b>Could not read this file:</b> '+esc(e.message||String(e))+'</div>'+(/\.pdf$/i.test(f.name)?'<button class="btn primary" type="button" onclick="subsManual()">Type the details manually</button>':'')}
   finally{btn.disabled=false;btn.textContent='Preview'}
 }
+const SUBS_COLS=['S.NO','Name of the AIS Officer','Service (IAS/IPS/IFS)','GPF No / PRAN','IFHRMS ID','Designation','Name of the Office in which the AIS Officer is serving','Amount of AISGIS deducted','Month & year for which deducted','Token no of the salary bill & settlement date','Remarks'];
+function subsRowsHtml(){return subsPrev.officers.map((o,i)=>'<tr><td class="subs-rn" data-i="'+i+'" title="Click to select row">'+(i+1)+'</td>'+SUBS_COLS.map((k,ci)=>'<td contenteditable="true" class="subs-ed" title="Click to edit" data-i="'+i+'" data-c="'+ci+'" data-k="'+esc(k)+'" oninput="subsEdit(this)">'+esc((o.details||{})[k]??'')+'</td>').join('')+'</tr>').join('')}
 function subsRenderPreview(){
-  const P=subsPrev,box=$('subsPreviewBox');if(!P)return;
+  const P=subsPrev,box=$('subsPreviewBox');if(!P)return;subsSel=null;
   const c=subsCounts(P.officers),G=gisState();
-  const cols=['S.NO','Name of the AIS Officer','Service (IAS/IPS/IFS)','GPF No / PRAN','IFHRMS ID','Designation','Name of the Office in which the AIS Officer is serving','Amount of AISGIS deducted','Month & year for which deducted','Token no of the salary bill & settlement date','Remarks'];
-  const head='<tr>'+cols.map(k=>'<th>'+esc(k)+'</th>').join('')+'</tr>'; 
-  const body=P.officers.map((o,i)=>'<tr>'+cols.map(k=>'<td contenteditable="true" class="subs-ed" title="Click to edit" data-i="'+i+'" data-k="'+esc(k)+'" oninput="subsEdit(this)">'+esc((o.details||{})[k]??'')+'</td>').join('')+'</tr>').join('');
+  const cols=SUBS_COLS;
+  const head='<tr><th class="subs-corner" title="Select all">#</th>'+cols.map((k,ci)=>'<th class="subs-ch" data-c="'+ci+'" title="Click to select column">'+esc(k)+'</th>').join('')+'</tr>'; 
+  const body=subsRowsHtml();
   const opts='<option value="">— Select District / PAO —</option>'+G.districts.map(d=>'<option value="'+esc(d)+'"'+(d===P.suggest?' selected':'')+'>'+esc(d)+'</option>').join('');
   box.classList.remove('hide');
   box.innerHTML='<div class="notice good"><b>'+esc(P.file)+'</b> · '+(P.isPdf?esc(P.sheet):'sheet “'+esc(P.sheet)+'”')+' · salary month <b>'+esc(monthLabel(P.month))+'</b><br><span id="subsSummary">'+subsSummary()+'</span></div>'
-  +'<div class="subs-pdf-preview" style="max-height:520px"><table><thead>'+head+'</thead><tbody>'+body+'</tbody><tfoot><tr><td colspan="7" style="text-align:right;font-weight:700">Total amount deducted</td><td style="font-weight:700" class="subs-total">'+inr(subsTotal())+'</td><td colspan="3"></td></tr></tfoot></table></div>'
-  +'<style>.subs-ed{cursor:text;outline:1px dashed #94a3b8;outline-offset:-3px;min-width:70px}.subs-ed:empty{background:#fef9c3;color:#854d0e}.subs-ed:empty:before{content:"type here";opacity:.6}.subs-ed:focus{outline:2px solid #2563eb}.subs-ed:focus:before{content:""}</style>'
+  +'<div class="subs-xl-bar"><button class="btn" type="button" onclick="subsXlCopy()">⧉ Copy</button><button class="btn" type="button" onclick="subsXlPasteBtn()">📋 Paste</button><button class="btn" type="button" onclick="subsXlClear()">Clear cells</button><button class="btn danger" type="button" onclick="subsXlDelRows()">Delete row(s)</button><button class="btn danger" type="button" onclick="subsXlDelCols()">Delete column data</button><button class="btn" type="button" onclick="subsXlUndo()">↶ Undo</button></div>'
+  +'<div class="subs-pdf-preview subs-xl" style="max-height:520px"><table><thead>'+head+'</thead><tbody>'+body+'</tbody><tfoot><tr><td colspan="8" style="text-align:right;font-weight:700">Total amount deducted</td><td style="font-weight:700" class="subs-total">'+inr(subsTotal())+'</td><td colspan="3"></td></tr></tfoot></table></div>'
+  +'<style>.subs-ed{cursor:text;outline:1px dashed #94a3b8;outline-offset:-3px;min-width:70px}.subs-ed:empty{background:#fef9c3;color:#854d0e}.subs-ed:empty:before{content:"type here";opacity:.6}.subs-ed:focus{outline:2px solid #2563eb}.subs-ed:focus:before{content:""}.subs-rn{background:#eef2f7;text-align:center;font-weight:700;color:#475569;cursor:pointer;user-select:none;-webkit-user-select:none;min-width:34px}.subs-ch,.subs-corner{cursor:pointer;user-select:none;-webkit-user-select:none}.subs-sel{background:#dbeafe!important;outline:1px solid #2563eb;outline-offset:-1px}.subs-dragging,.subs-dragging *{user-select:none!important;-webkit-user-select:none!important}.subs-xl-bar{display:flex;gap:6px;flex-wrap:wrap;margin:8px 0}</style>'
   +'<button class="btn" type="button" onclick="subsAddRow()">+ Add row</button>'
-  +'<p class="small">Click any cell to type or correct it (yellow = blank), then press <b>Confirm &amp; Save</b>.</p>'
+  +'<p class="small">Click any cell to type or correct it (yellow = blank), then press <b>Confirm &amp; Save</b>.<br><b>Excel-style:</b> drag across cells to select · click a row number / column heading to select the whole row / column · <b>Ctrl+C</b> / <b>Ctrl+V</b> copy &amp; paste (also from Excel) · <b>Delete</b> clears the selected cells · <b>Ctrl+Z</b> undo.</p>'
   +(P.isPdf?'<div class="notice" style="background:#fffbeb;border-color:#fde68a;color:#92400e"><b>PDF read by OCR:</b> it can misread letters or digits. Compare every row with the PDF; click any cell to correct it before saving.</div>':'')
   +'<p class="small">*Service is taken from the Excel; if blank, it is found from the master list.'+(c.Unknown?' “Unknown” officers are not in IAS / IPS / IFS counts.':'')+'</p>'
   +'<div class="row" style="align-items:flex-end"><div class="field"><label>Which District / PAO is this Excel from?'+(P.suggest?' <span class="small">(auto-selected from the file – change if wrong)</span>':'')+'</label><select id="subsDistrict">'+opts+'</select></div></div>'
@@ -2249,6 +2252,183 @@ function subsEdit(td){
   $('subsSummary').innerHTML=subsSummary();
   document.querySelector('#subsPreviewBox .subs-total').textContent=inr(subsTotal());
 }
+
+/* ===== Excel-style selection / copy / paste / delete for the preview table (reading of the file is NOT changed) ===== */
+let subsSel=null,subsDrag=null,subsUndo=[],subsUndoFor=null;
+function subsSetVal(o,k,v){
+  v=String(v==null?'':v).trim();o.details=o.details||{};o.details[k]=v;
+  const f={'Name of the AIS Officer':'name','GPF No / PRAN':'gpf','IFHRMS ID':'ifhrms','Designation':'designation','Name of the Office in which the AIS Officer is serving':'office','Token no of the salary bill & settlement date':'token'}[k];
+  if(f)o[f]=v;
+  if(f==='office')o.district=v;
+  if(k.startsWith('Service'))o.service=subsSvc(v)||'Unknown';
+  if(k.startsWith('Amount'))o.amount=Number(v.replace(/[^\d.]/g,''))||0;
+  if(k.startsWith('Month')){const m=parseMonths(v);if(m.length)o.months=m}
+}
+function subsXlSnap(){if(!subsPrev)return;if(subsUndoFor!==subsPrev){subsUndo=[];subsUndoFor=subsPrev}subsUndo.push(JSON.stringify(subsPrev.officers));if(subsUndo.length>30)subsUndo.shift()}
+function subsXlRect(){
+  const P=subsPrev;if(!P||!subsSel)return null;const n=P.officers.length,nc=SUBS_COLS.length;if(!n)return null;
+  const r1=Math.max(0,Math.min(subsSel.r1,subsSel.r2)),r2=Math.min(n-1,Math.max(subsSel.r1,subsSel.r2));
+  const c1=Math.max(0,Math.min(subsSel.c1,subsSel.c2)),c2=Math.min(nc-1,Math.max(subsSel.c1,subsSel.c2));
+  if(r1>r2||c1>c2)return null;return {r1,r2,c1,c2};
+}
+function subsXlMulti(){const R=subsXlRect();return !!R&&(R.r2>R.r1||R.c2>R.c1)}
+function subsXlPaint(){
+  const box=$('subsPreviewBox');if(!box)return;
+  box.querySelectorAll('.subs-sel').forEach(x=>x.classList.remove('subs-sel'));
+  if(!subsXlMulti())return;const R=subsXlRect();
+  box.querySelectorAll('td.subs-ed').forEach(td=>{const r=+td.dataset.i,c=+td.dataset.c;if(r>=R.r1&&r<=R.r2&&c>=R.c1&&c<=R.c2)td.classList.add('subs-sel')});
+}
+function subsXlRefresh(){
+  const P=subsPrev,box=$('subsPreviewBox');if(!P||!box)return;
+  const tb=box.querySelector('.subs-xl tbody');if(tb)tb.innerHTML=subsRowsHtml();
+  const sm=$('subsSummary');if(sm)sm.innerHTML=subsSummary();
+  const t=box.querySelector('.subs-total');if(t)t.textContent=inr(subsTotal());
+  subsXlPaint();
+}
+function subsXlText(R){
+  const P=subsPrev,q=v=>/[\t\n"]/.test(v)?'"'+v.replace(/"/g,'""')+'"':v,out=[];
+  for(let r=R.r1;r<=R.r2;r++){const a=[];for(let c=R.c1;c<=R.c2;c++)a.push(q(String(((P.officers[r]||{}).details||{})[SUBS_COLS[c]]??'')));out.push(a.join('\t'))}
+  return out.join('\n');
+}
+function subsParseTsv(t){
+  t=String(t).replace(/\r\n?/g,'\n');const rows=[];let row=[],cur='',q=false;
+  for(let i=0;i<t.length;i++){const ch=t[i];
+    if(q){if(ch==='"'){if(t[i+1]==='"'){cur+='"';i++}else q=false}else cur+=ch}
+    else if(ch==='"'&&cur===''){q=true}
+    else if(ch==='\t'){row.push(cur);cur=''}
+    else if(ch==='\n'){row.push(cur);rows.push(row);row=[];cur=''}
+    else cur+=ch}
+  row.push(cur);rows.push(row);
+  if(rows.length>1&&rows[rows.length-1].length===1&&rows[rows.length-1][0]==='')rows.pop();
+  return rows;
+}
+function subsXlCopy(){
+  const R=subsXlRect();if(!R)return notify('Select cells first (click a cell, or drag across cells).');
+  const txt=subsXlText(R),done=()=>notify('Copied '+(R.r2-R.r1+1)+' row(s) × '+(R.c2-R.c1+1)+' column(s).','success');
+  const fb=()=>{const ta=document.createElement('textarea');ta.value=txt;ta.style.cssText='position:fixed;left:-9999px';document.body.appendChild(ta);ta.select();try{document.execCommand('copy');done()}catch(e){notify('Copy failed – press Ctrl+C.')}ta.remove()};
+  if(navigator.clipboard&&navigator.clipboard.writeText)navigator.clipboard.writeText(txt).then(done).catch(fb);else fb();
+}
+function subsXlPasteBtn(){
+  if(!subsXlRect())return notify('Click the cell where the paste should start, then press Paste.');
+  if(navigator.clipboard&&navigator.clipboard.readText)navigator.clipboard.readText().then(t=>{if(t)subsXlPasteText(t);else notify('Clipboard is empty.')}).catch(()=>notify('Browser blocked clipboard access – click the cell and press Ctrl+V instead.'));
+  else notify('Click the cell and press Ctrl+V.');
+}
+function subsXlPasteText(txt){
+  const P=subsPrev,R=subsXlRect();if(!P||!R)return;
+  const grid=subsParseTsv(txt);if(!grid.length)return;
+  subsXlSnap();const nc=SUBS_COLS.length;
+  if(grid.length===1&&grid[0].length===1&&(R.r2>R.r1||R.c2>R.c1)){
+    for(let r=R.r1;r<=R.r2;r++)for(let c=R.c1;c<=R.c2;c++)subsSetVal(P.officers[r],SUBS_COLS[c],grid[0][0]);
+  }else{
+    const need=R.r1+grid.length;while(P.officers.length<need)P.officers.push(subsBlankOfficer(P.officers.length+1,P.month));
+    grid.forEach((row,i)=>row.forEach((v,j)=>{const c=R.c1+j;if(c<nc)subsSetVal(P.officers[R.r1+i],SUBS_COLS[c],v)}));
+    const w=Math.min(nc-1,R.c1+Math.max.apply(null,grid.map(r=>r.length))-1);
+    subsSel={r1:R.r1,c1:R.c1,r2:R.r1+grid.length-1,c2:w,ar:R.r1,ac:R.c1};
+  }
+  subsXlRefresh();
+  const S=subsXlRect();
+  if(S&&S.r1===S.r2&&S.c1===S.c2){const td=document.querySelector('#subsPreviewBox td.subs-ed[data-i="'+S.r1+'"][data-c="'+S.c1+'"]');if(td)td.focus()}
+  notify('Pasted.','success');
+}
+function subsXlClear(){
+  const P=subsPrev,R=subsXlRect();if(!P||!R)return notify('Select cells first.');
+  subsXlSnap();
+  for(let r=R.r1;r<=R.r2;r++)for(let c=R.c1;c<=R.c2;c++)subsSetVal(P.officers[r],SUBS_COLS[c],'');
+  subsXlRefresh();
+}
+function subsXlDelRows(){
+  const P=subsPrev,R=subsXlRect();if(!P||!R)return notify('Select a cell in the row (or click the row number) first.');
+  const n=R.r2-R.r1+1;
+  if(!confirm('Delete '+n+' row'+(n>1?'s':'')+' ('+(R.r1+1)+(n>1?' to '+(R.r2+1):'')+') from this preview?\n\nYou can bring them back with Undo.'))return;
+  subsXlSnap();P.officers.splice(R.r1,n);subsSel=null;subsXlRefresh();
+}
+function subsXlDelCols(){
+  const P=subsPrev,R=subsXlRect();if(!P||!R)return notify('Select a cell in the column (or click the column heading) first.');
+  const names=SUBS_COLS.slice(R.c1,R.c2+1).join(', ');
+  if(!confirm('Clear all data in column: '+names+' ?\n\nThe whole column becomes blank for every row. You can bring it back with Undo.'))return;
+  subsXlSnap();
+  for(let r=0;r<P.officers.length;r++)for(let c=R.c1;c<=R.c2;c++)subsSetVal(P.officers[r],SUBS_COLS[c],'');
+  subsXlRefresh();
+}
+function subsXlUndo(){
+  if(!subsPrev||subsUndoFor!==subsPrev||!subsUndo.length)return notify('Nothing to undo.');
+  subsPrev.officers=JSON.parse(subsUndo.pop());subsSel=null;subsXlRefresh();notify('Undone.','success');
+}
+(function(){
+  const blurActive=()=>{const a=document.activeElement;if(a&&a!==document.body&&a.blur)a.blur()};
+  const inBox=t=>!!(t&&t.closest&&t.closest('#subsPreviewBox'));
+  const posOf=t=>{
+    if(!t||!t.closest)return null;
+    const td=t.closest('#subsPreviewBox td.subs-ed');if(td)return {kind:'cell',r:+td.dataset.i,c:+td.dataset.c};
+    const rn=t.closest('#subsPreviewBox td.subs-rn');if(rn)return {kind:'row',r:+rn.dataset.i};
+    const th=t.closest('#subsPreviewBox th.subs-ch');if(th)return {kind:'col',c:+th.dataset.c};
+    if(t.closest('#subsPreviewBox th.subs-corner'))return {kind:'all'};
+    return null;
+  };
+  const last=()=>SUBS_COLS.length-1,lastRow=()=>Math.max(0,(subsPrev?subsPrev.officers.length:1)-1);
+  document.addEventListener('mousedown',e=>{
+    if(!subsPrev||e.button!==0)return;
+    if(!inBox(e.target)){if(subsSel){subsSel=null;subsXlPaint()}return}
+    const p=posOf(e.target);if(!p)return;
+    if(p.kind==='cell'){
+      if(e.shiftKey&&subsSel){e.preventDefault();blurActive();const ar=subsSel.ar,ac=subsSel.ac;subsSel={r1:ar,c1:ac,r2:p.r,c2:p.c,ar,ac};subsXlPaint();return}
+      subsDrag={mode:'cell',ar:p.r,ac:p.c,moved:false};subsSel={r1:p.r,c1:p.c,r2:p.r,c2:p.c,ar:p.r,ac:p.c};subsXlPaint();return;
+    }
+    e.preventDefault();blurActive();try{window.getSelection().removeAllRanges()}catch(x){}
+    if(p.kind==='row'){subsDrag={mode:'row',ar:p.r};subsSel={r1:p.r,r2:p.r,c1:0,c2:last(),ar:p.r,ac:0}}
+    else if(p.kind==='col'){subsDrag={mode:'col',ac:p.c};subsSel={r1:0,r2:lastRow(),c1:p.c,c2:p.c,ar:0,ac:p.c}}
+    else{subsDrag=null;subsSel={r1:0,r2:lastRow(),c1:0,c2:last(),ar:0,ac:0}}
+    subsXlPaint();
+  });
+  document.addEventListener('mouseover',e=>{
+    if(!subsDrag||!subsPrev)return;if(e.buttons!==1){subsDrag=null;return}
+    const p=posOf(e.target);if(!p)return;
+    if(subsDrag.mode==='cell'&&p.kind==='cell'){
+      if(!subsDrag.moved&&p.r===subsDrag.ar&&p.c===subsDrag.ac)return;
+      subsDrag.moved=true;blurActive();try{window.getSelection().removeAllRanges()}catch(x){}
+      const bx=$('subsPreviewBox');if(bx)bx.classList.add('subs-dragging');
+      subsSel={r1:subsDrag.ar,c1:subsDrag.ac,r2:p.r,c2:p.c,ar:subsDrag.ar,ac:subsDrag.ac};subsXlPaint();
+    }else if(subsDrag.mode==='row'&&(p.kind==='row'||p.kind==='cell')){
+      subsSel={r1:subsDrag.ar,r2:p.r,c1:0,c2:last(),ar:subsDrag.ar,ac:0};subsXlPaint();
+    }else if(subsDrag.mode==='col'&&(p.kind==='col'||p.kind==='cell')){
+      subsSel={r1:0,r2:lastRow(),c1:subsDrag.ac,c2:p.c,ar:0,ac:subsDrag.ac};subsXlPaint();
+    }
+  });
+  document.addEventListener('mouseup',()=>{subsDrag=null;const bx=$('subsPreviewBox');if(bx)bx.classList.remove('subs-dragging')});
+  document.addEventListener('focusin',e=>{
+    if(!subsPrev||subsDrag)return;const td=e.target.closest&&e.target.closest('#subsPreviewBox td.subs-ed');
+    if(td){const r=+td.dataset.i,c=+td.dataset.c;subsSel={r1:r,c1:c,r2:r,c2:c,ar:r,ac:c};subsXlPaint()}
+  });
+  const visible=()=>{const b=$('subsPreviewBox');return !!(b&&b.offsetParent!==null&&subsPrev)};
+  const editing=()=>{const a=document.activeElement;return !!(a&&((a.classList&&a.classList.contains('subs-ed'))||/^(INPUT|SELECT|TEXTAREA)$/.test(a.tagName)))};
+  document.addEventListener('keydown',e=>{
+    if(!visible())return;const a=document.activeElement;
+    if(a&&a.classList&&a.classList.contains('subs-ed')){
+      if(e.key==='Enter'&&!e.shiftKey&&!e.altKey){e.preventDefault();const nx=document.querySelector('#subsPreviewBox td.subs-ed[data-i="'+((+a.dataset.i)+1)+'"][data-c="'+a.dataset.c+'"]');if(nx)nx.focus()}
+      return;
+    }
+    if(editing())return;
+    if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='z'&&subsUndoFor===subsPrev&&subsUndo.length){e.preventDefault();subsXlUndo();return}
+    if(!subsXlMulti())return;
+    if(e.key==='Delete'||e.key==='Backspace'){e.preventDefault();subsXlClear()}
+    else if(e.key==='Escape'){subsSel=null;subsXlPaint()}
+  });
+  document.addEventListener('copy',e=>{
+    if(!visible()||editing()||!subsXlMulti())return;
+    e.clipboardData.setData('text/plain',subsXlText(subsXlRect()));e.preventDefault();
+  });
+  document.addEventListener('cut',e=>{
+    if(!visible()||editing()||!subsXlMulti())return;
+    e.clipboardData.setData('text/plain',subsXlText(subsXlRect()));e.preventDefault();subsXlClear();
+  });
+  document.addEventListener('paste',e=>{
+    if(!visible())return;const a=document.activeElement,inCell=!!(a&&a.classList&&a.classList.contains('subs-ed'));
+    if(!inCell&&(editing()||!subsXlRect()))return;
+    const txt=(e.clipboardData||window.clipboardData).getData('text');if(txt==='')return;
+    if(inCell&&!/[\t\n\r]/.test(txt)&&!subsXlMulti()){e.preventDefault();document.execCommand('insertText',false,txt);return}
+    e.preventDefault();subsXlPasteText(txt);
+  });
+})();
 function subsCancel(){subsPrev=null;$('subsFile').value='';$('subsName').textContent='No file selected';const b=$('subsPreviewBox');b.classList.add('hide');b.innerHTML=''}
 /* ===== Month lock (protects a completed month from accidental edit / delete / add) ===== */
 function subsLocked(m){const G=gisState();m=m||(($('subsViewMonth')||{}).value);return !!(m&&G.locks&&G.locks[m])}

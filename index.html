@@ -395,6 +395,10 @@ header.top{align-items:center}@media(max-width:700px){header.top{display:flex;fl
 .itabs button{background:none;border:0;border-bottom:3px solid transparent;color:var(--muted);padding:11px 16px;font:700 14px 'DM Sans',sans-serif;cursor:pointer;white-space:nowrap}
 .itabs button:hover{color:var(--ink)}.itabs button.active{color:var(--blue);border-bottom-color:var(--blue)}
 .ipane{display:none}.ipane.active{display:block}
+.subtabs{display:flex;gap:8px;margin:0 0 14px;overflow-x:auto;-webkit-overflow-scrolling:touch;padding-bottom:2px}
+.subtabs button{background:transparent;border:1px solid var(--line);color:var(--muted);padding:8px 14px;border-radius:999px;font:700 13px 'DM Sans',sans-serif;cursor:pointer;white-space:nowrap}
+.subtabs button:hover{color:var(--ink)}.subtabs button.active{background:var(--blue);border-color:var(--blue);color:#fff}
+.spane{display:none}.spane.active{display:block}
 .isel,.ifield{border:1px solid #d7e0ea;border-radius:8px;padding:9px;background:#fff;color:var(--ink);font:inherit;min-width:0}
 .icards{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;margin:6px 0 12px}
 .icards .metric{padding:14px}.icards .metric strong{font-size:23px}
@@ -605,15 +609,26 @@ html.dark-mode tr.itfrow:hover td{background:#1f2e45}html.dark-mode tr.itfbad td
 <div id="g24Preview"></div>
 <button class="btn primary" id="g24Save" type="button" disabled>Save Form 24G data</button>
 </details>
+<div class="subtabs" data-pane="g24" role="tablist"><button type="button" class="active" data-sub="g24-over">Overview</button><button type="button" data-sub="g24-late">Late / Not received</button><button type="button" data-sub="g24-all">All PAOs / DTs</button><button type="button" data-sub="g24-trend">Trend &amp; Watchlist</button><button type="button" data-sub="g24-files">Uploaded files</button></div>
+<div class="spane active" id="spane-g24-over">
 <div class="panel"><div class="panelhead"><h2>Form 24G – monthly filing monitor</h2><div class="row" style="align-items:center"><button class="btn dark" id="g24Dl" type="button">↓ Excel report</button><label class="small" for="g24Sel">Month</label><select id="g24Sel" class="isel"></select></div></div><div id="g24Cards"></div></div>
 <div class="panel"><div class="panelhead"><h2>Region-wise position</h2></div><div id="g24Region"></div></div>
+</div>
+<div class="spane" id="spane-g24-late">
 <div class="panel"><div class="panelhead"><h2>Filed late / not received</h2></div><div id="g24Delayed"></div><div id="g24Missing"></div></div>
+</div>
+<div class="spane" id="spane-g24-all">
 <div class="panel"><div class="panelhead"><h2>All PAOs / DTs</h2></div>
 <div class="itffilters"><select id="g24Filter" class="isel"><option value="all">All units</option><option value="on">Filed on time</option><option value="late">Filed late</option><option value="rc">Data not received</option><option value="nf">Not filed / blank</option></select><input id="g24Search" class="ifield" type="search" placeholder="Search PAO / DT / region / AIN / receipt no. / reason"></div>
 <div class="tablewrap"><table><thead><tr><th class="sno">S.NO</th><th>Region</th><th>PAO / DT</th><th>AIN</th><th>Filed on</th><th>Status</th><th>Provisional receipt no.</th><th>Reason for late filing</th></tr></thead><tbody id="g24Rows"><tr><td colspan="8" class="empty">No Form 24G uploaded yet.</td></tr></tbody></table></div></div>
+</div>
+<div class="spane" id="spane-g24-trend">
 <div class="panel"><div class="panelhead"><h2>Month-wise trend</h2></div><div id="g24Trend"></div></div>
 <div class="panel"><div class="panelhead"><h2>Repeat late-filing watchlist</h2></div><div id="g24Watch"></div></div>
+</div>
+<div class="spane" id="spane-g24-files">
 <div class="panel"><div class="panelhead"><h2>Uploaded Form 24G files</h2><span class="pill neutral" id="g24Count">0 files</span></div><div id="g24Log"></div></div>
+</div>
 </div>
 
 <div class="ipane" id="ipane-q24">
@@ -625,14 +640,25 @@ html.dark-mode tr.itfrow:hover td{background:#1f2e45}html.dark-mode tr.itfbad td
 <div id="q24Preview"></div>
 <button class="btn primary" id="q24Save" type="button" disabled>Save Form 24Q data</button>
 </details>
+<div class="subtabs" data-pane="q24" role="tablist"><button type="button" class="active" data-sub="q24-over">Overview</button><button type="button" data-sub="q24-pend">Highest pending</button><button type="button" data-sub="q24-all">All PAOs / DTs</button><button type="button" data-sub="q24-trend">Quarter trend</button><button type="button" data-sub="q24-files">Uploaded files</button></div>
+<div class="spane active" id="spane-q24-over">
 <div class="panel"><div class="panelhead"><h2>Form 24Q – quarterly filing monitor</h2><div class="row" style="align-items:center"><button class="btn dark" id="q24Dl" type="button">↓ Excel report</button><label class="small" for="q24Sel">Quarter</label><select id="q24Sel" class="isel"></select></div></div><div id="q24Cards"></div></div>
 <div class="panel"><div class="panelhead"><h2>Region-wise position</h2></div><div id="q24Region"></div></div>
+</div>
+<div class="spane" id="spane-q24-pend">
 <div class="panel"><div class="panelhead"><h2>Highest pending DDOs (not filed)</h2></div><div id="q24Top"></div></div>
+</div>
+<div class="spane" id="spane-q24-all">
 <div class="panel"><div class="panelhead"><h2>All PAOs / DTs</h2></div>
 <div class="itffilters"><select id="q24Filter" class="isel"><option value="all">All units</option><option value="pending">With DDOs not filed</option><option value="late">With late-filed DDOs</option><option value="clear">Fully filed</option></select><input id="q24Search" class="ifield" type="search" placeholder="Search PAO / DT / region"></div>
 <div class="tablewrap"><table><thead><tr><th class="sno">S.NO</th><th>Region</th><th>PAO / DT</th><th>DDOs to file</th><th>Within due date</th><th>After due date</th><th>Not filed</th><th>Filed %</th><th>vs previous quarter</th><th>Data check</th></tr></thead><tbody id="q24Rows"><tr><td colspan="10" class="empty">No Form 24Q uploaded yet.</td></tr></tbody></table></div></div>
+</div>
+<div class="spane" id="spane-q24-trend">
 <div class="panel"><div class="panelhead"><h2>Quarter-wise trend</h2></div><div id="q24Trend"></div></div>
+</div>
+<div class="spane" id="spane-q24-files">
 <div class="panel"><div class="panelhead"><h2>Uploaded Form 24Q files</h2><span class="pill neutral" id="q24Count">0 files</span></div><div id="q24Log"></div></div>
+</div>
 </div>
 </section>
 
@@ -3444,6 +3470,12 @@ function setTab(t){
   document.querySelectorAll('.ipane').forEach(function(p){p.classList.toggle('active',p.id==='ipane-'+state.tab)});
   syncNav();
 }
+function setSub(sub){
+  var pane=sub.split('-')[0];
+  document.querySelectorAll('.subtabs[data-pane="'+pane+'"] button').forEach(function(b){b.classList.toggle('active',b.dataset.sub===sub)});
+  document.querySelectorAll('#ipane-'+pane+' .spane').forEach(function(p){p.classList.toggle('active',p.id==='spane-'+sub)});
+  try{sessionStorage.setItem('itfSub-'+pane,sub)}catch(e){}
+}
 function setSeg(s){
   state.seg=s==='itf'?'itf':'ais';
   $('dashAIS').classList.toggle('hide',state.seg!=='ais');$('dashITF').classList.toggle('hide',state.seg!=='itf');
@@ -3466,6 +3498,8 @@ function init(){
   [['g24Sel','gMonth'],['dg24Sel','gMonth'],['q24Sel','qKey'],['dq24Sel','qKey']].forEach(function(x){$(x[0]).onchange=function(){state[x[1]]=this.value;renderITF()}});
   $('g24Filter').onchange=renderGRows;$('g24Search').oninput=renderGRows;$('q24Filter').onchange=renderQRows;$('q24Search').oninput=renderQRows;
   $('g24Dl').onclick=dlG;$('q24Dl').onclick=dlQ;
+  document.querySelectorAll('.subtabs button').forEach(function(b){b.onclick=function(){setSub(b.dataset.sub)}});
+  ['g24','q24'].forEach(function(pn){var v=null;try{v=sessionStorage.getItem('itfSub-'+pn)}catch(e){}if(v&&document.getElementById('spane-'+v))setSub(v)});
   var seg='ais';try{seg=sessionStorage.getItem('dashSeg')||'ais'}catch(e){}
   setSeg(seg);syncNav();
   var o=window.renderAll;if(typeof o==='function')window.renderAll=function(){var r=o.apply(this,arguments);renderITF();return r};

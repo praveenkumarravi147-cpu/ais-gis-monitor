@@ -1188,7 +1188,7 @@ function parseMonths(v){if(v instanceof Date&&!isNaN(v))return [v.getFullYear()+
 function pickVal(h,r,keys){let j=ix(h,keys);return j>=0?String(r[j]??''):''}
 function findHeaderLoose(rows){const nameLike=x=>x==='name'||x.includes('name');const other=x=>/service|gpf|pran|ifhrms|ias id|officer id|amount|deduct|district|treasury|pao|designation|token|month/.test(x);for(let i=0;i<Math.min(40,rows.length);i++){let h=(rows[i]||[]).map(norm);if(h.some(nameLike)&&h.filter(other).length>=1)return {i,h:rows[i].map(x=>String(x??''))}}throw Error('Header row not found. The workbook needs a Name column plus columns like Service / GPF / IFHRMS / Amount.')}
 function withTimeout(pr,ms){return Promise.race([pr,new Promise((_,rej)=>setTimeout(()=>rej(new Error('timeout')),ms))])}
-function parsePayments(rows,file,salaryMonth,fee){let {i,h}=findHeaderLoose(rows),c={name:ix(h,['name of the ais officer','name of ais officer','officer name','name of the officer','name of officer','employee name','official name','name']),service:ix(h,['service','all india service']),gpf:ix(h,['gpf no/pran','gpf no','gpf/pran','gpf account no','pran no','pran']),ifhrms:ix(h,['ifhrms no','ifhrms number','ifhrms id','ifhrms']),amount:ix(h,['amount of aigis deducted','amount of gis deducted','gis amount','subscription amount','amount deducted','amount']),month:ix(h,['month & year for which deducted','month and year for which deducted','deduction month','month/year','month for which deducted','subscription month']),district:ix(h,['district','district name','treasury','pao']),designation:ix(h,['designation','post'])};let result=[];for(let n=i+1;n<rows.length;n++){let r=rows[n],name=String(r[c.name]??'').trim();if(!name)continue;let months=c.month>=0?parseMonths(r[c.month]):[];let previous=[];h.forEach((head,j)=>{let nh=norm(head);if(/previous|prev month|arrear/.test(nh)){let v=r[j];let found=parseMonths(head).concat(parseMonths(v));if(!found.length&&v!==''&&v!==null&&v!==undefined&&String(v).toLowerCase()!=='no'&&String(v)!=='0'){let d=new Date(salaryMonth+'-01T00:00:00');d.setMonth(d.getMonth()-1);found.push(d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0'))}previous.push(...found)}});months=[...new Set([...months,...previous])];if(!months.length)months=[salaryMonth];let amount=c.amount>=0?Number(String(r[c.amount]).replace(/[^\d.]/g,''))||fee:fee;let sv=c.service>=0?String(r[c.service]||'').toUpperCase():'';for(let month of months)result.push({rid:'R'+Date.now()+'-'+n+'-'+month,name,service:sv,gpf:c.gpf>=0?String(r[c.gpf]||''):'',ifhrms:c.ifhrms>=0?String(r[c.ifhrms]||''):'',district:c.district>=0?String(r[c.district]||''):'',designation:c.designation>=0?String(r[c.designation]||''):'',month,salaryMonth,amount,token:pickVal(h,r,['token no','token number','token']),settlementDate:pickVal(h,r,['settlement date','date of settlement']),office:pickVal(h,r,['office','name of office']),details:Object.fromEntries(h.map((k,j)=>[String(k||('Column '+(j+1))),String(r[j]??'')]).filter(([k,v])=>k&&v!=='')),file,row:n+1,fee})}return result}
+function parsePayments(rows,file,salaryMonth,fee){let {i,h}=findHeaderLoose(rows),c={name:ix(h,['name of the ais officer','name of ais officer','name of the as officer','officer name','name of the officer','name of officer','employee name','official name','name']),service:ix(h,['service','service (ias ips ifs)','all india service']),gpf:ix(h,['gpf no/pran','gpf no pran','gpf no','gpf/pran','gpf account no','gpf number','pran no','pran']),ifhrms:ix(h,['ifhrms no','ifhrms number','ifhrms id','ifhrms no.','ifhrms']),amount:ix(h,['amount of aigis deducted','amount of gis deducted','gis amount','subscription amount','amount deducted','amount']),month:ix(h,['month & year for which deducted','month and year for which deducted','deduction month','month/year','month for which deducted','subscription month']),district:ix(h,['district','district name','name of the office in which the ais officer is serving','office in which serving','treasury','pao']),designation:ix(h,['designation','post'])};let result=[];for(let n=i+1;n<rows.length;n++){let r=rows[n],name=String(r[c.name]??'').trim();if(!name)continue;let months=c.month>=0?parseMonths(r[c.month]):[];let previous=[];h.forEach((head,j)=>{let nh=norm(head);if(/previous|prev month|arrear/.test(nh)){let v=r[j];let found=parseMonths(head).concat(parseMonths(v));if(!found.length&&v!==''&&v!==null&&v!==undefined&&String(v).toLowerCase()!=='no'&&String(v)!=='0'){let d=new Date(salaryMonth+'-01T00:00:00');d.setMonth(d.getMonth()-1);found.push(d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0'))}previous.push(...found)}});months=[...new Set([...months,...previous])];if(!months.length)months=[salaryMonth];let amount=c.amount>=0?Number(String(r[c.amount]).replace(/[^\d.]/g,''))||fee:fee;let sv=c.service>=0?String(r[c.service]||'').toUpperCase():'';for(let month of months)result.push({rid:'R'+Date.now()+'-'+n+'-'+month,name,service:sv,gpf:c.gpf>=0?String(r[c.gpf]||''):'',ifhrms:c.ifhrms>=0?String(r[c.ifhrms]||''):'',district:c.district>=0?String(r[c.district]||''):'',designation:c.designation>=0?String(r[c.designation]||''):'',month,salaryMonth,amount,token:pickVal(h,r,['token no','token number','token']),settlementDate:pickVal(h,r,['settlement date','date of settlement']),office:pickVal(h,r,['office','name of office']),details:Object.fromEntries(h.map((k,j)=>[String(k||('Column '+(j+1))),String(r[j]??'')]).filter(([k,v])=>k&&v!=='')),file,row:n+1,fee})}return result}
 function candidatesFor(p){return db.master.filter(m=>!p.service||p.service==='AIS'||m.service===p.service).map(m=>{let nameScore=sim(m.name,p.name),ids=[['gpf',m.gpf,p.gpf],['ifhrms',m.ifhrms,p.ifhrms],['id',m.id,p.id]].filter(x=>x[1]&&x[2]);let idMatch=ids.some(x=>idNorm(x[1])===idNorm(x[2]));let conflict=ids.some(x=>idNorm(x[1])!==idNorm(x[2]));let score=idMatch?100:nameScore;return {uid:m.uid,name:m.name,service:m.service,id:m.id,gpf:m.gpf,ifhrms:m.ifhrms,designation:m.designation,score:Math.round(score),nameScore:Math.round(nameScore),idMatch,conflict}}).filter(x=>x.score>=55).sort((a,b)=>b.score-a.score)}
 function paymentEventKey(p){return [p.salaryMonth,p.month,norm(p.name),idNorm(p.gpf),idNorm(p.ifhrms),p.amount,p.file,p.row].join('|')}
 $('paymentFile').onchange=e=>{$('paymentName').textContent=e.target.files[0]?.name||'No file selected'};
@@ -1683,17 +1683,38 @@ function subsLoadOcr(){
 }
 /* OCR scanned pages into the same positioned text-item format used by the native PDF table reader. */
 async function subsOcrPdfPage(pdfPage,pageNo,Tesseract){
-  const scale=2.4,vp=pdfPage.getViewport({scale});
-  const canvas=document.createElement('canvas');canvas.width=Math.ceil(vp.width);canvas.height=Math.ceil(vp.height);
-  const ctx=canvas.getContext('2d',{willReadFrequently:true});
-  await pdfPage.render({canvasContext:ctx,viewport:vp}).promise;
-  const result=await Tesseract.recognize(canvas,'eng');
-  const words=(result.data&&result.data.words)||[];
-  const items=words.filter(w=>w.text&&w.text.trim()&&(w.confidence===undefined||w.confidence>=25)).map(w=>({
+  const scale=2.8,vp=pdfPage.getViewport({scale});
+  const base=document.createElement('canvas');base.width=Math.ceil(vp.width);base.height=Math.ceil(vp.height);
+  const bctx=base.getContext('2d',{willReadFrequently:true});
+  await pdfPage.render({canvasContext:bctx,viewport:vp}).promise;
+  /* Scanned treasury PDFs are often landscape tables embedded sideways in portrait pages.
+     OCR all four orientations and retain the orientation whose text looks most like a table header. */
+  const candidates=[];
+  for(const deg of [0,90,180,270]){
+    const c=document.createElement('canvas');
+    c.width=(deg===90||deg===270)?base.height:base.width;
+    c.height=(deg===90||deg===270)?base.width:base.height;
+    const cx=c.getContext('2d',{willReadFrequently:true});
+    if(deg===90){cx.translate(c.width,0);cx.rotate(Math.PI/2)}
+    else if(deg===180){cx.translate(c.width,c.height);cx.rotate(Math.PI)}
+    else if(deg===270){cx.translate(0,c.height);cx.rotate(-Math.PI/2)}
+    cx.drawImage(base,0,0);
+    const result=await Tesseract.recognize(c,'eng');
+    const words=(result.data&&result.data.words)||[];
+    const txt=words.map(w=>(w.text||'').toLowerCase()).join(' ');
+    const tests=[/name/,/service|ias|ips|ifs/,/gpf|pran/,/ifhrms/,/designation/,/district|office/];
+    const score=tests.reduce((n,re)=>n+(re.test(txt)?1:0),0)+(words.length>25?1:0);
+    candidates.push({score,deg,c,words});
+    if(score>=6)break;
+  }
+  candidates.sort((a,b)=>b.score-a.score);
+  const best=candidates[0]||{words:[],c:base};
+  const items=best.words.filter(w=>w.text&&w.text.trim()&&(w.confidence===undefined||w.confidence>=18)).map(w=>({
     s:w.text.trim(),x:(w.bbox.x0||0)/scale,y:(w.bbox.y0||0)/scale,w:Math.max(1,((w.bbox.x1||0)-(w.bbox.x0||0))/scale)
   }));
-  canvas.width=canvas.height=1;
-  return {no:pageNo,items};
+  base.width=base.height=1;
+  candidates.forEach(v=>{v.c.width=v.c.height=1});
+  return {no:pageNo,items,ocrRotation:best.deg,ocrScore:best.score};
 }
 async function subsParsePdf(f,month){
   const pdfjs=await subsLoadPdfJs();

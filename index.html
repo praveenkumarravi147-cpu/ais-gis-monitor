@@ -410,7 +410,7 @@ html.dark-mode tr.itfrow:hover td{background:#1f2e45}html.dark-mode tr.itfbad td
 <body class="auth-pending"><script>try{if(localStorage.getItem("aisgis_signed_in")==="1")document.documentElement.classList.add("aisgis-cached-session");if(localStorage.getItem("aisgis_last_admin_nav")==="1")document.documentElement.classList.add("aisgis-cached-admin")}catch(e){}</script><div class="layout">
 <aside class="side"><div class="brand"><img class="tnemb sbemb" alt="Tamil Nadu Government emblem"><span>AISGIS MONITORING PORTAL<small>Treasuries & Accounts · Tamil Nadu</small></span></div><nav class="nav">
 <button class="active" data-view="dashboard">▦ Dashboard</button>
-<div class="navgrp" id="grpAisgis"><div class="navhead" role="button" tabindex="0">◈ AISGIS <i>▾</i></div><div class="navsub"><button data-view="master">♙ Master Data</button><button data-view="upload">⇧ Monthly Upload</button><button data-view="review">☷ Match Review</button><button data-view="history">▤ Officer History & Reports</button></div></div>
+<div class="navgrp" id="grpAisgis"><div class="navhead" role="button" tabindex="0">◈ AISGIS <i>▾</i></div><div class="navsub"><button data-view="master">♙ Master Data</button><button data-view="upload">⇧ Monthly Upload</button><button data-view="subs">▣ District Submissions</button><button data-view="review">☷ Match Review</button><button data-view="history">▤ Officer History & Reports</button></div></div>
 <div class="navgrp" id="grpItf"><div class="navhead" role="button" tabindex="0">⌗ IT FILING <i>▾</i></div><div class="navsub"><button data-view="itfiling" data-itab="g24">▤ Form 24G · Monthly</button><button data-view="itfiling" data-itab="q24">▥ Form 24Q · Quarterly</button></div></div>
 <button data-view="backup">⛁ Backup & Restore</button><button data-view="users" id="usersNav" style="display:none" aria-hidden="true">♙ User Access</button><button data-view="audit" id="auditNav" style="display:none">☰ Audit Log</button></nav><div class="creator"><div class="chead">PAGES BY PRAVEEN</div><div id="praveenPages"></div><div class="cby">Site created by PRAVEEN</div></div><div class="sidefoot">AIS Group Insurance Scheme<br>Monthly subscription monitoring<br>Browser-based workspace</div></aside>
 <div class="scrim" id="scrim"></div><main class="main"><header class="top"><div class="hdrwrap"><button class="menubtn" id="menuBtn" type="button" aria-label="Open menu" aria-expanded="false">☰</button><div><img class="tnemb hdremb" alt="Tamil Nadu Government emblem"><div class="eyebrow">DEPARTMENT MONITORING PORTAL</div><h1 id="title">Dashboard overview</h1><div class="muted" id="subtitle">One permanent master register · cumulative monthly reconciliation</div></div></div><div class="authbar"><span class="authstatus" id="authStatus">Connecting…</span><button class="btn" id="signOutBtn" onclick="signOutUser()" style="display:none">Sign out</button><button class="iconbtn" id="settingsBtn" type="button" onclick="openSettings()" aria-label="Settings" aria-haspopup="dialog" title="Settings"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9 a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3 a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06 a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg></button></div></header>
@@ -492,6 +492,27 @@ html.dark-mode tr.itfrow:hover td{background:#1f2e45}html.dark-mode tr.itfbad td
 <div class="field"><label>Search name</label><input id="rvSearch" placeholder="Type name"></div></div>
 <div class="row" style="margin-bottom:12px"><button class="btn dark" onclick="rematchPending()">Re-run auto match (<span id="thrTxt">90</span>%+)</button><button class="btn" onclick="exportReview()">↓ Download this list (Excel)</button></div>
 <div id="reviewList"><div class="empty">No possible matches waiting for review.</div></div></div>
+</section>
+
+<section class="view" id="subs">
+<div class="panel edit-only"><div class="panelhead"><h2>Add one District / PAO monthly Excel</h2><span class="pill neutral">Temporary file · not stored</span></div>
+<div class="notice info">Select the AISGIS monthly subscription Excel received from one District Treasury / PAO, click <b>Preview</b>, check the details, choose the District / PAO and click <b>Save</b>. Only the officer details are saved. The Excel file itself is read inside your browser and is <b>never stored</b> on the server or in cloud storage, so there is nothing to delete afterwards.</div>
+<div class="row"><div class="field"><label>Salary month</label><input type="month" id="subsMonth"></div></div>
+<label class="drop"><span><strong>Select District / PAO Excel</strong><small>One district's monthly subscription workbook (.xlsx, .xls) or CSV</small></span><input type="file" id="subsFile" accept=".xlsx,.xls,.csv"></label><div class="small" id="subsName">No file selected</div>
+<div style="margin-top:10px"><button class="btn primary" id="subsPreviewBtn" type="button" onclick="subsPreview()">Preview</button></div>
+<div id="subsPreviewBox" class="hide" style="margin-top:14px"></div></div>
+<div class="panel"><div class="panelhead"><h2>District / PAO submission status</h2><span class="pill neutral" id="subsCount">0 of 0 submitted</span></div>
+<div class="row" style="margin-bottom:8px"><div class="field"><label>Salary month</label><select id="subsViewMonth"></select></div><div class="field"><label>Show</label><select id="subsStatus"><option value="">All districts / PAOs</option><option value="S">Submitted only</option><option value="P">Pending only</option></select></div><div class="field"><label>Search District / PAO</label><input class="search" id="subsSearch" placeholder="Type name"></div></div>
+<div class="row" style="margin-bottom:10px;align-items:center"><span class="small" style="flex:0 0 auto">Service:</span><div id="subsSvBtns" style="display:flex;gap:6px;flex-wrap:wrap;flex:1"><button type="button" class="btn dark" data-sv="">All</button><button type="button" class="btn" data-sv="IAS">IAS only</button><button type="button" class="btn" data-sv="IPS">IPS only</button><button type="button" class="btn" data-sv="IFS">IFS only</button></div></div>
+<div id="subsCards"></div>
+<div class="row" style="margin:10px 0"><button class="btn dark" type="button" onclick="subsDownloadStatus()">↓ Status report (Excel)</button><button class="btn primary" type="button" onclick="subsDownloadOfficers()">↓ All officer details – one master Excel</button></div>
+<div class="tablewrap"><table><thead id="subsHead"></thead><tbody id="subsRows"><tr><td class="empty">No data yet.</td></tr></tbody></table></div>
+<p class="small">Downloads follow the service button selected above (All / IAS only / IPS only / IFS only).</p></div>
+<div class="panel edit-only"><div class="panelhead"><h2>District Treasury / PAO list</h2><span class="pill neutral" id="subsListCount">0</span></div>
+<p class="small">This list decides which districts / PAOs show as <b>Pending</b>. It starts with the 38 Tamil Nadu districts. Add your PAOs (for example Chennai PAOs / Sub-PAOs) or remove entries you do not need.</p>
+<div class="row" style="align-items:flex-end"><div class="field"><label>Add District / PAO</label><input id="subsNewDist" placeholder="e.g. Chennai PAO (South)"></div><div class="field" style="flex:0 0 auto"><button class="btn primary" type="button" onclick="subsAddDistrict()">+ Add</button></div></div>
+<div id="subsList" style="display:flex;flex-wrap:wrap;gap:6px;margin:8px 0"></div>
+<button class="btn danger" type="button" onclick="subsResetList()">Reset to the 38 districts</button></div>
 </section>
 
 <section class="view edit-only" id="backup">
@@ -1095,7 +1116,7 @@ function save(){
   if(cloudReady&&canEditData()){clearTimeout(cloudWriteTimer);cloudWriteTimer=setTimeout(pushSharedData,500);}
 }
 function load(){try{db={...db,...JSON.parse(localStorage.getItem(DB)||'{}')}}catch(e){}}
-function go(v){if(!canEditData()&&['master','upload','review','backup','users'].includes(v))return;if((v==='users'||v==='audit')&&!isSuperAdminUser())return;document.querySelectorAll('.view').forEach(x=>x.classList.toggle('active',x.id===v));document.querySelectorAll('.nav button').forEach(x=>x.classList.toggle('active',x.dataset.view===v));let t={dashboard:['Dashboard overview','One permanent master register · cumulative monthly reconciliation'],master:['Master Data Management','Upload IAS / IPS / IFS once · replace only when the official list changes'],upload:['Monthly Upload & Reconciliation','Upload salary-month deduction details only'],review:['Match Review','Manually confirm ambiguous officer-name matches'],history:['Officer History & Reports','Month-wise payment status, district reports, upload corrections and arrears remarks'],backup:['Backup & Restore','Download or restore the complete portal data'],audit:['Audit Log','Record of uploads, matches, deletions and access changes'],users:['User Access Management','Approve Google accounts and assign Admin / Viewer roles'],itfiling:['IT Filing Monitoring','Form 24G (monthly) and Form 24Q (quarterly) TDS filing status of PAOs / DTs']};$('title').textContent=t[v][0];$('subtitle').textContent=t[v][1];renderAll();if(v==='users')refreshUsers();if(v==='backup')renderBackup();if(window.itfAfterGo)window.itfAfterGo(v)}
+function go(v){if(!canEditData()&&['master','upload','review','backup','users'].includes(v))return;if((v==='users'||v==='audit')&&!isSuperAdminUser())return;document.querySelectorAll('.view').forEach(x=>x.classList.toggle('active',x.id===v));document.querySelectorAll('.nav button').forEach(x=>x.classList.toggle('active',x.dataset.view===v));let t={dashboard:['Dashboard overview','One permanent master register · cumulative monthly reconciliation'],master:['Master Data Management','Upload IAS / IPS / IFS once · replace only when the official list changes'],upload:['Monthly Upload & Reconciliation','Upload salary-month deduction details only'],subs:['District Submissions','District / PAO-wise monthly AISGIS status · IAS, IPS and IFS counts'],review:['Match Review','Manually confirm ambiguous officer-name matches'],history:['Officer History & Reports','Month-wise payment status, district reports, upload corrections and arrears remarks'],backup:['Backup & Restore','Download or restore the complete portal data'],audit:['Audit Log','Record of uploads, matches, deletions and access changes'],users:['User Access Management','Approve Google accounts and assign Admin / Viewer roles'],itfiling:['IT Filing Monitoring','Form 24G (monthly) and Form 24Q (quarterly) TDS filing status of PAOs / DTs']};$('title').textContent=t[v][0];$('subtitle').textContent=t[v][1];renderAll();if(v==='users')refreshUsers();if(v==='backup')renderBackup();if(window.itfAfterGo)window.itfAfterGo(v)}
 document.querySelectorAll('.nav button').forEach(b=>{if(b.dataset.view)b.onclick=()=>{if(b.dataset.itab&&window.itfSetTab)window.itfSetTab(b.dataset.itab);go(b.dataset.view)}});
 function norm(s){return String(s??'').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/\([^)]*\)/g,' ').replace(/\b(dr|thiru|tmt|selvi|shri|sri|smt|mr|mrs|ms|miss|kumari)\b/g,' ').replace(/[^a-z0-9]/g,' ').replace(/\s+/g,' ').trim()}
 function core(s){return norm(s).split(' ').filter(t=>t.length>1).join(' ')}
@@ -1509,7 +1530,165 @@ $('retireFilter').onchange=renderRetirement;$('retireService').onchange=renderRe
 /* ===== History sub-tabs ===== */
 function histTab(id){document.querySelectorAll('#history .hpane').forEach(p=>p.classList.toggle('active',p.id===id));document.querySelectorAll('#histTabs .htab').forEach(b=>b.classList.toggle('active',b.dataset.h===id))}
 document.querySelectorAll('#histTabs .htab').forEach(b=>b.addEventListener('click',()=>histTab(b.dataset.h)));
-function renderAll(){renderDashboard();renderRetirement();renderMaster();renderReview();renderHistory();renderUploadRegister();renderDistrict()}
+/* ===== District-wise monthly AISGIS submissions (temporary Excel, details only saved) ===== */
+const GIS_DEFAULT_DISTRICTS=['Ariyalur','Chengalpattu','Chennai','Coimbatore','Cuddalore','Dharmapuri','Dindigul','Erode','Kallakurichi','Kancheepuram','Kanniyakumari','Karur','Krishnagiri','Madurai','Mayiladuthurai','Nagapattinam','Namakkal','Nilgiris','Perambalur','Pudukkottai','Ramanathapuram','Ranipet','Salem','Sivaganga','Tenkasi','Thanjavur','Theni','Thoothukudi','Tiruchirappalli','Tirunelveli','Tirupathur','Tiruppur','Tiruvallur','Tiruvannamalai','Tiruvarur','Vellore','Villupuram','Virudhunagar'];
+const GIS_ALIAS={tuticorin:'thoothukudi',trichy:'tiruchirappalli',tiruchirapalli:'tiruchirappalli',trichirappalli:'tiruchirappalli',thenilgiris:'nilgiris',udhagamandalam:'nilgiris',ooty:'nilgiris',kanchipuram:'kancheepuram',thiruvannamalai:'tiruvannamalai',nagapatinam:'nagapattinam',thiruvallur:'tiruvallur',viluppuram:'villupuram',pudukkottai:'pudukkottai',tirupattur:'tirupathur',kanyakumari:'kanniyakumari'};
+let subsPrev=null,subsSv='';
+function gisState(){if(!db.gis||typeof db.gis!=='object')db.gis={};if(!Array.isArray(db.gis.subs))db.gis.subs=[];if(!Array.isArray(db.gis.districts)||!db.gis.districts.length)db.gis.districts=GIS_DEFAULT_DISTRICTS.slice();return db.gis}
+function subsSvc(v){let s=String(v||'').toUpperCase().replace(/[^A-Z]/g,'');if(s.startsWith('IAS'))return 'IAS';if(s.startsWith('IPS'))return 'IPS';if(s.startsWith('IFS')||s.startsWith('IFOS'))return 'IFS';return ''}
+function subsDefaultMonth(){const now=new Date(),p=n=>String(n).padStart(2,'0'),ms=d=>d.getFullYear()+'-'+p(d.getMonth()+1),m=SETTINGS.uploadMonthMode;if(m==='previous')return ms(new Date(now.getFullYear(),now.getMonth()-1,1));if(m==='last'&&SETTINGS.lastSalaryMonth)return SETTINGS.lastSalaryMonth;return ms(now)}
+function subsCounts(list){const c={IAS:0,IPS:0,IFS:0,Unknown:0,total:0};list.forEach(o=>{const k=['IAS','IPS','IFS'].includes(o.service)?o.service:'Unknown';c[k]++;c.total++});return c}
+function subsBuild(parsed){
+  const byRow=new Map();
+  parsed.forEach(p=>{let o=byRow.get(p.row);if(!o){o={p,months:[]};byRow.set(p.row,o)}if(!o.months.includes(p.month))o.months.push(p.month)});
+  const out=[];
+  byRow.forEach(o=>{const p=o.p;let sv=subsSvc(p.service);
+    if(!sv&&db.master.length){try{const d=autoDecide(candidatesFor(p));if(d&&d.uid){const m=db.master.find(x=>x.uid===d.uid);if(m)sv=m.service}}catch(e){}}
+    out.push({name:p.name,service:sv||'Unknown',gpf:p.gpf,ifhrms:p.ifhrms,designation:p.designation,district:p.district,amount:p.amount,months:o.months.slice().sort(),details:p.details||{}})});
+  return out}
+function subsSuggest(officers,fileName){
+  const list=gisState().districts,k=s=>String(s||'').toLowerCase().replace(/[^a-z]/g,'');
+  const cnt={};officers.forEach(o=>{const d=String(o.district||'').trim();if(d)cnt[d]=(cnt[d]||0)+1});
+  const cands=Object.keys(cnt).sort((a,b)=>cnt[b]-cnt[a]).concat([fileName]);
+  for(const c of cands){let t=k(c);Object.keys(GIS_ALIAS).forEach(a=>{if(t.includes(a))t=t.replace(a,GIS_ALIAS[a])});
+    let best='',bl=0;list.forEach(li=>{const kk=k(li);if(kk&&t.includes(kk)&&kk.length>bl){best=li;bl=kk.length}});if(best)return best}
+  return ''}
+async function subsPreview(){
+  const f=$('subsFile').files[0],month=$('subsMonth').value,box=$('subsPreviewBox'),btn=$('subsPreviewBtn');
+  if(!f||!month)return notify('Select the salary month and the District / PAO Excel file first.');
+  btn.disabled=true;btn.textContent='Reading…';
+  try{
+    const wb=XLSX.read(await f.arrayBuffer(),{type:'array',cellDates:true});
+    let parsed=null,sheet='',lastErr=null;
+    for(const nm of wb.SheetNames){try{const rows=XLSX.utils.sheet_to_json(wb.Sheets[nm],{header:1,defval:'',raw:false});const r=parsePayments(rows,f.name,month,SETTINGS.fee||120);if(r.length){parsed=r;sheet=nm;break}}catch(e){lastErr=e}}
+    if(!parsed)throw lastErr||new Error('No officer rows found in this workbook.');
+    const officers=subsBuild(parsed);
+    subsPrev={file:f.name,sheet,month,officers,suggest:subsSuggest(officers,f.name)};
+    subsRenderPreview();
+  }catch(e){console.error(e);subsPrev=null;box.classList.remove('hide');box.innerHTML='<div class="notice" style="background:#fef2f2;border-color:#fecaca;color:#991b1b"><b>Could not read this file:</b> '+esc(e.message||String(e))+'</div>'}
+  finally{btn.disabled=false;btn.textContent='Preview'}
+}
+function subsRenderPreview(){
+  const P=subsPrev,box=$('subsPreviewBox');if(!P)return;
+  const c=subsCounts(P.officers),G=gisState();
+  const cols=[];P.officers.forEach(o=>Object.keys(o.details||{}).forEach(k=>{if(!cols.includes(k))cols.push(k)}));
+  const head='<tr><th class="sno">S.NO</th><th>Service*</th>'+cols.map(k=>'<th>'+esc(k)+'</th>').join('')+'</tr>';
+  const body=P.officers.map((o,i)=>'<tr><td class="sno">'+(i+1)+'</td><td>'+(o.service==='Unknown'?'<span class="pill review">Unknown</span>':'<b>'+esc(o.service)+'</b>')+'</td>'+cols.map(k=>'<td>'+esc((o.details||{})[k]??'')+'</td>').join('')+'</tr>').join('');
+  const opts='<option value="">— Select District / PAO —</option>'+G.districts.map(d=>'<option value="'+esc(d)+'"'+(d===P.suggest?' selected':'')+'>'+esc(d)+'</option>').join('');
+  box.classList.remove('hide');
+  box.innerHTML='<div class="notice good"><b>'+esc(P.file)+'</b> · sheet “'+esc(P.sheet)+'” · salary month <b>'+esc(monthLabel(P.month))+'</b><br><b>'+c.total+'</b> officers read: IAS <b>'+c.IAS+'</b> · IPS <b>'+c.IPS+'</b> · IFS <b>'+c.IFS+'</b>'+(c.Unknown?' · Unknown service <b>'+c.Unknown+'</b>':'')+'</div>'
+  +'<div class="tablewrap" style="max-height:420px;overflow:auto"><table><thead>'+head+'</thead><tbody>'+body+'</tbody></table></div>'
+  +'<p class="small">*Service is taken from the Excel; if blank, it is found from the master list.'+(c.Unknown?' “Unknown” officers are not in IAS / IPS / IFS counts.':'')+'</p>'
+  +'<div class="row" style="align-items:flex-end"><div class="field"><label>Which District / PAO is this Excel from?'+(P.suggest?' <span class="small">(auto-selected from the file – change if wrong)</span>':'')+'</label><select id="subsDistrict">'+opts+'</select></div></div>'
+  +'<div class="row" style="margin-top:8px"><button class="btn primary" type="button" onclick="subsSave()">✔ Confirm & Save as submitted</button><button class="btn" type="button" onclick="subsCancel()">Cancel</button></div>'
+  +'<p class="small">After Save, only these officer details are kept. The uploaded Excel is not stored anywhere.</p>';
+  try{box.scrollIntoView({behavior:'smooth',block:'nearest'})}catch(e){}
+}
+function subsCancel(){subsPrev=null;$('subsFile').value='';$('subsName').textContent='No file selected';const b=$('subsPreviewBox');b.classList.add('hide');b.innerHTML=''}
+function subsSave(){
+  const P=subsPrev;if(!P)return notify('Preview an Excel first.');
+  const d=($('subsDistrict')||{}).value;if(!d)return notify('Select the District / PAO for this Excel.');
+  const G=gisState(),ex=G.subs.findIndex(s=>s.month===P.month&&s.district===d);
+  if(ex>=0&&!confirm(d+' is already marked submitted for '+monthLabel(P.month)+'.\n\nReplace the earlier details with this Excel?'))return;
+  const counts=subsCounts(P.officers);
+  const rec={id:'DS'+Date.now()+'-'+Math.random().toString(36).slice(2,6),month:P.month,district:d,file:P.file,time:new Date().toISOString(),by:(currentUser&&currentUser.email)||'',rows:P.officers.length,counts,officers:P.officers};
+  if(ex>=0)G.subs.splice(ex,1);
+  G.subs.push(rec);save();
+  const month=P.month;subsCancel();
+  const vm=$('subsViewMonth');if(vm){if(![...vm.options].some(o=>o.value===month)){const o=document.createElement('option');o.value=o.textContent=month;vm.appendChild(o)}vm.value=month}
+  renderSubs();
+  try{audit('District submission',d+' · '+monthLabel(month)+' · '+rec.rows+' officers (IAS '+counts.IAS+', IPS '+counts.IPS+', IFS '+counts.IFS+')')}catch(e){}
+  notify(d+' marked as submitted for '+monthLabel(month),'success');
+}
+function subsDelete(id){
+  const G=gisState(),i=G.subs.findIndex(s=>s.id===id);if(i<0)return;const s=G.subs[i];
+  if(!confirm('Remove the saved submission of '+s.district+' for '+monthLabel(s.month)+'?\n\nThe district will show as Pending again.'))return;
+  G.subs.splice(i,1);save();renderSubs();try{audit('District submission removed',s.district+' · '+monthLabel(s.month))}catch(e){}
+}
+function subsNames(G){const set=[...G.districts];G.subs.forEach(s=>{if(!set.includes(s.district))set.push(s.district)});return set}
+function subsMonthRecs(month){const m={};gisState().subs.filter(s=>s.month===month).forEach(s=>m[s.district]=s);return m}
+function subsFilterOfficers(rec){return subsSv?rec.officers.filter(o=>o.service===subsSv):rec.officers}
+function renderSubs(){
+  try{
+    const sel=$('subsViewMonth');if(!sel)return;
+    const G=gisState();
+    let months=[...new Set(G.subs.map(s=>s.month))];const dm=subsDefaultMonth();if(!months.includes(dm))months.push(dm);months.sort().reverse();
+    const old=sel.value;sel.innerHTML=months.map(m=>'<option value="'+m+'">'+esc(monthLabel(m))+'</option>').join('');
+    sel.value=months.includes(old)?old:(G.subs.length?[...new Set(G.subs.map(s=>s.month))].sort().reverse()[0]:dm);
+    const month=sel.value,recs=subsMonthRecs(month),names=subsNames(G),status=$('subsStatus').value,q=norm($('subsSearch').value);
+    document.querySelectorAll('#subsSvBtns button').forEach(b=>b.classList.toggle('dark',b.dataset.sv===subsSv));
+    const all=names.map(n=>({n,r:recs[n]||null})),submitted=all.filter(x=>x.r).length,pending=all.length-submitted;
+    const allOff=[];all.forEach(x=>{if(x.r)x.r.officers.forEach(o=>allOff.push(o))});const tc=subsCounts(allOff);
+    const shownTotal=subsSv?tc[subsSv]:tc.total;
+    $('subsCount').textContent=submitted+' of '+all.length+' submitted';
+    $('subsCards').innerHTML='<div class="cards"><div class="metric"><small>Districts / PAOs</small><strong>'+all.length+'</strong><em>In your list</em></div><div class="metric"><small>Submitted</small><strong>'+submitted+'</strong><em>'+esc(monthLabel(month))+'</em></div><div class="metric"><small>Pending</small><strong>'+pending+'</strong><em>Not yet submitted</em></div><div class="metric"><small>Officers'+(subsSv?' ('+subsSv+')':'')+'</small><strong>'+shownTotal+'</strong><em>From submitted districts</em></div></div><div class="cards3"><div class="metric"><small>IAS</small><strong>'+tc.IAS+'</strong><em>Officers</em></div><div class="metric"><small>IPS</small><strong>'+tc.IPS+'</strong><em>Officers</em></div><div class="metric"><small>IFS</small><strong>'+tc.IFS+'</strong><em>Officers</em></div></div>';
+    const rows=all.filter(x=>(status==='S'?x.r:status==='P'?!x.r:true)&&(!q||norm(x.n).includes(q)));
+    const svs=subsSv?[subsSv]:['IAS','IPS','IFS'];
+    $('subsHead').innerHTML='<tr><th class="sno">S.NO</th><th>District / PAO</th><th>Status</th>'+svs.map(s=>'<th>'+s+'</th>').join('')+(subsSv?'':'<th>Total</th>')+'<th>Submitted on</th><th>Excel name</th><th>Action</th></tr>';
+    const cs=svs.length+(subsSv?0:1)+3;let tot={IAS:0,IPS:0,IFS:0,total:0};
+    $('subsRows').innerHTML=rows.map((x,i)=>{
+      const r=x.r,c=r?r.counts||subsCounts(r.officers):null;
+      if(c){tot.IAS+=c.IAS;tot.IPS+=c.IPS;tot.IFS+=c.IFS;tot.total+=c.total}
+      return '<tr><td class="sno">'+(i+1)+'</td><td><b>'+esc(x.n)+'</b></td><td>'+(r?'<span class="pill ok">Submitted</span>':'<span class="pill bad">Pending</span>')+'</td>'
+      +svs.map(s=>'<td>'+(c?c[s]:'—')+'</td>').join('')+(subsSv?'':'<td>'+(c?'<b>'+c.total+'</b>':'—')+'</td>')
+      +'<td>'+(r?esc(new Date(r.time).toLocaleString('en-IN',{day:'2-digit',month:'short',year:'numeric',hour:'2-digit',minute:'2-digit'})):'—')+'</td><td>'+(r?esc(r.file):'—')+'</td>'
+      +'<td>'+(r?'<button class="btn" type="button" onclick="subsView(\''+r.id+'\')">View</button> <button class="btn" type="button" onclick="subsDownloadOne(\''+r.id+'\')">↓</button> <button class="btn danger edit-only" type="button" onclick="subsDelete(\''+r.id+'\')">Remove</button>':'')+'</td></tr>'}).join('')
+      +(rows.length?'<tr style="font-weight:800"><td></td><td>Total</td><td></td>'+svs.map(s=>'<td>'+tot[s]+'</td>').join('')+(subsSv?'':'<td>'+tot.total+'</td>')+'<td></td><td></td><td></td></tr>':'<tr><td colspan="'+(cs+3)+'" class="empty">No districts / PAOs to show.</td></tr>');
+    $('subsListCount').textContent=G.districts.length+' in list';
+    $('subsList').innerHTML=G.districts.map((d,i)=>'<span class="pill neutral" style="display:inline-flex;align-items:center;gap:6px">'+esc(d)+' <a href="javascript:void(0)" onclick="subsRemoveDistrict('+i+')" title="Remove" style="text-decoration:none;color:var(--red)">✕</a></span>').join('');
+  }catch(e){console.error('District submissions render failed',e)}
+}
+function subsView(id){
+  const r=gisState().subs.find(s=>s.id===id);if(!r)return;
+  const list=subsFilterOfficers(r),c=subsCounts(r.officers);
+  $('modalTitle').textContent=r.district+' · '+monthLabel(r.month)+(subsSv?' · '+subsSv+' only':'');
+  $('modalBody').innerHTML='<div class="notice info">'+r.officers.length+' officers: IAS <b>'+c.IAS+'</b> · IPS <b>'+c.IPS+'</b> · IFS <b>'+c.IFS+'</b>'+(c.Unknown?' · Unknown <b>'+c.Unknown+'</b>':'')+'<br><span class="small">Excel name: '+esc(r.file)+' (file not stored)</span></div><div class="row" style="margin:8px 0"><button class="btn primary" type="button" onclick="subsDownloadOne(\''+r.id+'\')">↓ Download this district (Excel)</button></div><div class="tablewrap"><table><thead><tr><th class="sno">S.NO</th><th>Name</th><th>Service</th><th>GPF / PRAN</th><th>IFHRMS</th><th>Designation</th><th>Amount (₹)</th><th>Deduction month(s)</th></tr></thead><tbody>'+(list.map((o,i)=>'<tr><td class="sno">'+(i+1)+'</td><td>'+esc(o.name)+'</td><td>'+esc(o.service)+'</td><td>'+esc(o.gpf)+'</td><td>'+esc(o.ifhrms)+'</td><td>'+esc(o.designation)+'</td><td>'+esc(o.amount)+'</td><td>'+esc(o.months.map(monthLabel).join(', '))+'</td></tr>').join('')||'<tr><td colspan="8" class="empty">No '+(subsSv||'')+' officers in this file.</td></tr>')+'</tbody></table></div>';
+  document.querySelector('#officerModal .modalbox').classList.add('wide');$('officerModal').classList.add('show');
+}
+function subsOfficerRows(recs,sv){let n=0;const out=[];recs.forEach(r=>r.officers.forEach(o=>{if(sv&&o.service!==sv)return;out.push({'S.NO':++n,'District / PAO':r.district,'Name':o.name,'Service':o.service,'GPF / PRAN':o.gpf,'IFHRMS':o.ifhrms,'Designation':o.designation,'Amount (₹)':o.amount,'Deduction month(s)':o.months.map(monthLabel).join(', '),'Salary month':monthLabel(r.month),'Source Excel':r.file})}));return out}
+function subsDownloadOne(id){
+  const r=gisState().subs.find(s=>s.id===id);if(!r)return;const rows=subsOfficerRows([r],subsSv);
+  if(!rows.length)return notify('No '+(subsSv||'')+' officers to download.');
+  const wb=XLSX.utils.book_new();XLSX.utils.book_append_sheet(wb,XLSX.utils.json_to_sheet(rows),xlName(r.district).slice(0,31)||'District');
+  XLSX.writeFile(wb,'AISGIS_'+safeFileName(r.district)+'_'+r.month+(subsSv?'_'+subsSv:'')+'.xlsx');
+}
+function subsDownloadOfficers(){
+  const month=$('subsViewMonth').value,recs=Object.values(subsMonthRecs(month));
+  if(!recs.length)return notify('No district has submitted for '+monthLabel(month)+' yet.');
+  const wb=XLSX.utils.book_new(),add=(rows,name)=>{if(rows.length)XLSX.utils.book_append_sheet(wb,XLSX.utils.json_to_sheet(rows),name)};
+  if(subsSv)add(subsOfficerRows(recs,subsSv),subsSv);
+  else{add(subsOfficerRows(recs,''),'All');['IAS','IPS','IFS','Unknown'].forEach(s=>add(subsOfficerRows(recs,s),s))}
+  if(!wb.SheetNames.length)return notify('No '+(subsSv||'')+' officers found.');
+  XLSX.writeFile(wb,'AISGIS_Master_'+month+(subsSv?'_'+subsSv+'_only':'')+'.xlsx');
+}
+function subsDownloadStatus(){
+  const month=$('subsViewMonth').value,G=gisState(),recs=subsMonthRecs(month),names=subsNames(G);
+  const rows=names.map((n,i)=>{const r=recs[n],c=r?(r.counts||subsCounts(r.officers)):null,o={'S.NO':i+1,'District / PAO':n,'Status':r?'Submitted':'Pending'};
+    if(subsSv)o[subsSv]=c?c[subsSv]:'';else{o.IAS=c?c.IAS:'';o.IPS=c?c.IPS:'';o.IFS=c?c.IFS:'';o.Total=c?c.total:''}
+    o['Submitted on']=r?new Date(r.time).toLocaleString('en-IN'):'';o['Excel name']=r?r.file:'';return o});
+  const wb=XLSX.utils.book_new();XLSX.utils.book_append_sheet(wb,XLSX.utils.json_to_sheet(rows),'Status');
+  const pend=rows.filter(x=>x.Status==='Pending').map((x,i)=>({'S.NO':i+1,'District / PAO':x['District / PAO']}));
+  if(pend.length)XLSX.utils.book_append_sheet(wb,XLSX.utils.json_to_sheet(pend),'Pending');
+  XLSX.writeFile(wb,'AISGIS_District_Status_'+month+(subsSv?'_'+subsSv+'_only':'')+'.xlsx');
+}
+function subsAddDistrict(){
+  const inp=$('subsNewDist'),v=inp.value.trim();if(!v)return notify('Type the District / PAO name first.');
+  const G=gisState();if(G.districts.some(d=>d.toLowerCase()===v.toLowerCase()))return notify('That District / PAO is already in the list.');
+  G.districts.push(v);inp.value='';save();renderSubs();
+}
+function subsRemoveDistrict(i){
+  const G=gisState(),d=G.districts[i];if(d===undefined)return;
+  const has=G.subs.some(s=>s.district===d);
+  if(!confirm('Remove “'+d+'” from the list?'+(has?'\n\nIts saved submissions are kept and it will still appear in the status table.':'')))return;
+  G.districts.splice(i,1);save();renderSubs();
+}
+function subsResetList(){if(!confirm('Reset the list to the 38 Tamil Nadu districts? Added PAOs will be removed from the list (saved submissions are kept).'))return;gisState().districts=GIS_DEFAULT_DISTRICTS.slice();save();renderSubs()}
+$('subsMonth').value=subsDefaultMonth();
+$('subsFile').onchange=e=>{$('subsName').textContent=e.target.files[0]?.name||'No file selected';if(subsPrev)subsCancel2()};
+function subsCancel2(){subsPrev=null;const b=$('subsPreviewBox');b.classList.add('hide');b.innerHTML=''}
+$('subsViewMonth').onchange=renderSubs;$('subsStatus').onchange=renderSubs;$('subsSearch').oninput=renderSubs;
+document.querySelectorAll('#subsSvBtns button').forEach(b=>b.onclick=()=>{subsSv=b.dataset.sv;renderSubs()});
+function renderAll(){renderDashboard();renderRetirement();renderMaster();renderReview();renderHistory();renderUploadRegister();renderDistrict();renderSubs()}
 $('masterSearch').oninput=renderMaster;if($('masterStatusFilter'))$('masterStatusFilter').onchange=renderMaster;if($('districtMonth'))$('districtMonth').onchange=renderDistrict;if($('districtService'))$('districtService').onchange=renderDistrict;['historySearch','historyService','historyYear'].forEach(id=>$(id).addEventListener(id==='historySearch'?'input':'change',renderHistory));
 
 /* ===== Backup & Restore ===== */

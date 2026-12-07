@@ -2112,9 +2112,11 @@ async function subsOcrRuled(doc,Tesseract){
       for(let i=0;i<buf.length;i++){im.data[i*4]=im.data[i*4+1]=im.data[i*4+2]=buf[i];im.data[i*4+3]=255}x.putImageData(im,0,0);
       await worker.setParameters({tessedit_pageseg_mode:'6',tessedit_char_whitelist:digits?'0123456789':'',user_defined_dpi:'300'});
       return (await worker.recognize(c)).data.text};
+    for(const turn of [0,90,270,180]){
+    if(all.length)break;
     for(let i=1;i<=doc.numPages;i++){
       const pg=await doc.getPage(i),base=pg.getViewport({scale:1});
-      const vp=pg.getViewport({scale:3300/Math.max(base.width,base.height)});
+      const vp=pg.getViewport({scale:3300/Math.max(base.width,base.height),rotation:((pg.rotate||0)+turn)%360});
       const c=document.createElement('canvas');c.width=Math.round(vp.width);c.height=Math.round(vp.height);
       const x=c.getContext('2d',{willReadFrequently:true});
       await pg.render({canvasContext:x,viewport:vp,background:'#fff'}).promise;
@@ -2123,6 +2125,7 @@ async function subsOcrRuled(doc,Tesseract){
       const rows=await subsGridRead(g,c.width,c.height,ocr,state);
       c.width=c.height=1;
       if(rows){pagesRead.push(i);if(!all.length)all.push(rows[0]);rows.slice(1).forEach(x=>{x[0]=String(all.length);all.push(x)})}
+    }
     }
     return all.length>1?{pages:pagesRead,rows:all,month:subsTitleMonth(state.title)}:null;
   }finally{await worker.terminate()}
@@ -2171,7 +2174,7 @@ async function subsPreview(){
   btn.disabled=true;btn.textContent='Reading…';
   try{
     let parsed=null,sheet='',lastErr=null;const isPdf=/\.pdf$/i.test(f.name)||f.type==='application/pdf';
-    if(isPdf){const fm=parseMonths(f.name.replace(/[_.]+/g,' '));if(fm.length===1){month=fm[0];$('subsMonth').value=month}
+    if(isPdf){const nm=f.name.match(/(?:^|[^0-9])(0?[1-9]|1[0-2])[-_. ](20\d\d)(?![0-9])/),fm=nm?[nm[2]+'-'+nm[1].padStart(2,'0')]:parseMonths(f.name.replace(/[_.]+/g,' '));if(fm.length===1){month=fm[0];$('subsMonth').value=month}
       const pr=await subsParsePdf(f,month);parsed=pr.parsed;sheet=pr.sheet;if(pr.month){month=pr.month;$('subsMonth').value=month}}
     else{const wb=XLSX.read(await f.arrayBuffer(),{type:'array',cellDates:true});
     for(const nm of wb.SheetNames){try{const rows=XLSX.utils.sheet_to_json(wb.Sheets[nm],{header:1,defval:'',raw:false});const r=parsePayments(rows,f.name,month,SETTINGS.fee||120);if(r.length){parsed=r;sheet=nm;break}}catch(e){lastErr=e}}}
@@ -2179,7 +2182,7 @@ async function subsPreview(){
     const officers=subsBuild(parsed);
     subsPrev={file:f.name,sheet,month,officers,isPdf,suggest:subsSuggest(officers,f.name)};
     subsRenderPreview();
-  }catch(e){console.error(e);subsPrev=null;box.classList.remove('hide');box.innerHTML='<div class="notice" style="background:#fef2f2;border-color:#fecaca;color:#991b1b"><b>Could not read this file:</b> '+esc(e.message||String(e))+'</div>'}
+  }catch(e){console.error(e);subsPrev=null;box.classList.remove('hide');box.innerHTML='<div class="notice" style="background:#fef2f2;border-color:#fecaca;color:#991b1b"><b>Could not read this file:</b> '+esc(e.message||String(e))+'</div>'+(/\.pdf$/i.test(f.name)?'<button class="btn primary" type="button" onclick="subsManual()">Type the details manually</button>':'')}
   finally{btn.disabled=false;btn.textContent='Preview'}
 }
 function subsRenderPreview(){
@@ -2193,6 +2196,7 @@ function subsRenderPreview(){
   box.innerHTML='<div class="notice good"><b>'+esc(P.file)+'</b> · '+(P.isPdf?esc(P.sheet):'sheet “'+esc(P.sheet)+'”')+' · salary month <b>'+esc(monthLabel(P.month))+'</b><br><span id="subsSummary">'+subsSummary()+'</span></div>'
   +'<div class="subs-pdf-preview" style="max-height:520px"><table><thead>'+head+'</thead><tbody>'+body+'</tbody><tfoot><tr><td colspan="7" style="text-align:right;font-weight:700">Total amount deducted</td><td style="font-weight:700" class="subs-total">'+inr(subsTotal())+'</td><td colspan="3"></td></tr></tfoot></table></div>'
   +'<style>.subs-ed{cursor:text;outline:1px dashed #94a3b8;outline-offset:-3px;min-width:70px}.subs-ed:empty{background:#fef9c3;color:#854d0e}.subs-ed:empty:before{content:"type here";opacity:.6}.subs-ed:focus{outline:2px solid #2563eb}.subs-ed:focus:before{content:""}</style>'
+  +'<button class="btn" type="button" onclick="subsAddRow()">+ Add row</button>'
   +'<p class="small">Click any cell to type or correct it (yellow = blank), then press <b>Confirm &amp; Save</b>.</p>'
   +(P.isPdf?'<div class="notice" style="background:#fffbeb;border-color:#fde68a;color:#92400e"><b>PDF read by OCR:</b> it can misread letters or digits. Compare every row with the PDF; click any cell to correct it before saving.</div>':'')
   +'<p class="small">*Service is taken from the Excel; if blank, it is found from the master list.'+(c.Unknown?' “Unknown” officers are not in IAS / IPS / IFS counts.':'')+'</p>'
@@ -2203,6 +2207,10 @@ function subsRenderPreview(){
 }
 function subsTotal(){return subsPrev?subsPrev.officers.reduce((t,o)=>t+(Number(String(o.amount??'').replace(/[^0-9.]/g,''))||0),0):0}
 function subsSummary(){const c=subsCounts(subsPrev.officers);return '<b>'+c.total+'</b> officers read: IAS <b>'+c.IAS+'</b> · IPS <b>'+c.IPS+'</b> · IFS <b>'+c.IFS+'</b>'+(c.Unknown?' · Unknown service <b>'+c.Unknown+'</b>':'')+' · Total amount deducted <b>'+inr(subsTotal())+'</b>'}
+function subsBlankOfficer(n,month){return {name:'',service:'Unknown',gpf:'',ifhrms:'',designation:'',office:'',district:'',token:'',amount:SETTINGS.fee||120,months:[month],details:{'S.NO':String(n),'Amount of AISGIS deducted':String(SETTINGS.fee||120),'Month & year for which deducted':monthLabel(month)}}}
+function subsManual(){const f=$('subsFile').files[0],month=$('subsMonth').value;if(!f||!month)return notify('Select the salary month and the file first.');
+  subsPrev={file:f.name,sheet:'typed manually',month,officers:[subsBlankOfficer(1,month)],isPdf:true,suggest:subsSuggest([],f.name)};subsRenderPreview()}
+function subsAddRow(){const P=subsPrev;if(!P)return;P.suggest=($('subsDistrict')||{}).value||P.suggest;P.officers.push(subsBlankOfficer(P.officers.length+1,P.month));subsRenderPreview()}
 function subsEdit(td){
   const o=subsPrev&&subsPrev.officers[td.dataset.i];if(!o)return;const k=td.dataset.k,v=td.textContent.trim();
   o.details[k]=v;
@@ -2221,6 +2229,8 @@ function subsSave(){
   const d=($('subsDistrict')||{}).value;if(!d)return notify('Select the District / PAO for this Excel.');
   const G=gisState(),ex=G.subs.findIndex(s=>s.month===P.month&&s.district===d);
   if(ex>=0&&!confirm(d+' is already marked submitted for '+monthLabel(P.month)+'.\n\nReplace the earlier details with this Excel?'))return;
+  P.officers=P.officers.filter(o=>String(o.name||'').trim());
+  if(!P.officers.length)return notify('Enter at least one officer name.');
   const counts=subsCounts(P.officers);
   const rec={id:'DS'+Date.now()+'-'+Math.random().toString(36).slice(2,6),month:P.month,district:d,file:P.file,time:new Date().toISOString(),by:(currentUser&&currentUser.email)||'',rows:P.officers.length,counts,officers:P.officers};
   if(ex>=0)G.subs.splice(ex,1);

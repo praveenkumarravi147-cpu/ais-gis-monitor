@@ -1791,106 +1791,118 @@ async function subsOcrPdfPage(pdfPage,pageNo,Tesseract){
    This PDF's page 2 has a ruled 10-column grid; recognize the table area as a whole,
    then assign OCR words by the actual column and officer-row boundaries. */
 async function subsOcrGridTable(pdfPage,pageNo,Tesseract){
-  const scale=3.4,vp=pdfPage.getViewport({scale}),canvas=document.createElement('canvas');
+  const scale=4.0,vp=pdfPage.getViewport({scale}),canvas=document.createElement('canvas');
   canvas.width=Math.ceil(vp.width);canvas.height=Math.ceil(vp.height);
   const ctx=canvas.getContext('2d',{willReadFrequently:true});
   await pdfPage.render({canvasContext:ctx,viewport:vp,background:'#fff'}).promise;
   const W=canvas.width,H=canvas.height;
-  let pageOcr;
-  try{pageOcr=await Tesseract.recognize(canvas,'eng',{tessedit_pageseg_mode:'11',preserve_interword_spaces:'1',user_defined_dpi:'300'})}
+  let pageOcr;try{pageOcr=await Tesseract.recognize(canvas,'eng',{tessedit_pageseg_mode:'11',preserve_interword_spaces:'1',user_defined_dpi:'350'})}
   catch(e){pageOcr=await Tesseract.recognize(canvas,'eng')}
   const words=(pageOcr.data&&pageOcr.data.words)||[];
   const clean=x=>String(x||'').toLowerCase().replace(/[^a-z0-9]/g,'');
-  const kinds={
-    sno:/^(slno|sl|sno|serialno|serialnumber)$/,
-    name:/(nameoftheaisofficer|nameoftheofficer|officername|employeename)/,
-    service:/(service|iasipsifs|allindiaservice)/,
-    gpf:/(gpf|pran|providentfund)/,
-    ifhrms:/(ifhrms|ifhrmsid|ifhrmsno)/,
-    designation:/(designation|post)/,
-    office:/(nameof theoffice|nameofoffice|officeinwhich|officeris serving|office)/,
-    amount:/(amount|aisgis|aigis|gis|deduct|subscription)/,
-    month:/(month|year|period)/,
-    token:/(token|salarybill|settlementdate)/,
-    remarks:/(remarks|remark)/
-  };
-  const headerWords=words.filter(w=>w.text&&w.confidence>=12&&w.bbox);
-  const keywordScore=w=>{const t=clean(w.text);return Object.entries(kinds).reduce((n,[k,re])=>n+(re.test(t)?1:0),0)};
-  /* Locate the subscription table by the cluster of heading words, not by a fixed page number
-     or fixed crop coordinates. The covering letter and receipt abstract lack this cluster. */
-  const candidate=headerWords.filter(w=>/(name|service|gpf|pran|designation|amount|deduct|month|token|ifhrms|office)/i.test(w.text));
+  const headerCandidates=words.filter(w=>w.text&&w.confidence>=12&&w.bbox&&/(name|service|gpf|pran|designation|amount|deduct|month|token|ifhrms|office|remark)/i.test(w.text));
   const bands=[];
-  candidate.forEach(w=>{const cy=(w.bbox.y0+w.bbox.y1)/2;let b=bands.find(x=>Math.abs(x.y-cy)<H*.022);if(!b){b={y:cy,words:[]};bands.push(b)}b.words.push(w);b.y=b.words.reduce((a,z)=>a+(z.bbox.y0+z.bbox.y1)/2,0)/b.words.length});
+  headerCandidates.forEach(w=>{const cy=(w.bbox.y0+w.bbox.y1)/2;let b=bands.find(x=>Math.abs(x.y-cy)<H*.018);if(!b){b={y:cy,words:[]};bands.push(b)}b.words.push(w);b.y=b.words.reduce((a,z)=>a+(z.bbox.y0+z.bbox.y1)/2,0)/b.words.length});
   bands.sort((a,b)=>a.y-b.y);
-  const headerBand=bands.map(b=>({b,score:new Set(b.words.map(w=>{const t=clean(w.text);return Object.keys(kinds).find(k=>kinds[k].test(t))||''}).filter(Boolean)).size})).sort((a,b)=>b.score-a.score)[0];
+  const keyCount=b=>{const t=clean(b.words.map(w=>w.text).join(' '));return [
+    /nameoftheaisofficer|nameoftheofficer|officername/.test(t),
+    /service|iasipsifs|allindiaservice/.test(t),
+    /gpf|pran/.test(t),
+    /ifhrms/.test(t),
+    /designation|post/.test(t),
+    /office|district|treasury|pao/.test(t),
+    /amount|aisgis|aigis|gis|deduct|subscription/.test(t),
+    /month|year|period/.test(t),
+    /token|salarybill|settlementdate/.test(t),
+    /remarks|remark/.test(t)
+  ].filter(Boolean).length};
+  const headerBand=bands.map(b=>({b,score:keyCount(b)})).sort((a,b)=>b.score-a.score)[0];
   if(!headerBand||headerBand.score<4){canvas.width=canvas.height=1;return null}
-  const headY=headerBand.b.y;
-  const headWords=headerBand.b.words;
+  const headY=headerBand.b.y,headWords=headerBand.b.words;
   let left=Math.max(0,Math.min(...headWords.map(w=>w.bbox.x0))-W*.055);
   let right=Math.min(W,Math.max(...headWords.map(w=>w.bbox.x1))+W*.06);
-  /* Detect ruled grid lines from pixel projections. Runs of dark pixels across most of
-     the table width/height are treated as actual printed row/column separators. */
   const id=ctx.getImageData(0,0,W,H).data;
-  const dark=(x,y)=>{const q=(y*W+x)*4;return (.299*id[q]+.587*id[q+1]+.114*id[q+2])<145};
-  const hStart=Math.max(0,Math.floor(headY-H*.035)),hEnd=Math.min(H,Math.floor(headY+H*.42));
-  const hProj=[];
-  for(let y=hStart;y<hEnd;y++){let n=0,step=Math.max(1,Math.floor((right-left)/700));for(let x=Math.floor(left);x<right;x+=step)if(dark(x,y))n++;hProj.push(n/Math.ceil((right-left)/step))}
-  function runs(proj,threshold,minGap=2){let a=[],on=-1;for(let i=0;i<proj.length;i++){if(proj[i]>=threshold){if(on<0)on=i}else if(on>=0){if(i-on>=minGap)a.push([on,i-1]);on=-1}}if(on>=0&&proj.length-on>=minGap)a.push([on,proj.length-1]);return a}
-  let hRuns=runs(hProj,.27,2).map(([a,b])=>Math.round((a+b)/2)+hStart);
-  /* Merge nearby duplicate detections of thick rules. */
-  const merge=a=>{let out=[];a.sort((x,y)=>x-y).forEach(v=>{if(!out.length||v-out[out.length-1]>5)out.push(v);else out[out.length-1]=Math.round((out[out.length-1]+v)/2)});return out};
-  hRuns=merge(hRuns);
-  const vProj=[];const vy0=Math.max(0,headY-H*.045),vy1=Math.min(H,headY+H*.42);
-  for(let x=Math.floor(left);x<right;x++){let n=0,step=Math.max(1,Math.floor((vy1-vy0)/500));for(let y=Math.floor(vy0);y<vy1;y+=step)if(dark(x,y))n++;vProj.push(n/Math.ceil((vy1-vy0)/step))}
-  let vRuns=merge(runs(vProj,.24,3).map(([a,b])=>Math.round((a+b)/2)+Math.floor(left)));
-  if(vRuns.length<5){canvas.width=canvas.height=1;return null}
-  /* Keep the contiguous grid surrounding the heading text; discard stray page rules. */
-  const near=vRuns.filter(x=>x>=left-W*.02&&x<=right+W*.02);
-  if(near.length>=5)vRuns=near;
-  /* Serial-number OCR gives the number and vertical position of real officer rows; this
-     avoids counting the heading, totals row, or receipt pages as officers. */
-  const serials=words.filter(w=>{const t=clean(w.text);const cx=(w.bbox.x0+w.bbox.x1)/2,cy=(w.bbox.y0+w.bbox.y1)/2;return /^\d{1,2}$/.test(t)&&cx<left+W*.16&&cy>headY+H*.025&&cy<headY+H*.38&&w.confidence>=25})
-    .map(w=>({n:Number(clean(w.text)),y:(w.bbox.y0+w.bbox.y1)/2})).filter(x=>x.n>0&&x.n<100);
-  const unique=[];serials.sort((a,b)=>a.y-b.y).forEach(x=>{if(!unique.some(z=>Math.abs(z.y-x.y)<H*.012))unique.push(x)});
-  if(unique.length<2){canvas.width=canvas.height=1;return null}
-  const rowCenters=unique.map(x=>x.y),rowEdges=rowCenters.map((y,i)=>[i?Math.round((rowCenters[i-1]+y)/2):Math.round(y-H*.019),i<rowCenters.length-1?Math.round((y+rowCenters[i+1])/2):Math.round(y+H*.019)]);
-  const cols=['sno','name','service','gpf','ifhrms','designation','office','amount','month','token','remarks'];
-  const canonical=['S.NO','Name of the AIS Officer','Service (IAS/IPS/IFS)','GPF No / PRAN','IFHRMS ID','Designation','Name of the Office in which the AIS Officer is serving','Amount of AISGIS deducted','Month & year for which deducted','Token no of the salary bill & settlement date','Remarks'];
+  const dark=(x,y)=>{const q=(y*W+x)*4;return (.299*id[q]+.587*id[q+1]+.114*id[q+2])<155};
+  const runs=(proj,threshold,minGap=2)=>{let a=[],on=-1;for(let i=0;i<proj.length;i++){if(proj[i]>=threshold){if(on<0)on=i}else if(on>=0){if(i-on>=minGap)a.push([on,i-1]);on=-1}}if(on>=0&&proj.length-on>=minGap)a.push([on,proj.length-1]);return a};
+  const merge=a=>{let out=[];a.sort((x,y)=>x-y).forEach(v=>{if(!out.length||v-out[out.length-1]>6)out.push(v);else out[out.length-1]=Math.round((out[out.length-1]+v)/2)});return out};
+  const vy0=Math.max(0,Math.floor(headY-H*.06)),vy1=Math.min(H,Math.floor(headY+H*.43));
+  const vProj=[];for(let x=Math.floor(left);x<right;x++){let n=0,step=Math.max(1,Math.floor((vy1-vy0)/600));for(let y=vy0;y<vy1;y+=step)if(dark(x,y))n++;vProj.push(n/Math.ceil((vy1-vy0)/step))}
+  let vRuns=merge(runs(vProj,.22,3).map(([a,b])=>Math.round((a+b)/2)+Math.floor(left)));
+  if(vRuns.length<6){canvas.width=canvas.height=1;return null}
+  /* Column edges are physical ruling lines. Keep the contiguous grid around the heading. */
+  const near=vRuns.filter(x=>x>=left-W*.03&&x<=right+W*.03);if(near.length>=6)vRuns=near;
+  const hStart=Math.max(0,Math.floor(headY-H*.055)),hEnd=Math.min(H,Math.floor(headY+H*.43));
+  const hProj=[];for(let y=hStart;y<hEnd;y++){let n=0,step=Math.max(1,Math.floor((right-left)/900));for(let x=left;x<right;x+=step)if(dark(Math.floor(x),y))n++;hProj.push(n/Math.ceil((right-left)/step))}
+  const hRuns=merge(runs(hProj,.25,2).map(([a,b])=>Math.round((a+b)/2)+hStart));
+  const cellOCR=async(x0,y0,x1,y1,psm)=>{
+    const pad=2,c=document.createElement('canvas');c.width=Math.max(1,Math.round(x1-x0));c.height=Math.max(1,Math.round(y1-y0));
+    c.getContext('2d').drawImage(canvas,Math.max(0,Math.round(x0)),Math.max(0,Math.round(y0)),c.width,c.height,0,0,c.width,c.height);
+    let z;try{z=await Tesseract.recognize(c,'eng',{tessedit_pageseg_mode:String(psm),preserve_interword_spaces:'1',user_defined_dpi:'350'})}catch(e){z=await Tesseract.recognize(c,'eng')}
+    c.width=c.height=1;return String((z.data&&z.data.text)||'').replace(/[\r\n]+/g,' ').replace(/\s+/g,' ').trim();
+  };
+  const kinds=['sno','name','service','gpf','ifhrms','designation','office','amount','month','token','remarks'];
+  const rules={
+    sno:/^(slno|sno|serialno|serialnumber)$/,
+    name:/nameoftheaisofficer|nameoftheofficer|officername|aisofficername|nameofaisofficer/,
+    service:/service|iasipsifs|allindiaservice/,
+    gpf:/gpf|pran|providentfund/,
+    ifhrms:/ifhrms/,
+    designation:/designation|post/,
+    office:/nameof.*office|officeinwhich|officerisserving|district|treasury|pao|office/,
+    amount:/amount|aisgis|aigis|gis|deduct|subscription/,
+    month:/month|year|period/,
+    token:/token|salarybill|settlementdate/,
+    remarks:/remarks|remark/
+  };
   const colIndex={};
-  /* OCR each heading cell and map by meaning. A missing source heading remains an empty field. */
   for(let c=0;c<vRuns.length-1;c++){
     const xa=vRuns[c],xb=vRuns[c+1];if(xb-xa<W*.012)continue;
-    const ya=Math.max(0,Math.round(headY-H*.055)),yb=Math.min(H,Math.round(Math.min(...rowCenters)-H*.018));
-    if(yb<=ya)continue;
-    const cell=document.createElement('canvas');cell.width=xb-xa;cell.height=yb-ya;
-    cell.getContext('2d').drawImage(canvas,xa,ya,cell.width,cell.height,0,0,cell.width,cell.height);
-    let hr;try{hr=await Tesseract.recognize(cell,'eng',{tessedit_pageseg_mode:'6',preserve_interword_spaces:'1',user_defined_dpi:'300'})}catch(e){hr=await Tesseract.recognize(cell,'eng')}
-    const ht=clean((hr.data&&hr.data.text)||'');
-    const tests={sno:/slno|serialno|sno/,name:/nameoftheaisofficer|nameoftheofficer|officername|name/,service:/service|iasipsifs/,gpf:/gpf|pran|providentfund/,ifhrms:/ifhrms/,designation:/designation|post/,office:/office|district|treasury|pao/,amount:/amount|aisgis|aigis|gis|deduct|subscription/,month:/month|year|period/,token:/token|salarybill|settlementdate/,remarks:/remarks|remark/};
-    let best='',bestScore=0;for(const k of cols){const re=tests[k];if(re.test(ht)){let sc=(k==='name'&&/name/.test(ht)?3:1)+(k==='amount'&&/amount|deduct/.test(ht)?2:0);if(sc>bestScore){best=k;bestScore=sc}}}
-    if(best&&!Object.prototype.hasOwnProperty.call(colIndex,best))colIndex[best]=c;
-    cell.width=cell.height=1;
+    const ya=Math.max(0,headY-H*.075),yb=Math.min(H,headY+H*.055);
+    const ht=clean(await cellOCR(xa+2,ya,xb-2,yb,6));
+    let matches=[];
+    for(const k of kinds){if(rules[k].test(ht))matches.push(k)}
+    /* Specific office heading contains the word "name"; never let it be mistaken for officer name. */
+    if(/office|district|treasury|pao/.test(ht))matches=matches.filter(k=>k!=='name');
+    if(/nameoftheaisofficer|nameoftheofficer|officername|aisofficername|nameofaisofficer/.test(ht))matches=matches.filter(k=>k!=='office');
+    const chosen=matches[0];if(chosen&&colIndex[chosen]===undefined)colIndex[chosen]=c;
   }
-  if(colIndex.name===undefined||colIndex.service===undefined){canvas.width=canvas.height=1;return null}
+  if(colIndex.name===undefined){canvas.width=canvas.height=1;return null}
+  /* Use horizontal table rules to establish the officer rows. This prevents adjacent
+     names from being joined just because a serial number was missed by OCR. */
+  const headerBottom=Math.max(headY+H*.025,...headWords.map(w=>w.bbox.y1))+H*.012;
+  let lines=hRuns.filter(y=>y>headerBottom&&y<headY+H*.43);
+  let rowBands=[];
+  for(let j=0;j<lines.length-1;j++){
+    const a=lines[j],b=lines[j+1],gap=b-a;
+    if(gap>=H*.012&&gap<=H*.065)rowBands.push([a+2,b-2]);
+  }
+  /* Fallback to serial-number centres only when horizontal rules are not sufficiently visible. */
+  if(rowBands.length<3){
+    const serials=words.filter(w=>/^\d{1,2}$/.test(clean(w.text))&&((w.bbox.x0+w.bbox.x1)/2)<left+W*.16&&((w.bbox.y0+w.bbox.y1)/2)>headerBottom&&w.confidence>=22)
+      .map(w=>(w.bbox.y0+w.bbox.y1)/2).sort((a,b)=>a-b);
+    const centers=[];serials.forEach(y=>{if(!centers.some(v=>Math.abs(v-y)<H*.012))centers.push(y)});
+    rowBands=centers.map((y,i)=>[i?Math.round((centers[i-1]+y)/2):Math.round(y-H*.018),i<centers.length-1?Math.round((y+centers[i+1])/2):Math.round(y+H*.018)]);
+  }
+  const canonical=['S.NO','Name of the AIS Officer','Service (IAS/IPS/IFS)','GPF No / PRAN','IFHRMS ID','Designation','Name of the Office','Amount of AISGIS deducted','Month & year','Token no / settlement date','Remarks'];
+  const map={sno:0,name:1,service:2,gpf:3,ifhrms:4,designation:5,office:6,amount:7,month:8,token:9,remarks:10};
   const out=[canonical];
-  for(const [ya,yb] of rowEdges){
+  for(const [ya,yb] of rowBands){
+    if(yb<=ya)continue;
     const row=Array(11).fill('');
-    for(const k of cols){if(colIndex[k]===undefined)continue;const c=colIndex[k],xa=vRuns[c],xb=vRuns[c+1];
-      const padX=Math.max(1,Math.round((xb-xa)*.035)),padY=Math.max(1,Math.round((yb-ya)*.07));
-      const cell=document.createElement('canvas');cell.width=Math.max(1,xb-xa-2*padX);cell.height=Math.max(1,yb-ya-2*padY);
-      cell.getContext('2d').drawImage(canvas,xa+padX,ya+padY,cell.width,cell.height,0,0,cell.width,cell.height);
-      let cr;try{cr=await Tesseract.recognize(cell,'eng',{tessedit_pageseg_mode:'6',preserve_interword_spaces:'1',user_defined_dpi:'300'})}catch(e){cr=await Tesseract.recognize(cell,'eng')}
-      let val=((cr.data&&cr.data.text)||'').replace(/[\r\n]+/g,' ').replace(/\s+/g,' ').trim();
+    for(const k of kinds){if(colIndex[k]===undefined)continue;
+      const c=colIndex[k],xa=vRuns[c],xb=vRuns[c+1];
+      let val=await cellOCR(xa+Math.max(2,(xb-xa)*.035),ya+2,xb-Math.max(2,(xb-xa)*.035),yb-2,7);
       if(k==='service'){const m=val.toUpperCase().match(/\b(IAS|IPS|IFS|IFOS)\b/);val=m?(m[1]==='IFOS'?'IFS':m[1]):''}
-      if(k==='sno')row[0]=val;else{const ix={'name':1,'service':2,'gpf':3,'ifhrms':4,'designation':5,'office':6,'amount':7,'month':8,'token':9,'remarks':10}[k];row[ix]=val}
-      cell.width=cell.height=1;
+      if(k==='sno'){const m=val.match(/\d{1,3}/);val=m?m[0]:''}
+      if(k==='gpf')val=val.replace(/[^0-9A-Za-z/-]/g,'');
+      if(k==='amount'){const m=val.replace(/,/g,'').match(/\d+(?:\.\d+)?/);val=m?m[0]:''}
+      row[map[k]]=val;
     }
-    /* Ignore totals/signature rows and blank OCR bands. */
-    if(row[1]&& !/^(total|grand total)$/i.test(row[1]))out.push(row);
+    if(row[1]&&!/^(grand\s*)?total$/i.test(row[1]))out.push(row);
   }
   canvas.width=canvas.height=1;
   if(out.length<3)return null;
-  return {page:pageNo,rows:out,score:headerBand.score,recognized:words.length,columns:Object.keys(colIndex)};
+  return {page:pageNo,rows:out,score:headerBand.score,recognized:words.length,columns:Object.keys(colIndex),officerRows:out.length-1};
 }
 
 async function subsParsePdf(f,month){

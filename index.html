@@ -209,7 +209,7 @@
 .authbar{display:flex;align-items:center;justify-content:flex-end;gap:9px;flex-wrap:wrap;margin-left:auto}.authbar .authstatus{background:#eef3f9;border:1px solid #dce5ef;border-radius:999px;padding:8px 12px;max-width:260px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.authbar #signOutBtn{background:#142b49;color:#fff;border-color:#142b49;padding:9px 15px}.authbar #signOutBtn:hover{background:#203d61}
 .authstatus{font-size:11px;color:var(--muted);font-weight:700}.user-row{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:11px 0;border-bottom:1px solid var(--line);flex-wrap:wrap}
 .viewer-mode .edit-only{display:none!important}
-body.subs-locked-page #subs>.panel.edit-only{display:none!important}
+body.subs-locked-page #subs>.panel.edit-only:last-of-type{display:none!important}
 body.subs-locked-view #officerModal .edit-only{display:none!important}
 #subsLockBtn{flex:0 0 auto;min-width:46px;font-size:18px;line-height:1}
 #subsLockBtn.is-locked{background:#fef2f2;border-color:#fca5a5;color:#991b1b}
@@ -2293,7 +2293,7 @@ function renderSubs(){
   try{
     const sel=$('subsViewMonth');if(!sel)return;
     const G=gisState();
-    let months=[...new Set(G.subs.map(s=>s.month))];const dm=subsDefaultMonth();if(!months.includes(dm))months.push(dm);months.sort().reverse();
+    let months=[...new Set(G.subs.map(s=>s.month))];const dm=subsDefaultMonth();if(!months.includes(dm))months.push(dm);{const um=($('subsMonth')||{}).value;if(um&&!months.includes(um))months.push(um);const lm=[...months].sort().reverse()[0];if(lm){const d=new Date(+lm.slice(0,4),+lm.slice(5,7),1),nx=d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0');if(!months.includes(nx))months.push(nx)}}months.sort().reverse();
     const old=sel.value;sel.innerHTML=months.map(m=>'<option value="'+m+'">'+esc(monthLabel(m))+'</option>').join('');
     sel.value=months.includes(old)?old:(G.subs.length?[...new Set(G.subs.map(s=>s.month))].sort().reverse()[0]:dm);
     const month=sel.value,locked=subsLocked(month);

@@ -412,6 +412,28 @@ tr.itfbad td{background:#fff5f4}
 html.dark-mode .dsw{background:#1c293d}html.dark-mode .sbar,html.dark-mode .mbar{background:#26354b}
 html.dark-mode :is(details.itfup,.isel,.ifield){background:#162132;color:var(--ink);border-color:var(--line)}
 html.dark-mode tr.itfrow:hover td{background:#1f2e45}html.dark-mode tr.itfbad td{background:#2a1c20}
+
+/* gold totals */
+.gold{display:inline-block;background:linear-gradient(135deg,#fbe7a1,#e6b93c 55%,#f7dc7f);color:#4a3300!important;font-weight:800;border-radius:999px;padding:2px 12px;box-shadow:0 1px 4px rgba(154,115,0,.35)}
+/* premium editable list */
+.subs-prem table{border-collapse:separate;border-spacing:0}
+.subs-prem thead th{background:#0f1f3d;color:#f3d675;letter-spacing:.04em;padding:11px 8px;border:0}
+.subs-prem tbody td{padding:4px 5px;border-bottom:1px solid #ece7d8}
+.subs-prem tbody tr:nth-child(even){background:#fbf9f2}
+.subs-prem tbody tr:hover{background:#fff5d1}
+.subs-prem tbody input,.subs-prem tbody select{border:0!important;background:transparent!important;box-shadow:none!important;border-radius:6px;padding:6px 4px;font:inherit;color:inherit}
+.subs-prem tbody select{appearance:none;-webkit-appearance:none;cursor:pointer;font-weight:700}
+.subs-prem tbody input:focus,.subs-prem tbody select:focus{background:#fff!important;outline:2px solid #e6b93c}
+.subs-prem tbody .btn{border:0;background:transparent;padding:4px 8px}
+.subs-prem tbody .btn:hover{background:#fde8e8}
+.subs-prem tfoot td{background:#fdf6df;border-top:2px solid #e6b93c;padding:10px 8px}
+/* compact submission status cards */
+#subsCards{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0}
+#subsCards .cards,#subsCards .cards3{display:contents}
+#subsCards .metric{flex:1 1 105px;padding:8px 11px;border-radius:9px}
+#subsCards .metric strong{font-size:18px;margin:2px 0}
+#subsCards .metric small{font-size:11px}
+#subsCards .metric em{display:block;font-size:10px}
 </style>
 </head>
 <body class="auth-pending"><script>try{if(localStorage.getItem("aisgis_signed_in")==="1")document.documentElement.classList.add("aisgis-cached-session");if(localStorage.getItem("aisgis_last_admin_nav")==="1")document.documentElement.classList.add("aisgis-cached-admin")}catch(e){}</script><div class="layout">
@@ -2206,7 +2228,7 @@ function subsRenderPreview(){
   try{box.scrollIntoView({behavior:'smooth',block:'nearest'})}catch(e){}
 }
 function subsTotal(){return subsPrev?subsPrev.officers.reduce((t,o)=>t+(Number(String(o.amount??'').replace(/[^0-9.]/g,''))||0),0):0}
-function subsSummary(){const c=subsCounts(subsPrev.officers);return '<b>'+c.total+'</b> officers read: IAS <b>'+c.IAS+'</b> · IPS <b>'+c.IPS+'</b> · IFS <b>'+c.IFS+'</b>'+(c.Unknown?' · Unknown service <b>'+c.Unknown+'</b>':'')+' · Total amount deducted <b>'+inr(subsTotal())+'</b>'}
+function subsSummary(){const c=subsCounts(subsPrev.officers);return '<b>'+c.total+'</b> officers read: IAS <b>'+c.IAS+'</b> · IPS <b>'+c.IPS+'</b> · IFS <b>'+c.IFS+'</b>'+(c.Unknown?' · Unknown service <b>'+c.Unknown+'</b>':'')+' · Total amount deducted <span class="gold">'+inr(subsTotal())+'</span>'}
 function subsBlankOfficer(n,month){return {name:'',service:'Unknown',gpf:'',ifhrms:'',designation:'',office:'',district:'',token:'',amount:SETTINGS.fee||120,months:[month],details:{'S.NO':String(n),'Amount of AISGIS deducted':String(SETTINGS.fee||120),'Month & year for which deducted':monthLabel(month)}}}
 function subsManual(){const f=$('subsFile').files[0],month=$('subsMonth').value;if(!f||!month)return notify('Select the salary month and the file first.');
   subsPrev={file:f.name,sheet:'typed manually',month,officers:[subsBlankOfficer(1,month)],isPdf:true,suggest:subsSuggest([],f.name)};subsRenderPreview()}
@@ -2291,8 +2313,8 @@ function subsView(id){
 }
 function subsViewHead(){
   const r=subsDraft,c=subsCounts(r.officers);
-  $('modalTitle').textContent=r.district+' · '+monthLabel(r.month)+(subsSv?' · '+subsSv+' only':'')+' · Total '+inr(subsAmt(subsFilterOfficers(r)));
-  $('subsViewInfo').innerHTML=r.officers.length+' officers: IAS <b>'+c.IAS+'</b> · IPS <b>'+c.IPS+'</b> · IFS <b>'+c.IFS+'</b>'+(c.Unknown?' · Unknown <b>'+c.Unknown+'</b>':'')+' · Total amount <b>'+inr(subsAmt(r.officers))+'</b>'+(subsDirty?' · <b style="color:var(--red)">Unsaved changes</b>':'')+'<br><span class="small">Excel name: '+esc(r.file)+' (file not stored)</span>';
+  $('modalTitle').innerHTML=esc(r.district+' · '+monthLabel(r.month)+(subsSv?' · '+subsSv+' only':''))+' <span class="gold">Total '+inr(subsAmt(subsFilterOfficers(r)))+'</span>';
+  $('subsViewInfo').innerHTML=r.officers.length+' officers: IAS <b>'+c.IAS+'</b> · IPS <b>'+c.IPS+'</b> · IFS <b>'+c.IFS+'</b>'+(c.Unknown?' · Unknown <b>'+c.Unknown+'</b>':'')+' · Total amount <span class="gold">'+inr(subsAmt(r.officers))+'</span>'+(subsDirty?' · <b style="color:var(--red)">Unsaved changes</b>':'')+'<br><span class="small">Excel name: '+esc(r.file)+' (file not stored)</span>';
 }
 function subsDrawView(){
   const r=subsDraft,ro=document.body.classList.contains('viewer-mode')||!!document.querySelector('.viewer-mode');
@@ -2301,7 +2323,7 @@ function subsDrawView(){
   const body=r.officers.map((o,i)=>{if(subsSv&&o.service!==subsSv)return '';
     const svc=ro?esc(o.service):'<select data-i="'+i+'" data-k="service" onchange="subsViewSet(this)" style="min-width:90px">'+['IAS','IPS','IFS','Unknown'].map(s=>'<option'+(o.service===s?' selected':'')+'>'+s+'</option>').join('')+'</select>';
     return '<tr><td class="sno">'+(++n)+'</td><td>'+box(i,'name',o.name,180)+'</td><td>'+svc+'</td><td>'+box(i,'gpf',o.gpf,140)+'</td><td>'+box(i,'ifhrms',o.ifhrms,100)+'</td><td>'+box(i,'designation',o.designation,180)+'</td><td>'+box(i,'amount',o.amount,80)+'</td><td>'+box(i,'months',(o.months||[]).map(monthLabel).join(', '),110)+'</td><td class="edit-only"><button class="btn danger" type="button" onclick="subsViewDel('+i+')">Delete</button></td></tr>'}).join('');
-  $('modalBody').innerHTML='<div class="notice info" id="subsViewInfo"></div><div class="row" style="margin:8px 0;gap:8px;flex-wrap:wrap"><button class="btn primary edit-only" type="button" onclick="subsViewSave()">Save changes</button><button class="btn edit-only" type="button" onclick="subsViewAdd()">+ Add row</button><button class="btn" type="button" onclick="subsViewDownload()">↓ Download this district (Excel)</button></div><div class="tablewrap"><table><thead><tr><th class="sno">S.NO</th><th>Name</th><th>Service</th><th>GPF / PRAN</th><th>IFHRMS</th><th>Designation</th><th>Amount (₹)</th><th>Deduction month(s)</th><th class="edit-only">Action</th></tr></thead><tbody>'+(body||'<tr><td colspan="9" class="empty">No officers.</td></tr>')+'</tbody><tfoot><tr style="font-weight:800"><td></td><td colspan="5">Total</td><td id="subsViewTotal">'+inr(subsAmt(subsFilterOfficers(r)))+'</td><td></td><td class="edit-only"></td></tr></tfoot></table></div>';
+  $('modalBody').innerHTML='<div class="notice info" id="subsViewInfo"></div><div class="row" style="margin:8px 0;gap:8px;flex-wrap:wrap"><button class="btn primary edit-only" type="button" onclick="subsViewSave()">Save changes</button><button class="btn edit-only" type="button" onclick="subsViewAdd()">+ Add row</button><button class="btn" type="button" onclick="subsViewDownload()">↓ Download this district (Excel)</button></div><div class="tablewrap subs-prem"><table><thead><tr><th class="sno">S.NO</th><th>Name</th><th>Service</th><th>GPF / PRAN</th><th>IFHRMS</th><th>Designation</th><th>Amount (₹)</th><th>Deduction month(s)</th><th class="edit-only">Action</th></tr></thead><tbody>'+(body||'<tr><td colspan="9" class="empty">No officers.</td></tr>')+'</tbody><tfoot><tr style="font-weight:800"><td></td><td colspan="5">Total</td><td><span class="gold" id="subsViewTotal">'+inr(subsAmt(subsFilterOfficers(r)))+'</span></td><td></td><td class="edit-only"></td></tr></tfoot></table></div>';
   subsViewHead();
 }
 function subsViewSet(el){

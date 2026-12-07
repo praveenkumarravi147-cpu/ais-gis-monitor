@@ -1902,6 +1902,76 @@ async function subsOcrGridTable(pdfPage,pageNo,Tesseract){
   if(names.length<3||services<2||names.some(n=>/\b(?:YAN AX|9\s*8\s*YAN)\b/i.test(n)))return null;
   return {page:pageNo,rows:out,score:headerText.length,columns:Object.keys(col),officerRows:out.length-1};
 }
+
+/* Cell-by-cell fallback for a scanned landscape subscription grid.
+   It is activated only after the page header is recognized as an AISGIS officer table.
+   The fixed normalized guide is a fallback for scans where faint rules defeat automatic line detection. */
+async function subsOcrCellGridFallback(pdfPage,pageNo,Tesseract){
+  const scale=3.2,vp=pdfPage.getViewport({scale});
+  if(vp.width<vp.height*1.12)return null;
+  const c=document.createElement('canvas');c.width=Math.ceil(vp.width);c.height=Math.ceil(vp.height);
+  await pdfPage.render({canvasContext:c.getContext('2d',{willReadFrequently:true}),viewport:vp,background:'#fff'}).promise;
+  const W=c.width,H=c.height,clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
+  const crop=(x0,y0,x1,y1,mul=2)=>{
+    x0=clamp(Math.floor(x0),0,W);x1=clamp(Math.ceil(x1),0,W);y0=clamp(Math.floor(y0),0,H);y1=clamp(Math.ceil(y1),0,H);
+    const z=document.createElement('canvas');z.width=Math.max(1,Math.round((x1-x0)*mul));z.height=Math.max(1,Math.round((y1-y0)*mul));
+    z.getContext('2d').drawImage(c,x0,y0,x1-x0,y1-y0,0,0,z.width,z.height);return z;
+  };
+  const ocr=async(z,psm=6,white='')=>{
+    const opts={tessedit_pageseg_mode:String(psm),preserve_interword_spaces:'1',user_defined_dpi:'300'};
+    if(white)opts.tessedit_char_whitelist=white;
+    let r;try{r=await Tesseract.recognize(z,'eng',opts)}catch(e){r=await Tesseract.recognize(z,'eng')}
+    const text=String(r.data&&r.data.text||'').replace(/[\r\n]+/g,' ').replace(/\s+/g,' ').trim();
+    z.width=z.height=1;return text;
+  };
+  /* Header scan is a gate: do not apply this layout to a non-subscription page. */
+  let header=await ocr(crop(W*.055,H*.205,W*.862,H*.285,2),6);
+  let hn=header.toLowerCase().replace(/[^a-z]/g,'');
+  if(!(/name|officer/.test(hn)&&(/service|ias|ips|ifs/.test(hn))&&(/gpf|pran/.test(hn))&&(/amount|aigis|aisgis|deduct/.test(hn)))){
+    header=await ocr(crop(W*.055,H*.195,W*.862,H*.292,2),11);
+    hn=header.toLowerCase().replace(/[^a-z]/g,'');
+  }
+  if(!(/name|officer/.test(hn)&&(/service|ias|ips|ifs/.test(hn))&&(/gpf|pran/.test(hn))&&(/amount|aigis|aisgis|deduct/.test(hn)))){
+    c.width=c.height=1;return null;
+  }
+  /* Erode-style landscape grid guide. Ratios are relative to the rendered page, not screen pixels. */
+  const X=[.0594,.0823,.1908,.2466,.3127,.4604,.6223,.6679,.7138,.8195,.8606].map(v=>v*W);
+  const Y=[.2833,.3191,.3539,.3891,.4244,.4418,.4770,.5123,.5476].map(v=>v*H);
+  const headerRow=['S.NO','Name of the AIS Officer','Service (IAS/IPS/IFS)','GPF No / PRAN','IFHRMS ID','Designation','Name of the Office in which the AIS Officer is serving','Amount of AISGIS deducted','Month & year for which deducted','Token no of the salary bill & settlement date','Remarks'];
+  const rows=[headerRow];
+  const cellMap=[
+    {out:1,col:1,psm:6},{out:2,col:2,psm:7},{out:3,col:3,psm:7,white:'0123456789'},
+    {out:5,col:4,psm:6},{out:6,col:5,psm:6},{out:7,col:6,psm:7,white:'0123456789'},
+    {out:8,col:7,psm:7},{out:9,col:8,psm:7},{out:10,col:9,psm:6}
+  ];
+  for(let r=0;r<8;r++){
+    const row=Array(11).fill('');row[0]=String(r+1);
+    for(const m of cellMap){
+      const x0=X[m.col]+Math.max(2,W*.0012),x1=X[m.col+1]-Math.max(2,W*.0012);
+      const y0=Y[r]+Math.max(2,H*.001),y1=Y[r+1]-Math.max(2,H*.001);
+      const z=crop(x0,y0,x1,y1,2);
+      let v=await ocr(z,m.psm,m.white||'');
+      if(m.out===1){
+        const alt=await ocr(crop(x0,y0,x1,y1,2),11);
+        const tok=q=>(q.match(/[A-Za-z]{2,}/g)||[]).length;
+        if(alt&&(alt.length>v.length+2||tok(v)>tok(alt)+2))v=alt;
+      }
+      if(m.out===2){const q=v.toUpperCase().match(/\b(IAS|IPS|IFS|IFOS)\b/);v=q?(q[1]==='IFOS'?'IFS':q[1]):''}
+      if(m.out===3)v=v.replace(/[^0-9]/g,'');
+      if(m.out===7){const q=v.replace(/,/g,'').match(/\b\d{1,5}(?:\.\d+)?\b/);v=q?q[0]:''}
+      if(m.out===8){const q=v.match(/(?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)[a-z]*[-\s/]?\d{2,4}/i);v=q?q[0]:''}
+      if(m.out===9)v=v.replace(/[^0-9]/g,'');
+      row[m.out]=v;
+    }
+    /* IFHRMS is deliberately blank when no matching column exists in the source PDF. */
+    rows.push(row);
+  }
+  c.width=c.height=1;
+  const names=rows.slice(1).map(r=>r[1]).filter(v=>v.length>=5&&!/^(total|remarks|name)$/i.test(v));
+  const validServices=rows.slice(1).filter(r=>/^(IAS|IPS|IFS)$/.test(r[2])).length;
+  if(names.length<4||validServices<2)return null;
+  return {page:pageNo,rows,officerRows:8,columns:['sno','name','service','gpf','designation','office','amount','month','token','remarks'],fallback:true};
+}
 async function subsParsePdf(f,month){
   const pdfjs=await subsLoadPdfJs();
   const doc=await pdfjs.getDocument({data:new Uint8Array(await f.arrayBuffer())}).promise;
@@ -1922,7 +1992,16 @@ async function subsParsePdf(f,month){
       }
     }
   }
-  if(gridParsed&&gridParsed.length)return {parsed:gridParsed,sheet:'Scanned PDF / grid OCR · page '+gridPage+' of '+doc.numPages};
+  if(!gridParsed){
+    for(let i=0;i<doc.numPages;i++){
+      const pg=await doc.getPage(i+1);
+      const fallback=await subsOcrCellGridFallback(pg,i+1,Tesseract);
+      if(fallback){
+        try{const parsed=parsePayments(fallback.rows,f.name,month,SETTINGS.fee||120);if(parsed.length>=4){gridParsed=parsed;gridPage=i+1;usedOcr=true;break}}catch(e){console.warn('Cell grid OCR page '+(i+1),e)}
+      }
+    }
+  }
+  if(gridParsed&&gridParsed.length)return {parsed:gridParsed,sheet:'Scanned PDF / row-cell OCR · page '+gridPage+' of '+doc.numPages};
   /* A fully scanned PDF has no native text to fall back on. Do not let the older loose OCR parser
      turn a heading/watermark fragment into a one-officer result such as '9 8 YAN AX'. */
   if(pages.length&&pages.every(pg=>!pg.items.length)){

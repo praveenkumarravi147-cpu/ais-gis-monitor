@@ -512,7 +512,12 @@ html.dark-mode .subs-prem tfoot td{background:#2a2413;color:#f6e3b0;border-top-c
 </section>
 
 <section class="view edit-only" id="upload">
-<div class="panel"><div class="panelhead"><h2>Monthly Treasury / PAO deduction upload</h2><span class="pill neutral">Master upload not required</span></div>
+<div class="panel" id="fsPanel"><div class="panelhead"><h2>Option 1 · Fetch from District / PAO submissions</h2><span class="pill ok">Recommended</span></div>
+<div class="notice good">Districts / PAOs already saved under <b>District Submissions</b> are reused here. Select the salary month and tap <b>Fetch &amp; reconcile</b>: every submitted district's officers are matched with the master list and fill <b>Officer History &amp; Reports</b> (officer-wise and District / PAO-wise). Names not found in the master are kept in the <b>Not in master</b> list.</div>
+<div class="row" style="align-items:flex-end"><div class="field"><label>Salary month (with saved district submissions)</label><select id="fsMonth"></select></div><div class="field" style="flex:0 0 auto"><button class="btn primary" id="fsGo" type="button" onclick="fsFetch()">Fetch &amp; reconcile</button></div></div>
+<div class="small" id="fsInfo" style="margin-top:8px"></div>
+<div class="hide" id="fsResult" style="margin-top:10px"></div></div>
+<div class="panel"><div class="panelhead"><h2>Option 2 · Manual monthly Treasury / PAO deduction upload</h2><span class="pill neutral">Use only if districts did not submit separately</span></div>
 <div class="notice good">Your master register is reused automatically. Upload only the current salary month's consolidated deduction workbook.</div>
 <div class="field"><label>Salary month / month in which salary deduction was processed</label><input type="month" id="salaryMonth" value="2026-10"></div>
 <label class="drop"><span><strong>Select monthly deduction workbook</strong><small>District Treasury / PAO consolidated Excel (.xlsx, .xls) or CSV file</small></span><input type="file" id="paymentFile" accept=".xlsx,.xls,.csv"></label><div class="small" id="paymentName" class="file-selected">No file selected</div>
@@ -593,6 +598,10 @@ html.dark-mode .subs-prem tfoot td{background:#2a2413;color:#f6e3b0;border-top-c
 <div class="panel"><div class="panelhead"><h2>Officer-wise month history</h2><button class="btn primary" onclick="downloadReport()">↓ Download Excel report</button></div>
 <div class="row"><div class="field"><label>Search officer / ID / district</label><input class="search" id="historySearch" placeholder="Search"></div><div class="field"><label>Service</label><select id="historyService"><option value="">All services</option><option>IAS</option><option>IPS</option><option>IFS</option></select></div><div class="field"><label>Year</label><select id="historyYear"><option value="2026">2026</option><option value="2027">2027</option><option value="2025">2025</option></select></div></div>
 <div class="tablewrap"><table><thead id="historyHead"><tr><th class="sno">S.NO</th><th>Officer</th><th>Service</th></tr></thead><tbody id="historyRows"><tr><td class="empty">No master data.</td></tr></tbody></table></div></div>
+<div class="panel" id="nimPanel"><div class="panelhead"><h2>Not in master list – deducted names (all months)</h2><span class="pill review" id="nimCount">0</span></div>
+<div class="small" style="margin-bottom:8px">Names found in district / monthly submissions but not in the master list stay here month after month until you add them to master (Match Review) or reject them. Uses the Service, Year and Search filters above.</div>
+<div class="row" style="margin-bottom:8px"><button class="btn" type="button" onclick="nimDownload()">↓ Download this list (Excel)</button><button class="btn" type="button" onclick="go('review')">Open Match Review</button></div>
+<div class="tablewrap"><table><thead id="nimHead"></thead><tbody id="nimRows"><tr><td class="empty">None.</td></tr></tbody></table></div></div>
 </div>
 <div class="hpane" id="hDistrict">
 <div class="panel"><div class="panelhead"><h2>District-wise monthly position</h2><span class="small">Based on uploaded deduction records · tap a district / PAO to see officers</span></div>
@@ -1307,6 +1316,7 @@ const show=(title,html,bad)=>{head.textContent=title;box.classList.remove('hide'
 if(!db.master.length){show('Cannot reconcile','Master list is empty on this device. Open <b>Master Data</b> and upload IAS / IPS / IFS lists first (or wait for cloud data to load, then try again).',true);return}
 let f=$('paymentFile').files[0],salary=$('salaryMonth').value,fee=Number($('fee').value)||SETTINGS.fee;
 if(!f||!salary){show('Cannot reconcile','Please select the salary month and choose the deduction workbook.',true);return}
+if(db.uploads.some(u=>u.source==='district'&&u.salaryMonth===salary)&&!confirm('Officers for '+monthLabel(salary)+' were already fetched from District / PAO submissions. Uploading a manual workbook too will double-count amounts for officers present in both. Continue anyway?'))return;
 if(db.uploads.some(u=>u.salaryMonth===salary&&u.file===f.name)&&!confirm('A file named "'+f.name+'" was already uploaded for '+monthLabel(salary)+'. Uploading it again will double-count deductions. Continue anyway?'))return;
 btn.disabled=true;btn.textContent='Reading workbook…';
 try{
@@ -1357,6 +1367,7 @@ function renderUploadRegister(){
 async function downloadUploadedWorkbook(id){
  const u=db.uploads.find(x=>x.id===id);
  if(!u)return notify('Uploaded workbook record not found.');
+ if(u.source==='district'){const rows=db.events.filter(e=>e.uploadId===u.id).map((e,i)=>({'S.NO':i+1,'District / PAO':e.district,Name:e.name,Service:e.service,'GPF / PRAN':e.gpf,IFHRMS:e.ifhrms,Designation:e.designation,'Amount (₹)':e.amount,'Subscription month':monthLabel(e.month),'Salary month':monthLabel(e.salaryMonth),'Match status':e.status==='Unmatched'?'Not in master':e.status,'Source':e.file}));if(!rows.length)return notify('No records for this fetch.');const wb=XLSX.utils.book_new();XLSX.utils.book_append_sheet(wb,XLSX.utils.json_to_sheet(rows),'District submissions');styledWriteFile(wb,'GIS_District_Submissions_'+u.salaryMonth+'.xlsx');return}
  if(u.storagePath)return downloadArchivedFile(u.storagePath,u.file||'Monthly_Upload.xlsx');
  if(u.fsFile)return downloadFirestoreFile(u.fsFile,u.file||'Monthly_Upload.xlsx');
  if(!Array.isArray(u.workbookSheets)||!u.workbookSheets.length)return notify('No original workbook copy is saved for this upload. Delete it and upload the file again to enable download.');
@@ -1365,7 +1376,7 @@ async function downloadUploadedWorkbook(id){
  const base=String(u.file||'Monthly_Upload').replace(/\.[^.]+$/,'').replace(/[^a-z0-9_-]+/gi,'_');
  styledWriteFile(wb,(base||'Monthly_Upload')+'_download.xlsx',{original:true});
 }
-function renderHistory(){let y=$('historyYear').value||'2026',months=allMonths(y),q=norm($('historySearch').value),sv=$('historyService').value;let list=db.master.filter(m=>(!sv||m.service===sv)&&(!q||norm([m.name,m.id,m.gpf,m.ifhrms].join(' ')).includes(q)));$('historyHead').innerHTML='<tr><th class="sno">S.NO</th><th>Officer</th><th>Service</th>'+months.map(m=>`<th>${monthLabel(m)}</th>`).join('')+'<th>Paid months</th><th>Remarks</th></tr>';$('historyRows').innerHTML=list.slice(0,1000).map((m,idx)=>{let rk=null;if(regStatus(m)==='Retired'){let bd=findDOB(m).date;if(bd){let rd=retireDate(bd);rk=rd.getUTCFullYear()+'-'+String(rd.getUTCMonth()+1).padStart(2,'0')}}let cells=months.map(mon=>{let x=statusFor(m.uid,mon);let after=rk&&mon>rk;return `<td>${x.paid?'<span class="pill ok">Paid</span>':after?'<span class="pill na">Retired</span>':'<span class="pill bad">Pending</span>'}${x.events.length?`<div class="small">${x.events.map(e=>'₹'+e.amount+' · '+esc(monthLabel(e.salaryMonth))+' salary').join('<br>')}</div>`:''}</td>`}).join('');let ev=db.events.filter(e=>e.masterUid===m.uid&&e.status==='Confirmed');return `<tr><td class="sno">${idx+1}</td><td><button class="btn" onclick="showOfficer('${esc(m.uid)}')">${esc(m.name)}</button><div class="small">${esc(m.id||m.gpf||'')}</div>${regStatus(m)!=='Active'?`<span class="pill ret">${esc(regStatus(m))}</span>`:''}</td><td>${m.service}</td>${cells}<td>${new Set(ev.map(e=>e.month)).size}/12</td><td>${ev.filter(e=>e.month!==e.salaryMonth).map(e=>esc(e.remark||`${monthLabel(e.month)} deducted in ${monthLabel(e.salaryMonth)} salary`)).join('<br>')}</td></tr>`}).join('')||`<tr><td colspan="17" class="empty">No officers match this search.</td></tr>`;renderUploadRegister()}
+function renderHistory(){let y=$('historyYear').value||'2026',months=allMonths(y),q=norm($('historySearch').value),sv=$('historyService').value;let list=db.master.filter(m=>(!sv||m.service===sv)&&(!q||norm([m.name,m.id,m.gpf,m.ifhrms].join(' ')).includes(q)));$('historyHead').innerHTML='<tr><th class="sno">S.NO</th><th>Officer</th><th>Service</th>'+months.map(m=>`<th>${monthLabel(m)}</th>`).join('')+'<th>Paid months</th><th>Remarks</th></tr>';$('historyRows').innerHTML=list.slice(0,1000).map((m,idx)=>{let rk=null;if(regStatus(m)==='Retired'){let bd=findDOB(m).date;if(bd){let rd=retireDate(bd);rk=rd.getUTCFullYear()+'-'+String(rd.getUTCMonth()+1).padStart(2,'0')}}let cells=months.map(mon=>{let x=statusFor(m.uid,mon);let after=rk&&mon>rk;return `<td>${x.paid?'<span class="pill ok">Paid</span>':after?'<span class="pill na">Retired</span>':'<span class="pill bad">Pending</span>'}${x.events.length?`<div class="small">${x.events.map(e=>'₹'+e.amount+' · '+esc(monthLabel(e.salaryMonth))+' salary').join('<br>')}</div>`:''}</td>`}).join('');let ev=db.events.filter(e=>e.masterUid===m.uid&&e.status==='Confirmed');return `<tr><td class="sno">${idx+1}</td><td><button class="btn" onclick="showOfficer('${esc(m.uid)}')">${esc(m.name)}</button><div class="small">${esc(m.id||m.gpf||'')}</div>${regStatus(m)!=='Active'?`<span class="pill ret">${esc(regStatus(m))}</span>`:''}</td><td>${m.service}</td>${cells}<td>${new Set(ev.map(e=>e.month)).size}/12</td><td>${ev.filter(e=>e.month!==e.salaryMonth).map(e=>esc(e.remark||`${monthLabel(e.month)} deducted in ${monthLabel(e.salaryMonth)} salary`)).join('<br>')}</td></tr>`}).join('')||`<tr><td colspan="17" class="empty">No officers match this search.</td></tr>`;renderUploadRegister();try{renderNotInMaster()}catch(e){console.error(e)}}
 function renderMaster(){let counts={IAS:0,IPS:0,IFS:0};db.master.forEach(m=>counts[m.service]=(counts[m.service]||0)+1);$('masterCount').textContent=db.master.length+' officers saved';['IAS','IPS','IFS'].forEach(s=>$(s.toLowerCase()+'Count').textContent=(counts[s]||0)+' '+s+' officers saved');let q=norm($('masterSearch').value),sf=$('masterStatusFilter')?.value||'';let arr=db.master.filter(m=>(!sf||regStatus(m)===sf)&&(!q||norm([m.name,m.id,m.gpf,m.ifhrms].join(' ')).includes(q)));$('masterRows').innerHTML=arr.slice(0,1000).map(m=>`<tr><td><b>${esc(m.name)}</b></td><td>${m.service}</td><td>${esc(m.id)}</td><td>${esc(m.gpf)}</td><td>${esc(m.ifhrms)}</td><td>${esc(m.designation)}</td><td><button class="btn" onclick="showOfficer('${esc(m.uid)}')">Details</button> <button class="btn" onclick="movementOfficer('${esc(m.uid)}')">${esc(regStatus(m))} / Movement</button></td></tr>`).join('')||'<tr><td colspan="7" class="empty">No master officers.</td></tr>'}
 var dashSel='';
 var EXCL_STATUS=['Retired','Transferred outside Tamil Nadu','Excluded from current monitoring'];
@@ -2709,7 +2720,100 @@ $('subsFile').onchange=e=>{$('subsName').textContent=e.target.files[0]?.name||'N
 function subsCancel2(){subsPrev=null;const b=$('subsPreviewBox');b.classList.add('hide');b.innerHTML=''}
 $('subsViewMonth').onchange=renderSubs;$('subsStatus').onchange=renderSubs;$('subsSearch').oninput=renderSubs;
 document.querySelectorAll('#subsSvBtns button').forEach(b=>b.onclick=()=>{subsSv=b.dataset.sv;renderSubs()});
-function renderAll(){renderDashboard();renderRetirement();renderMaster();renderReview();renderHistory();renderUploadRegister();renderDistrict();renderSubs()}
+
+/* ===== Fetch officer data from saved District / PAO submissions (Option 1) ===== */
+function fsMonths(){const m={};gisState().subs.forEach(r=>{(m[r.month]=m[r.month]||[]).push(r)});return m}
+function fsSrcCount(recs){return recs.reduce((t,r)=>t+(r.officers||[]).length,0)}
+function fsRefresh(){
+  const sel=$('fsMonth');if(!sel)return;
+  const cur=sel.value,m=fsMonths(),keys=Object.keys(m).sort().reverse();
+  sel.innerHTML=keys.length?keys.map(k=>'<option value="'+k+'">'+esc(monthLabel(k))+' · '+m[k].length+' district / PAO submitted</option>').join(''):'<option value="">No district submissions saved yet</option>';
+  if(keys.includes(cur))sel.value=cur;
+  fsInfo()
+}
+function fsInfo(){
+  const box=$('fsInfo'),sel=$('fsMonth');if(!box||!sel)return;
+  const mo=sel.value;if(!mo){box.textContent='Save district submissions first (District Submissions page), then fetch them here.';return}
+  const recs=fsMonths()[mo]||[],u=db.uploads.find(x=>x.source==='district'&&x.salaryMonth===mo);
+  if(!u){box.innerHTML='Not fetched yet · '+recs.length+' district / PAO · '+fsSrcCount(recs)+' officer rows ready.';return}
+  const stale=u.districts!==recs.length||u.srcOfficers!==fsSrcCount(recs);
+  box.innerHTML='Last fetched '+(u.time?new Date(u.time).toLocaleString():'')+' · '+u.districts+' district / PAO · '+u.rows+' deduction records.'+(stale?' <b style="color:#b45309">Submissions changed since then – tap Fetch &amp; reconcile to refresh.</b>':' Up to date.')
+}
+async function fsFetch(){
+  const btn=$('fsGo'),box=$('fsResult');
+  if(!db.master.length)return notify('Master list is empty. Upload the master lists first (or wait for cloud data to load).');
+  const month=$('fsMonth').value;if(!month)return notify('No saved district submissions to fetch.');
+  const recs=fsMonths()[month]||[];if(!recs.length)return notify('No district submitted for '+monthLabel(month)+'.');
+  const old=db.uploads.find(u=>u.source==='district'&&u.salaryMonth===month);
+  if(old&&!confirm('Details for '+monthLabel(month)+' were fetched earlier.\n\nRefresh them from the current district submissions? Your manual match decisions are kept.'))return;
+  if(db.uploads.some(u=>u.source!=='district'&&u.salaryMonth===month)&&!confirm('A manual monthly workbook is also uploaded for '+monthLabel(month)+'. Fetching district submissions as well will double-count amounts for officers in both. Continue?'))return;
+  btn.disabled=true;btn.textContent='Fetching…';
+  try{
+    const uploadId=old?old.id:'UPD'+Date.now()+'-'+Math.random().toString(36).slice(2,7),fee=SETTINGS.fee||120;
+    const okey=e=>norm(e.name)+'|'+idNorm(e.gpf)+'|'+e.month+'|'+norm(e.district);
+    const prev={};db.events.filter(e=>e.uploadId===uploadId).forEach(e=>{prev[okey(e)]=e});
+    db.events=db.events.filter(e=>e.uploadId!==uploadId);
+    const out=[];let seq=0;
+    for(const rec of recs){
+      (rec.officers||[]).forEach((o,i)=>{
+        if(!String(o.name||'').trim())return;
+        const det=o.details||{},months=(o.months&&o.months.length)?o.months:[month];
+        const amt=Number(String(o.amount??'').replace(/[^\d.]/g,''))||fee;
+        months.forEach(mm=>{
+          const p={rid:'R'+Date.now()+'-'+(seq++)+'-'+mm,name:o.name,service:['IAS','IPS','IFS'].includes(o.service)?o.service:'',gpf:o.gpf||'',ifhrms:o.ifhrms||'',district:rec.district,designation:o.designation||'',month:mm,salaryMonth:month,amount:amt,serialNo:det['S.NO']||String(i+1),token:o.token||'',settlementDate:'',office:o.office||'',details:det,file:'District submission · '+rec.district,row:i+1,fee,uploadId,source:'district'};
+          p.key=paymentEventKey(p)+'|'+uploadId;
+          const pv=prev[okey(p)];
+          if(pv&&(pv.checked||pv.status==='Rejected'||(pv.status==='Confirmed'&&db.master.some(m=>m.uid===pv.masterUid)))){
+            p.status=pv.status;p.masterUid=pv.masterUid||'';p.remark=pv.remark||'';p.checked=pv.checked;p.note=pv.note;p.candidates=pv.candidates||[]
+          }else{
+            const cand=candidatesFor(p);p.candidates=cand.slice(0,5);const d=autoDecide(cand);p.status=d.status;p.masterUid=d.uid;
+            if(d.status==='Confirmed')p.remark=remarkFor(p)+(d.multi?' (auto-picked from similar names)':'');
+          }
+          out.push(p)
+        })
+      });
+      await new Promise(r=>setTimeout(r,0))
+    }
+    db.events.push(...out);
+    const rec={id:uploadId,source:'district',salaryMonth:month,file:'District submissions · '+monthLabel(month)+' ('+recs.length+' district / PAO)',rows:out.length,months:[...new Set(out.map(x=>x.month))].sort(),time:new Date().toISOString(),districts:recs.length,srcOfficers:fsSrcCount(recs)};
+    const oi=db.uploads.findIndex(u=>u.id===uploadId);if(oi>=0)db.uploads[oi]=rec;else db.uploads.push(rec);
+    save();renderAll();fsRefresh();
+    const ok=out.filter(x=>x.status==='Confirmed').length,sel=out.filter(x=>x.status==='Needs selection').length,un=out.filter(x=>x.status==='Unmatched');
+    const names=[...new Map(un.map(e=>[norm(e.name)+'|'+e.district,e])).values()];
+    box.classList.remove('hide');
+    box.innerHTML='<div class="notice good"><p><b>'+out.length+'</b> deduction records fetched from <b>'+recs.length+'</b> district / PAO for <b>'+esc(monthLabel(month))+'</b>.</p><p>✅ '+ok+' matched with master · 🔎 '+sel+' need manual selection · ❓ '+un.length+' not in master (kept in the Not in master list).</p></div>'
+      +(names.length?'<div class="tablewrap"><table><thead><tr><th>Not in master</th><th>Service</th><th>District / PAO</th></tr></thead><tbody>'+names.slice(0,60).map(e=>'<tr><td>'+esc(e.name)+'</td><td>'+esc(e.service||'Not stated')+'</td><td>'+esc(e.district)+'</td></tr>').join('')+'</tbody></table></div>'+(names.length>60?'<p class="small">+ '+(names.length-60)+' more – see Officer History → Not in master.</p>':''):'')
+      +'<div class="row" style="margin-top:8px"><button class="btn primary" type="button" onclick="go(\'history\')">Open Officer History &amp; Reports</button><button class="btn" type="button" onclick="go(\'review\')">Review matches</button></div>';
+    try{audit('Fetched district submissions',monthLabel(month)+' · '+recs.length+' district / PAO · '+out.length+' records')}catch(e){}
+    notify('District submissions fetched for '+monthLabel(month),'success')
+  }catch(e){console.error(e);notify('Fetch failed: '+(e.message||e))}
+  finally{btn.disabled=false;btn.textContent='Fetch & reconcile'}
+}
+document.addEventListener('change',e=>{if(e.target&&e.target.id==='fsMonth')fsInfo()});
+
+/* ===== Not in master – continuous list in Officer History ===== */
+function nimData(){
+  const y=$('historyYear').value||'2026',sv=$('historyService').value,q=norm($('historySearch').value),months=allMonths(y),g={};
+  db.events.filter(e=>e.status==='Unmatched'&&e.month&&e.month.startsWith(y+'-')&&(!sv||(e.service||'').toUpperCase()===sv)).forEach(e=>{
+    const k=core(e.name)+'|'+idNorm(e.gpf||e.ifhrms);const o=g[k]=g[k]||{name:e.name,service:e.service||'',gpf:e.gpf||'',ifhrms:e.ifhrms||'',districts:new Set(),mon:{},checked:false,note:''};
+    if(e.district)o.districts.add(e.district);(o.mon[e.month]=o.mon[e.month]||[]).push(e);if(e.checked){o.checked=true;o.note=e.note||o.note}
+  });
+  let rows=Object.values(g).filter(o=>!q||norm([o.name,o.gpf,o.ifhrms,[...o.districts].join(' ')].join(' ')).includes(q));
+  rows.sort((a,b)=>core(a.name).localeCompare(core(b.name)));return {rows,months}
+}
+function renderNotInMaster(){
+  const h=$('nimHead'),b=$('nimRows');if(!h||!b)return;
+  const {rows,months}=nimData();$('nimCount').textContent=rows.length+' name'+(rows.length===1?'':'s');
+  h.innerHTML='<tr><th class="sno">S.NO</th><th>Name</th><th>Service</th><th>District / PAO</th>'+months.map(m=>'<th>'+monthLabel(m)+'</th>').join('')+'<th>Months</th><th>Status</th></tr>';
+  b.innerHTML=rows.map((o,i)=>'<tr><td class="sno">'+(i+1)+'</td><td><b>'+esc(o.name)+'</b><div class="small">'+esc(o.gpf||o.ifhrms)+'</div></td><td>'+esc(o.service||'Not stated')+'</td><td>'+esc([...o.districts].join(', '))+'</td>'+months.map(m=>{const ev=o.mon[m];return '<td>'+(ev?'<span class="pill review">Deducted</span><div class="small">₹'+ev.reduce((a,x)=>a+(Number(x.amount)||0),0)+'</div>':'')+'</td>'}).join('')+'<td>'+Object.keys(o.mon).length+'/12</td><td>'+(o.checked?'<span class="pill ok">Cross-checked</span>'+(o.note?'<div class="small">'+esc(o.note)+'</div>':''):'<span class="pill review">Not in master</span>')+'</td></tr>').join('')||'<tr><td colspan="'+(months.length+6)+'" class="empty">No names outside the master list for this year.</td></tr>'
+}
+function nimDownload(){
+  const {rows,months}=nimData();if(!rows.length)return notify('No names to export.');
+  const data=rows.map((o,i)=>{const r={'S.NO':i+1,Name:o.name,Service:o.service||'Not stated','GPF / PRAN':o.gpf,IFHRMS:o.ifhrms,'District / PAO':[...o.districts].join(', ')};months.forEach(m=>{const ev=o.mon[m];r[monthLabel(m)]=ev?ev.reduce((a,x)=>a+(Number(x.amount)||0),0):''});r['Months deducted']=Object.keys(o.mon).length;r.Status=o.checked?'Cross-checked':'Not in master';r.Note=o.note;return r});
+  const wb=XLSX.utils.book_new();XLSX.utils.book_append_sheet(wb,XLSX.utils.json_to_sheet(data),'Not in master');
+  styledWriteFile(wb,'GIS_Not_in_master_'+($('historyYear').value||'2026')+'.xlsx')
+}
+function renderAll(){renderDashboard();renderRetirement();renderMaster();renderReview();renderHistory();renderUploadRegister();renderDistrict();renderSubs();try{fsRefresh()}catch(e){}}
 $('masterSearch').oninput=renderMaster;if($('masterStatusFilter'))$('masterStatusFilter').onchange=renderMaster;if($('districtMonth'))$('districtMonth').onchange=renderDistrict;if($('districtService'))$('districtService').onchange=renderDistrict;['historySearch','historyService','historyYear'].forEach(id=>$(id).addEventListener(id==='historySearch'?'input':'change',renderHistory));
 
 /* ===== Backup & Restore ===== */

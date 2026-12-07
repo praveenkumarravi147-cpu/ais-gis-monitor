@@ -2281,13 +2281,49 @@ function renderSubs(){
     $('subsList').innerHTML=G.districts.map((d,i)=>'<span class="pill neutral" style="display:inline-flex;align-items:center;gap:6px">'+esc(d)+' <a href="javascript:void(0)" onclick="subsRemoveDistrict('+i+')" title="Remove" style="text-decoration:none;color:var(--red)">✕</a></span>').join('');
   }catch(e){console.error('District submissions render failed',e)}
 }
+/* ===== View / edit a saved District / PAO submission ===== */
+let subsDraft=null,subsDirty=false;
+const subsAmt=list=>list.reduce((t,o)=>t+(Number(o.amount)||0),0);
 function subsView(id){
   const r=gisState().subs.find(s=>s.id===id);if(!r)return;
-  const list=subsFilterOfficers(r),c=subsCounts(r.officers);
-  $('modalTitle').textContent=r.district+' · '+monthLabel(r.month)+(subsSv?' · '+subsSv+' only':'');
-  $('modalBody').innerHTML='<div class="notice info">'+r.officers.length+' officers: IAS <b>'+c.IAS+'</b> · IPS <b>'+c.IPS+'</b> · IFS <b>'+c.IFS+'</b>'+(c.Unknown?' · Unknown <b>'+c.Unknown+'</b>':'')+'<br><span class="small">Excel name: '+esc(r.file)+' (file not stored)</span></div><div class="row" style="margin:8px 0"><button class="btn primary" type="button" onclick="subsDownloadOne(\''+r.id+'\')">↓ Download this district (Excel)</button></div><div class="tablewrap"><table><thead><tr><th class="sno">S.NO</th><th>Name</th><th>Service</th><th>GPF / PRAN</th><th>IFHRMS</th><th>Designation</th><th>Amount (₹)</th><th>Deduction month(s)</th></tr></thead><tbody>'+(list.map((o,i)=>'<tr><td class="sno">'+(i+1)+'</td><td>'+esc(o.name)+'</td><td>'+esc(o.service)+'</td><td>'+esc(o.gpf)+'</td><td>'+esc(o.ifhrms)+'</td><td>'+esc(o.designation)+'</td><td>'+esc(o.amount)+'</td><td>'+esc(o.months.map(monthLabel).join(', '))+'</td></tr>').join('')||'<tr><td colspan="8" class="empty">No '+(subsSv||'')+' officers in this file.</td></tr>')+'</tbody></table></div>';
+  subsDraft=JSON.parse(JSON.stringify(r));subsDirty=false;subsDrawView();
   document.querySelector('#officerModal .modalbox').classList.add('wide');$('officerModal').classList.add('show');
 }
+function subsViewHead(){
+  const r=subsDraft,c=subsCounts(r.officers);
+  $('modalTitle').textContent=r.district+' · '+monthLabel(r.month)+(subsSv?' · '+subsSv+' only':'')+' · Total '+inr(subsAmt(subsFilterOfficers(r)));
+  $('subsViewInfo').innerHTML=r.officers.length+' officers: IAS <b>'+c.IAS+'</b> · IPS <b>'+c.IPS+'</b> · IFS <b>'+c.IFS+'</b>'+(c.Unknown?' · Unknown <b>'+c.Unknown+'</b>':'')+' · Total amount <b>'+inr(subsAmt(r.officers))+'</b>'+(subsDirty?' · <b style="color:var(--red)">Unsaved changes</b>':'')+'<br><span class="small">Excel name: '+esc(r.file)+' (file not stored)</span>';
+}
+function subsDrawView(){
+  const r=subsDraft,ro=document.body.classList.contains('viewer-mode')||!!document.querySelector('.viewer-mode');
+  const box=(i,k,v,w)=>ro?esc(v):'<input value="'+esc(v??'').replace(/"/g,'&quot;')+'" data-i="'+i+'" data-k="'+k+'" onchange="subsViewSet(this)" style="width:100%;min-width:'+w+'px">';
+  let n=0;
+  const body=r.officers.map((o,i)=>{if(subsSv&&o.service!==subsSv)return '';
+    const svc=ro?esc(o.service):'<select data-i="'+i+'" data-k="service" onchange="subsViewSet(this)" style="min-width:90px">'+['IAS','IPS','IFS','Unknown'].map(s=>'<option'+(o.service===s?' selected':'')+'>'+s+'</option>').join('')+'</select>';
+    return '<tr><td class="sno">'+(++n)+'</td><td>'+box(i,'name',o.name,180)+'</td><td>'+svc+'</td><td>'+box(i,'gpf',o.gpf,140)+'</td><td>'+box(i,'ifhrms',o.ifhrms,100)+'</td><td>'+box(i,'designation',o.designation,180)+'</td><td>'+box(i,'amount',o.amount,80)+'</td><td>'+box(i,'months',(o.months||[]).map(monthLabel).join(', '),110)+'</td><td class="edit-only"><button class="btn danger" type="button" onclick="subsViewDel('+i+')">Delete</button></td></tr>'}).join('');
+  $('modalBody').innerHTML='<div class="notice info" id="subsViewInfo"></div><div class="row" style="margin:8px 0;gap:8px;flex-wrap:wrap"><button class="btn primary edit-only" type="button" onclick="subsViewSave()">Save changes</button><button class="btn edit-only" type="button" onclick="subsViewAdd()">+ Add row</button><button class="btn" type="button" onclick="subsViewDownload()">↓ Download this district (Excel)</button></div><div class="tablewrap"><table><thead><tr><th class="sno">S.NO</th><th>Name</th><th>Service</th><th>GPF / PRAN</th><th>IFHRMS</th><th>Designation</th><th>Amount (₹)</th><th>Deduction month(s)</th><th class="edit-only">Action</th></tr></thead><tbody>'+(body||'<tr><td colspan="9" class="empty">No officers.</td></tr>')+'</tbody><tfoot><tr style="font-weight:800"><td></td><td colspan="5">Total</td><td id="subsViewTotal">'+inr(subsAmt(subsFilterOfficers(r)))+'</td><td></td><td class="edit-only"></td></tr></tfoot></table></div>';
+  subsViewHead();
+}
+function subsViewSet(el){
+  const o=subsDraft.officers[el.dataset.i],k=el.dataset.k,v=el.value.trim();o.details=o.details||{};
+  if(k==='amount'){o.amount=Number(v.replace(/[^0-9.]/g,''))||0;el.value=o.amount;o.details['Amount of AISGIS deducted']=String(o.amount)}
+  else if(k==='months'){const m=parseMonths(v);if(!m.length){el.value=(o.months||[]).map(monthLabel).join(', ');return notify('Type the month like Sep 2026.')}o.months=m;o.details['Month & year for which deducted']=m.map(monthLabel).join(', ')}
+  else{o[k]=v;const d={name:'Name of the AIS Officer',service:'Service (IAS/IPS/IFS)',gpf:'GPF No / PRAN',ifhrms:'IFHRMS ID',designation:'Designation'}[k];if(d)o.details[d]=v}
+  subsDirty=true;subsViewHead();$('subsViewTotal').textContent=inr(subsAmt(subsFilterOfficers(subsDraft)));
+}
+function subsViewAdd(){const o=subsBlankOfficer(subsDraft.officers.length+1,subsDraft.month);if(subsSv)o.service=subsSv;subsDraft.officers.push(o);subsDirty=true;subsDrawView()}
+function subsViewDel(i){const o=subsDraft.officers[i];if(!confirm('Delete '+(o.name||'this blank row')+'?'))return;subsDraft.officers.splice(i,1);subsDirty=true;subsDrawView()}
+function subsViewSave(){
+  const G=gisState(),i=G.subs.findIndex(s=>s.id===subsDraft.id);if(i<0)return notify('This submission no longer exists.');
+  const officers=subsDraft.officers.filter(o=>String(o.name||'').trim());
+  if(!officers.length)return notify('Keep at least one officer, or use Remove to delete the whole submission.');
+  officers.forEach((o,n)=>{if(o.details)o.details['S.NO']=String(n+1)});
+  const counts=subsCounts(officers);
+  G.subs[i]={...G.subs[i],officers,counts,rows:officers.length};save();renderSubs();
+  try{audit('District submission edited',subsDraft.district+' · '+monthLabel(subsDraft.month)+' · '+officers.length+' officers')}catch(e){}
+  subsView(subsDraft.id);notify('Changes saved','success');
+}
+function subsViewDownload(){if(subsDirty)return notify('Save changes first, then download.');subsDownloadOne(subsDraft.id)}
 function subsOfficerRows(recs,sv){let n=0;const out=[];recs.forEach(r=>r.officers.forEach(o=>{if(sv&&o.service!==sv)return;out.push({'S.NO':++n,'District / PAO':r.district,'Name':o.name,'Service':o.service,'GPF / PRAN':o.gpf,'IFHRMS':o.ifhrms,'Designation':o.designation,'Amount (₹)':o.amount,'Deduction month(s)':o.months.map(monthLabel).join(', '),'Salary month':monthLabel(r.month),'Source Excel':r.file})}));return out}
 function subsDownloadOne(id){
   const r=gisState().subs.find(s=>s.id===id);if(!r)return;const rows=subsOfficerRows([r],subsSv);

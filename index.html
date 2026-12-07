@@ -1188,7 +1188,7 @@ function parseMonths(v){if(v instanceof Date&&!isNaN(v))return [v.getFullYear()+
 function pickVal(h,r,keys){let j=ix(h,keys);return j>=0?String(r[j]??''):''}
 function findHeaderLoose(rows){const nameLike=x=>x==='name'||x.includes('name');const other=x=>/service|gpf|pran|ifhrms|ias id|officer id|amount|deduct|district|treasury|pao|designation|token|month/.test(x);for(let i=0;i<Math.min(40,rows.length);i++){let h=(rows[i]||[]).map(norm);if(h.some(nameLike)&&h.filter(other).length>=1)return {i,h:rows[i].map(x=>String(x??''))}}throw Error('Header row not found. The workbook needs a Name column plus columns like Service / GPF / IFHRMS / Amount.')}
 function withTimeout(pr,ms){return Promise.race([pr,new Promise((_,rej)=>setTimeout(()=>rej(new Error('timeout')),ms))])}
-function parsePayments(rows,file,salaryMonth,fee){let {i,h}=findHeaderLoose(rows),c={name:ix(h,['name of the ais officer','name of ais officer','name of the as officer','officer name','name of the officer','name of officer','employee name','official name','name']),service:ix(h,['service','service (ias ips ifs)','all india service']),gpf:ix(h,['gpf no/pran','gpf no pran','gpf no','gpf/pran','gpf account no','gpf number','pran no','pran']),ifhrms:ix(h,['ifhrms no','ifhrms number','ifhrms id','ifhrms no.','ifhrms']),amount:ix(h,['amount of aigis deducted','amount of gis deducted','gis amount','subscription amount','amount deducted','amount']),month:ix(h,['month & year for which deducted','month and year for which deducted','deduction month','month/year','month for which deducted','subscription month']),district:ix(h,['district','district name','name of the office in which the ais officer is serving','office in which serving','treasury','pao']),designation:ix(h,['designation','post'])};let result=[];for(let n=i+1;n<rows.length;n++){let r=rows[n],name=String(r[c.name]??'').trim();if(!name)continue;let months=c.month>=0?parseMonths(r[c.month]):[];let previous=[];h.forEach((head,j)=>{let nh=norm(head);if(/previous|prev month|arrear/.test(nh)){let v=r[j];let found=parseMonths(head).concat(parseMonths(v));if(!found.length&&v!==''&&v!==null&&v!==undefined&&String(v).toLowerCase()!=='no'&&String(v)!=='0'){let d=new Date(salaryMonth+'-01T00:00:00');d.setMonth(d.getMonth()-1);found.push(d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0'))}previous.push(...found)}});months=[...new Set([...months,...previous])];if(!months.length)months=[salaryMonth];let amount=c.amount>=0?Number(String(r[c.amount]).replace(/[^\d.]/g,''))||fee:fee;let sv=c.service>=0?String(r[c.service]||'').toUpperCase():'';for(let month of months)result.push({rid:'R'+Date.now()+'-'+n+'-'+month,name,service:sv,gpf:c.gpf>=0?String(r[c.gpf]||''):'',ifhrms:c.ifhrms>=0?String(r[c.ifhrms]||''):'',district:c.district>=0?String(r[c.district]||''):'',designation:c.designation>=0?String(r[c.designation]||''):'',month,salaryMonth,amount,token:pickVal(h,r,['token no','token number','token']),settlementDate:pickVal(h,r,['settlement date','date of settlement']),office:pickVal(h,r,['office','name of office']),details:Object.fromEntries(h.map((k,j)=>[String(k||('Column '+(j+1))),String(r[j]??'')]).filter(([k,v])=>k&&v!=='')),file,row:n+1,fee})}return result}
+function parsePayments(rows,file,salaryMonth,fee){let {i,h}=findHeaderLoose(rows),c={name:ix(h,['name of the ais officer','name of ais officer','name of the as officer','name of the ais officer in tamil nadu','officer name','name of the officer','name of officer','employee name','official name','name']),service:ix(h,['service','service (ias ips ifs)','service (ias/ips/ifs)','all india service']),gpf:ix(h,['gpf no/pran','gpf no pran','gpf no','gpf/pran','gpf account no','gpf number','pran no','pran']),ifhrms:ix(h,['ifhrms no','ifhrms number','ifhrms id','ifhrms no.','ifhrms number','ifhrms']),amount:ix(h,['amount of aigis deducted','amount of gis deducted','gis amount','subscription amount','amount deducted','amount']),month:ix(h,['month & year for which deducted','month and year for which deducted','deduction month','month/year','month for which deducted','subscription month']),district:ix(h,['district','district name','name of the office in which the ais officer is serving','office in which serving','name of the office in which the ais officer is serving','treasury','pao']),designation:ix(h,['designation','post'])};let result=[];for(let n=i+1;n<rows.length;n++){let r=rows[n],name=String(r[c.name]??'').trim();if(!name)continue;let months=c.month>=0?parseMonths(r[c.month]):[];let previous=[];h.forEach((head,j)=>{let nh=norm(head);if(/previous|prev month|arrear/.test(nh)){let v=r[j];let found=parseMonths(head).concat(parseMonths(v));if(!found.length&&v!==''&&v!==null&&v!==undefined&&String(v).toLowerCase()!=='no'&&String(v)!=='0'){let d=new Date(salaryMonth+'-01T00:00:00');d.setMonth(d.getMonth()-1);found.push(d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0'))}previous.push(...found)}});months=[...new Set([...months,...previous])];if(!months.length)months=[salaryMonth];let amount=c.amount>=0?Number(String(r[c.amount]).replace(/[^\d.]/g,''))||fee:fee;let sv=c.service>=0?String(r[c.service]||'').toUpperCase():'';for(let month of months)result.push({rid:'R'+Date.now()+'-'+n+'-'+month,name,service:sv,gpf:c.gpf>=0?String(r[c.gpf]||''):'',ifhrms:c.ifhrms>=0?String(r[c.ifhrms]||''):'',district:c.district>=0?String(r[c.district]||''):'',designation:c.designation>=0?String(r[c.designation]||''):'',month,salaryMonth,amount,token:pickVal(h,r,['token no','token number','token']),settlementDate:pickVal(h,r,['settlement date','date of settlement']),office:pickVal(h,r,['office','name of office']),details:Object.fromEntries(h.map((k,j)=>[String(k||('Column '+(j+1))),String(r[j]??'')]).filter(([k,v])=>k&&v!=='')),file,row:n+1,fee})}return result}
 function candidatesFor(p){return db.master.filter(m=>!p.service||p.service==='AIS'||m.service===p.service).map(m=>{let nameScore=sim(m.name,p.name),ids=[['gpf',m.gpf,p.gpf],['ifhrms',m.ifhrms,p.ifhrms],['id',m.id,p.id]].filter(x=>x[1]&&x[2]);let idMatch=ids.some(x=>idNorm(x[1])===idNorm(x[2]));let conflict=ids.some(x=>idNorm(x[1])!==idNorm(x[2]));let score=idMatch?100:nameScore;return {uid:m.uid,name:m.name,service:m.service,id:m.id,gpf:m.gpf,ifhrms:m.ifhrms,designation:m.designation,score:Math.round(score),nameScore:Math.round(nameScore),idMatch,conflict}}).filter(x=>x.score>=55).sort((a,b)=>b.score-a.score)}
 function paymentEventKey(p){return [p.salaryMonth,p.month,norm(p.name),idNorm(p.gpf),idNorm(p.ifhrms),p.amount,p.file,p.row].join('|')}
 $('paymentFile').onchange=e=>{$('paymentName').textContent=e.target.files[0]?.name||'No file selected'};
@@ -1568,7 +1568,7 @@ function subsPdfLines(items){
   const lines=[];
   items.forEach(t=>{
     const L=lines[lines.length-1];
-    if(L&&Math.abs(L.y-t.y)<=3){L.items.push(t);L.y=(L.y*(L.items.length-1)+t.y)/L.items.length}
+    if(L&&Math.abs(L.y-t.y)<=Math.max(3,Math.min(7,((L.items[0].h||6)+(t.h||6))*.32))){L.items.push(t);L.y=(L.y*(L.items.length-1)+t.y)/L.items.length}
     else lines.push({y:t.y,items:[t]});
   });
   lines.forEach(L=>L.items.sort((a,b)=>a.x-b.x));
@@ -1683,37 +1683,55 @@ function subsLoadOcr(){
 }
 /* OCR scanned pages into the same positioned text-item format used by the native PDF table reader. */
 async function subsOcrPdfPage(pdfPage,pageNo,Tesseract){
-  const scale=2.8,vp=pdfPage.getViewport({scale});
+  const scale=3.2,vp=pdfPage.getViewport({scale});
   const base=document.createElement('canvas');base.width=Math.ceil(vp.width);base.height=Math.ceil(vp.height);
   const bctx=base.getContext('2d',{willReadFrequently:true});
-  await pdfPage.render({canvasContext:bctx,viewport:vp}).promise;
-  /* Scanned treasury PDFs are often landscape tables embedded sideways in portrait pages.
-     OCR all four orientations and retain the orientation whose text looks most like a table header. */
+  await pdfPage.render({canvasContext:bctx,viewport:vp,background:'#fff'}).promise;
   const candidates=[];
+  /* Try each orientation. For each, prepare a clean grayscale image and a high-contrast
+     thresholded image; this helps faint photocopies, grey backgrounds and camera scans. */
   for(const deg of [0,90,180,270]){
-    const c=document.createElement('canvas');
-    c.width=(deg===90||deg===270)?base.height:base.width;
-    c.height=(deg===90||deg===270)?base.width:base.height;
-    const cx=c.getContext('2d',{willReadFrequently:true});
-    if(deg===90){cx.translate(c.width,0);cx.rotate(Math.PI/2)}
-    else if(deg===180){cx.translate(c.width,c.height);cx.rotate(Math.PI)}
-    else if(deg===270){cx.translate(0,c.height);cx.rotate(-Math.PI/2)}
-    cx.drawImage(base,0,0);
-    const result=await Tesseract.recognize(c,'eng');
-    const words=(result.data&&result.data.words)||[];
-    const txt=words.map(w=>(w.text||'').toLowerCase()).join(' ');
-    const tests=[/name/,/service|ias|ips|ifs/,/gpf|pran/,/ifhrms/,/designation/,/district|office/];
-    const score=tests.reduce((n,re)=>n+(re.test(txt)?1:0),0)+(words.length>25?1:0);
-    candidates.push({score,deg,c,words});
-    if(score>=6)break;
+    const rotated=document.createElement('canvas');
+    rotated.width=(deg===90||deg===270)?base.height:base.width;
+    rotated.height=(deg===90||deg===270)?base.width:base.height;
+    const rc=rotated.getContext('2d',{willReadFrequently:true});
+    if(deg===90){rc.translate(rotated.width,0);rc.rotate(Math.PI/2)}
+    else if(deg===180){rc.translate(rotated.width,rotated.height);rc.rotate(Math.PI)}
+    else if(deg===270){rc.translate(0,rotated.height);rc.rotate(-Math.PI/2)}
+    rc.drawImage(base,0,0);
+    const raw=rc.getImageData(0,0,rotated.width,rotated.height),d=raw.data;
+    let hist=new Uint32Array(256),gray=new Uint8Array(d.length/4);
+    for(let i=0,j=0;i<d.length;i+=4,j++){const g=Math.round(.299*d[i]+.587*d[i+1]+.114*d[i+2]);gray[j]=g;hist[g]++}
+    /* Otsu threshold, with a conservative fallback for uneven/low contrast scans. */
+    let total=gray.length,sum=0;for(let k=0;k<256;k++)sum+=k*hist[k];let sumB=0,wB=0,bestVar=-1,threshold=160;
+    for(let k=0;k<256;k++){wB+=hist[k];if(!wB)continue;let wF=total-wB;if(!wF)break;sumB+=k*hist[k];let mB=sumB/wB,mF=(sum-sumB)/wF,v=wB*wF*(mB-mF)*(mB-mF);if(v>bestVar){bestVar=v;threshold=k}}
+    const variants=[];
+    const grayCanvas=document.createElement('canvas');grayCanvas.width=rotated.width;grayCanvas.height=rotated.height;
+    const gc=grayCanvas.getContext('2d');const gd=gc.createImageData(rotated.width,rotated.height);
+    for(let j=0;j<gray.length;j++){let v=Math.max(0,Math.min(255,Math.round((gray[j]-128)*1.35+128)));let q=j*4;gd.data[q]=gd.data[q+1]=gd.data[q+2]=v;gd.data[q+3]=255}gc.putImageData(gd,0,0);variants.push(grayCanvas);
+    const bw=document.createElement('canvas');bw.width=rotated.width;bw.height=rotated.height;
+    const wc=bw.getContext('2d');const wd=wc.createImageData(rotated.width,rotated.height);
+    for(let j=0;j<gray.length;j++){let v=gray[j]<Math.max(125,Math.min(205,threshold+8))?0:255;let q=j*4;wd.data[q]=wd.data[q+1]=wd.data[q+2]=v;wd.data[q+3]=255}wc.putImageData(wd,0,0);variants.push(bw);
+    for(let vi=0;vi<variants.length;vi++){
+      let result;
+      try{result=await Tesseract.recognize(variants[vi],'eng',{tessedit_pageseg_mode:'11',preserve_interword_spaces:'1',user_defined_dpi:'300'})}
+      catch(e){result=await Tesseract.recognize(variants[vi],'eng')}
+      const words=(result.data&&result.data.words)||[];
+      const txt=words.map(w=>(w.text||'').toLowerCase()).join(' ');
+      const tests=[/name/,/service|ias|ips|ifs/,/gpf|pran/,/ifhrms/,/designation/,/district|office/,/deduct|amount|subscription/];
+      const score=tests.reduce((n,re)=>n+(re.test(txt)?2:0),0)+Math.min(3,Math.floor(words.length/35));
+      candidates.push({score,deg,variant:vi,words,width:rotated.width,height:rotated.height});
+      if(score>=13&&words.length>45)break;
+    }
+    if(candidates.some(c=>c.score>=13&&c.words.length>45))break;
+    rotated.width=rotated.height=1;variants.forEach(c=>{c.width=c.height=1});
   }
-  candidates.sort((a,b)=>b.score-a.score);
-  const best=candidates[0]||{words:[],c:base};
-  const items=best.words.filter(w=>w.text&&w.text.trim()&&(w.confidence===undefined||w.confidence>=18)).map(w=>({
-    s:w.text.trim(),x:(w.bbox.x0||0)/scale,y:(w.bbox.y0||0)/scale,w:Math.max(1,((w.bbox.x1||0)-(w.bbox.x0||0))/scale)
+  candidates.sort((a,b)=>b.score-a.score||b.words.length-a.words.length);
+  const best=candidates[0]||{words:[],width:base.width,height:base.height};
+  const items=best.words.filter(w=>w.text&&w.text.trim()&&(w.confidence===undefined||w.confidence>=12)).map(w=>({
+    s:w.text.trim(),x:(w.bbox.x0||0)/scale,y:(w.bbox.y0||0)/scale,w:Math.max(1,((w.bbox.x1||0)-(w.bbox.x0||0))/scale),h:Math.max(1,((w.bbox.y1||0)-(w.bbox.y0||0))/scale),confidence:w.confidence||0
   }));
   base.width=base.height=1;
-  candidates.forEach(v=>{v.c.width=v.c.height=1});
   return {no:pageNo,items,ocrRotation:best.deg,ocrScore:best.score};
 }
 async function subsParsePdf(f,month){

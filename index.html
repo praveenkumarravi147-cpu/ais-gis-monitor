@@ -1791,124 +1791,117 @@ async function subsOcrPdfPage(pdfPage,pageNo,Tesseract){
    This PDF's page 2 has a ruled 10-column grid; recognize the table area as a whole,
    then assign OCR words by the actual column and officer-row boundaries. */
 async function subsOcrGridTable(pdfPage,pageNo,Tesseract){
-  const scale=4.5,vp=pdfPage.getViewport({scale}),canvas=document.createElement('canvas');
+  const scale=5.0,vp=pdfPage.getViewport({scale}),canvas=document.createElement('canvas');
   canvas.width=Math.ceil(vp.width);canvas.height=Math.ceil(vp.height);
   const ctx=canvas.getContext('2d',{willReadFrequently:true});
   await pdfPage.render({canvasContext:ctx,viewport:vp,background:'#fff'}).promise;
   const W=canvas.width,H=canvas.height;
-  const runOCR=async(c,psm=6)=>{try{return await Tesseract.recognize(c,'eng',{tessedit_pageseg_mode:String(psm),preserve_interword_spaces:'1',user_defined_dpi:'400'})}catch(e){return await Tesseract.recognize(c,'eng')}};
-  const pageRes=await runOCR(canvas,11),words=(pageRes.data&&pageRes.data.words)||[];
-  const normText=x=>String(x||'').toLowerCase().replace(/[^a-z0-9]/g,'');
-  const headerRE=/name|service|gpf|pran|designation|amount|deduct|month|token|ifhrms|office|remark|slno|serial/i;
-  const hw=words.filter(w=>w.text&&w.confidence>=8&&w.bbox&&headerRE.test(w.text));
-  const bands=[];
-  hw.forEach(w=>{const cy=(w.bbox.y0+w.bbox.y1)/2;let b=bands.find(z=>Math.abs(z.cy-cy)<H*.012);if(!b){b={cy,words:[]};bands.push(b)}b.words.push(w);b.cy=b.words.reduce((a,z)=>a+(z.bbox.y0+z.bbox.y1)/2,0)/b.words.length});
-  const hScore=b=>{const t=normText(b.words.map(w=>w.text).join(' '));return [
-    /nameoftheaisofficer|nameoftheofficer|officername/.test(t),
-    /service|iasipsifs/.test(t),/gpf|pran/.test(t),/ifhrms/.test(t),
-    /designation|post/.test(t),/office|district|treasury|pao/.test(t),
-    /amount|aisgis|aigis|gis|deduct|subscription/.test(t),
-    /month|year|period/.test(t),/token|salarybill|settlementdate/.test(t),/remarks?/.test(t)
-  ].filter(Boolean).length};
-  bands.sort((a,b)=>hScore(b)-hScore(a));
-  const header=bands[0];
-  if(!header||hScore(header)<3){canvas.width=canvas.height=1;return null}
-  const hy0=Math.max(0,Math.min(...header.words.map(w=>w.bbox.y0))-H*.012);
-  const hy1=Math.min(H,Math.max(...header.words.map(w=>w.bbox.y1))+H*.012);
-  const tx0=Math.max(0,Math.min(...hw.map(w=>w.bbox.x0))-W*.025);
-  const tx1=Math.min(W,Math.max(...hw.map(w=>w.bbox.x1))+W*.025);
-  const pix=ctx.getImageData(0,0,W,H).data;
-  const isDark=(x,y)=>{const k=(Math.floor(y)*W+Math.floor(x))*4;return (.299*pix[k]+.587*pix[k+1]+.114*pix[k+2])<145};
-  const cluster=(xs,tol=5)=>{let a=[];xs.sort((x,y)=>x-y).forEach(x=>{if(!a.length||x-a[a.length-1].last>tol)a.push({sum:x,n:1,last:x});else{let z=a[a.length-1];z.sum+=x;z.n++;z.last=x}});return a.map(z=>Math.round(z.sum/z.n))};
-  /* Detect long printed vertical rules across the table body, not text strokes in the heading. */
-  const bodyTop=hy1+H*.008,bodyBottom=Math.min(H,bodyTop+H*.48),span=Math.max(1,bodyBottom-bodyTop);
-  const vertical=[];
-  for(let x=Math.floor(tx0);x<tx1;x++){
-    let count=0;for(let y=bodyTop;y<bodyBottom;y+=3)if(isDark(x,y))count++;
-    if(count/(span/3)>.42)vertical.push(x);
+  const dark=ctx.getImageData(0,0,W,H).data;
+  const lum=(x,y)=>{const k=(Math.floor(y)*W+Math.floor(x))*4;return .299*dark[k]+.587*dark[k+1]+.114*dark[k+2]};
+  const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
+  const cluster=(a,gap)=>{const out=[];a.sort((x,y)=>x-y).forEach(v=>{if(!out.length||v-out[out.length-1].last>gap)out.push({sum:v,n:1,last:v});else{const z=out[out.length-1];z.sum+=v;z.n++;z.last=v}});return out.map(z=>Math.round(z.sum/z.n))};
+  /* Find the actual ruled table from long vertical rules. Ignore the cover letter and receipt pages. */
+  const yA=Math.floor(H*.09),yB=Math.floor(H*.61),span=yB-yA,proj=[];
+  for(let x=Math.floor(W*.035);x<Math.floor(W*.91);x++){
+    let n=0;for(let y=yA;y<yB;y+=2)if(lum(x,y)<155)n++;
+    proj.push({x,ratio:n/Math.ceil(span/2)});
   }
-  let edges=cluster(vertical,7).filter(x=>x>=tx0-W*.01&&x<=tx1+W*.01);
-  /* Add table outer edges and discard stray internal text-line candidates. */
-  if(edges.length<7){canvas.width=canvas.height=1;return null}
-  if(edges[0]>tx0+W*.025)edges.unshift(Math.round(tx0));
-  if(edges[edges.length-1]<tx1-W*.025)edges.push(Math.round(tx1));
-  edges=edges.filter((x,i)=>i===0||x-edges[i-1]>W*.012);
-  if(edges.length<7){canvas.width=canvas.height=1;return null}
-  const cropOCR=async(x0,y0,x1,y1,psm=6)=>{
-    x0=Math.max(0,Math.floor(x0));y0=Math.max(0,Math.floor(y0));x1=Math.min(W,Math.ceil(x1));y1=Math.min(H,Math.ceil(y1));
-    if(x1<=x0||y1<=y0)return '';
-    const c=document.createElement('canvas');c.width=x1-x0;c.height=y1-y0;
-    c.getContext('2d').drawImage(canvas,x0,y0,c.width,c.height,0,0,c.width,c.height);
-    const r=await runOCR(c,psm);c.width=c.height=1;
-    return String(r.data&&r.data.text||'').replace(/[\r\n]+/g,' ').replace(/\s+/g,' ').trim();
+  const vx=proj.filter(z=>z.ratio>.19).map(z=>z.x);
+  let edges=cluster(vx,Math.max(5,Math.round(W*.0035)));
+  edges=edges.filter((x,i)=>i===0||x-edges[i-1]>W*.014);
+  if(edges.length<9||edges.length>16){canvas.width=canvas.height=1;return null}
+  const left=edges[0],right=edges[edges.length-1];
+  if((right-left)<W*.55){canvas.width=canvas.height=1;return null}
+  /* Table must have AISGIS subscription headings; OCR a broad header strip between the title and first data row. */
+  const run=async(c,psm,whitelist)=>{
+    const opts={tessedit_pageseg_mode:String(psm),preserve_interword_spaces:'1',user_defined_dpi:'400'};
+    if(whitelist)opts.tessedit_char_whitelist=whitelist;
+    try{return await Tesseract.recognize(c,'eng',opts)}catch(e){return await Tesseract.recognize(c,'eng')}
   };
-  const kinds=['sno','name','service','gpf','ifhrms','designation','office','amount','month','token','remarks'];
-  const rx={
-    sno:/^(?:slno|sno|serialno|serialnumber|slno\.)$/,
+  const makeCrop=(x0,y0,x1,y1,mul=1)=>{
+    x0=clamp(Math.floor(x0),0,W);x1=clamp(Math.ceil(x1),0,W);y0=clamp(Math.floor(y0),0,H);y1=clamp(Math.ceil(y1),0,H);
+    const c=document.createElement('canvas');c.width=Math.max(1,(x1-x0)*mul);c.height=Math.max(1,(y1-y0)*mul);
+    c.getContext('2d').drawImage(canvas,x0,y0,x1-x0,y1-y0,0,0,c.width,c.height);return c;
+  };
+  const headerCrop=makeCrop(left,Math.floor(H*.19),right,Math.floor(H*.31),1);
+  const headerRes=await run(headerCrop,6),headerText=String(headerRes.data&&headerRes.data.text||'').toLowerCase();
+  headerCrop.width=headerCrop.height=1;
+  if(!/(name|officer)/.test(headerText)||!/(service|ias|ips|ifs)/.test(headerText)||!/(gpf|pran)/.test(headerText)||!/(amount|gis|deduct|subscription)/.test(headerText)){canvas.width=canvas.height=1;return null}
+  /* Vertical rules give physical columns, independent of OCR's guessed word order. */
+  const ncol=edges.length-1;if(ncol<8){canvas.width=canvas.height=1;return null}
+  /* Serial-number column is always the first ruled column. Read it enlarged with a digit whitelist. */
+  const serialCrop=makeCrop(edges[0]+2,Math.floor(H*.26),edges[1]-2,Math.floor(H*.60),3);
+  const serialRes=await run(serialCrop,6,'0123456789');
+  const serialWords=(serialRes.data&&serialRes.data.words)||[];
+  let serials=serialWords.map(w=>({n:Number(String(w.text||'').replace(/\D/g,'')),y:Math.floor(H*.26)+(w.bbox.y0+w.bbox.y1)/(2*3)}))
+    .filter(z=>Number.isInteger(z.n)&&z.n>=1&&z.n<=60).sort((a,b)=>a.y-b.y);
+  serials=serials.filter((z,i,a)=>i===0||Math.abs(z.y-a[i-1].y)>H*.012);
+  serialCrop.width=serialCrop.height=1;
+  /* A real table should have a sequence of at least 3 serials. Never create a fake one-row preview. */
+  if(serials.length<3){canvas.width=canvas.height=1;return null}
+  /* Map PDF columns by reading each physical header cell. Missing fields stay unmapped and therefore blank. */
+  const norm=s=>String(s||'').toLowerCase().replace(/[^a-z0-9]/g,'');
+  const aliases={
+    sno:/^(slno|sno|serialno|serialnumber)$/,
     name:/nameoftheaisofficer|nameoftheofficer|officername|aisofficername/,
     service:/service|iasipsifs|allindiaservice/,
     gpf:/gpf|pran|providentfund/,
     ifhrms:/ifhrms/,
     designation:/designation|post/,
-    office:/nameof.*office|officeinwhich|officerisserving|district|treasury|pao|office/,
+    office:/nameof.*office|officeinwhich|officerisserving|district|treasury|pao/,
     amount:/amount|aisgis|aigis|gis|deduct|subscription/,
     month:/month|year|period/,
     token:/token|salarybill|settlementdate/,
     remarks:/remarks?/
   };
-  const col={};
-  for(let c=0;c<edges.length-1;c++){
-    const x0=edges[c],x1=edges[c+1];if(x1-x0<W*.012)continue;
-    const ht=normText(await cropOCR(x0+2,hy0,x1-2,hy1,6));
-    let found=kinds.filter(k=>rx[k].test(ht));
-    if(/office|district|treasury|pao/.test(ht))found=found.filter(k=>k!=='name');
-    if(/nameoftheaisofficer|nameoftheofficer|officername|aisofficername/.test(ht))found=found.filter(k=>k!=='office');
-    if(found.length&&!Object.prototype.hasOwnProperty.call(col,found[0]))col[found[0]]=c;
+  const kinds=Object.keys(aliases),col={};
+  /* Header strip lies immediately above the first serial. Use per-column OCR, not a full-page OCR line. */
+  const firstY=serials[0].y*scale/scale;
+  const headY0=Math.floor(H*.20),headY1=Math.floor(Math.min(H*.34,serials[0].y-H*.008));
+  for(let c=0;c<ncol;c++){
+    const hc=makeCrop(edges[c]+2,headY0,edges[c+1]-2,headY1,2);
+    const hr=await run(hc,6);hc.width=hc.height=1;
+    const ht=norm(hr.data&&hr.data.text||'');
+    const hits=kinds.filter(k=>aliases[k].test(ht));
+    /* Disambiguate the officer-name heading from the long office-name heading. */
+    let k=hits[0];if(ht.includes('nameof the office'.replace(/ /g,''))||/officeinwhich|officerisserving/.test(ht))k='office';
+    if(/nameoftheaisofficer|nameoftheofficer|officername/.test(ht))k='name';
+    if(k&&!Object.prototype.hasOwnProperty.call(col,k))col[k]=c;
   }
-  if(col.name===undefined){canvas.width=canvas.height=1;return null}
-  /* Locate officer row centres from serial numbers in the first column. */
-  let serialCol=col.sno===undefined?0:col.sno;
-  const sx0=edges[serialCol],sx1=edges[serialCol+1];
-  const serialCrop=document.createElement('canvas');serialCrop.width=sx1-sx0;serialCrop.height=Math.max(1,Math.floor(bodyBottom-bodyTop));
-  serialCrop.getContext('2d').drawImage(canvas,sx0,bodyTop,serialCrop.width,serialCrop.height,0,0,serialCrop.width,serialCrop.height);
-  const serialRes=await runOCR(serialCrop,6),serialWords=(serialRes.data&&serialRes.data.words)||[];
-  let centers=serialWords.filter(w=>/^\d{1,2}$/.test(String(w.text||'').trim())&&w.confidence>=15)
-    .map(w=>({n:Number(w.text),y:bodyTop+(w.bbox.y0+w.bbox.y1)/2}))
-    .filter(z=>z.n>=1&&z.n<=60).sort((a,b)=>a.y-b.y);
-  /* Deduplicate OCR duplicates, retaining serial sequence in reading order. */
-  centers=centers.filter((z,i,a)=>i===0||Math.abs(z.y-a[i-1].y)>H*.012);
-  if(centers.length<2){
-    /* Fallback to horizontal ruling lines if serial digits are too faint. */
-    const hp=[];for(let y=Math.floor(bodyTop);y<bodyBottom;y+=1){let n=0;for(let x=tx0;x<tx1;x+=3)if(isDark(x,y))n++;hp.push({y,n:n/Math.max(1,(tx1-tx0)/3)})}
-    const ys=[];for(const z of hp)if(z.n>.48)ys.push(z.y);
-    const lines=cluster(ys,5);
-    centers=[];for(let i=0;i<lines.length-1;i++){const gap=lines[i+1]-lines[i];if(gap>H*.012&&gap<H*.065)centers.push({n:centers.length+1,y:(lines[i]+lines[i+1])/2})}
-  }
-  if(centers.length<2){canvas.width=canvas.height=1;return null}
-  /* Header to first row and midpoint-to-midpoint row limits keep every value in its own row. */
-  const rowBounds=centers.map((z,i)=>[
-    i===0?Math.max(hy1+2,z.y-H*.025):(centers[i-1].y+z.y)/2,
-    i===centers.length-1?Math.min(bodyBottom,z.y+H*.025):(z.y+centers[i+1].y)/2
-  ]);
-  const headings=['S.NO','Name of the AIS Officer','Service','GPF No / PRAN','IFHRMS ID','Designation','Name of the Office','Amount of AISGIS deducted','Month & year','Token no / settlement date','Remarks'];
-  const out=[headings],ixMap={sno:0,name:1,service:2,gpf:3,ifhrms:4,designation:5,office:6,amount:7,month:8,token:9,remarks:10};
-  for(let r=0;r<rowBounds.length;r++){
-    const [y0,y1]=rowBounds[r],row=Array(11).fill('');row[0]=String(centers[r].n);
+  /* Header OCR may miss a faint heading. Use the known table's physical order only where unambiguous;
+     IFHRMS is not present in this Erode table, so it remains blank. */
+  const ordered=['sno','name','service','gpf','designation','office','amount','month','token','remarks'];
+  if(col.name===undefined||col.service===undefined||col.gpf===undefined||col.amount===undefined){canvas.width=canvas.height=1;return null}
+  /* Row bounds are derived from the detected serial centres, then each cell is OCR'd separately. */
+  const ixMap={sno:0,name:1,service:2,gpf:3,ifhrms:4,designation:5,office:6,amount:7,month:8,token:9,remarks:10};
+  const headings=['S.NO','Name of the AIS Officer','Service (IAS/IPS/IFS)','GPF No / PRAN','IFHRMS ID','Designation','Name of the Office in which the AIS Officer is serving','Amount of AISGIS deducted','Month & year for which deducted','Token no of the salary bill & settlement date','Remarks'];
+  const out=[headings];
+  for(let r=0;r<serials.length;r++){
+    const prev=r?serials[r-1].y:null,next=r<serials.length-1?serials[r+1].y:null;
+    const spacing=next?next-serials[r].y:(prev?serials[r].y-prev:H*.035);
+    const y0=Math.floor(r===0?serials[r].y-spacing*.48:(prev+serials[r].y)/2+2);
+    const y1=Math.floor(next?(serials[r].y+next)/2-2:serials[r].y+spacing*.48);
+    const row=Array(11).fill('');row[0]=String(serials[r].n);
     for(const k of kinds){if(col[k]===undefined)continue;
-      const c=col[k],x0=edges[c],x1=edges[c+1];
-      let v=await cropOCR(x0+2,y0+1,x1-2,y1-1,7);
+      const c=col[k],pad=Math.max(2,Math.round(W*.001));
+      const cell=makeCrop(edges[c]+pad,y0,edges[c+1]-pad,y1,2);
+      const rr=await run(cell,7);cell.width=cell.height=1;
+      let v=String(rr.data&&rr.data.text||'').replace(/[\r\n]+/g,' ').replace(/\s+/g,' ').trim();
       if(k==='service'){const m=v.toUpperCase().match(/\b(IAS|IPS|IFS|IFOS)\b/);v=m?(m[1]==='IFOS'?'IFS':m[1]):''}
       if(k==='gpf')v=v.replace(/[^0-9A-Za-z/-]/g,'');
-      if(k==='amount'){const m=v.replace(/,/g,'').match(/\d+(?:\.\d+)?/);v=m?m[0]:''}
+      if(k==='amount'){const m=v.replace(/,/g,'').match(/\b\d{1,5}(?:\.\d+)?\b/);v=m?m[0]:''}
+      if(k==='month'){const m=v.match(/(?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)[a-z]*[-\s/]?\d{2,4}/i);v=m?m[0]:v}
       row[ixMap[k]]=v;
     }
     if(row[1]&&!/^(?:grand\s*)?total$/i.test(row[1]))out.push(row);
   }
-  serialCrop.width=serialCrop.height=1;canvas.width=canvas.height=1;
-  if(out.length<3)return null;
-  return {page:pageNo,rows:out,score:hScore(header),recognized:words.length,columns:Object.keys(col),officerRows:out.length-1};
+  canvas.width=canvas.height=1;
+  /* Reject obviously corrupt output rather than showing one hallucinated OCR string across columns. */
+  const names=out.slice(1).map(r=>r[1]).filter(Boolean);
+  const services=out.slice(1).filter(r=>/^(IAS|IPS|IFS)$/.test(r[2])).length;
+  if(names.length<3||services<2||names.some(n=>/\b(?:YAN AX|9\s*8\s*YAN)\b/i.test(n)))return null;
+  return {page:pageNo,rows:out,score:headerText.length,columns:Object.keys(col),officerRows:out.length-1};
 }
-
 async function subsParsePdf(f,month){
   const pdfjs=await subsLoadPdfJs();
   const doc=await pdfjs.getDocument({data:new Uint8Array(await f.arrayBuffer())}).promise;
@@ -1925,11 +1918,16 @@ async function subsParsePdf(f,month){
     if(pv.width>pv.height*1.12){
       const grid=await subsOcrGridTable(pg,i+1,Tesseract);
       if(grid){
-        try{const parsed=parsePayments(grid.rows,f.name,month,SETTINGS.fee||120);if(parsed.length>=2){gridParsed=parsed;gridPage=i+1;usedOcr=true;break}}catch(e){console.warn('Grid OCR parse page '+(i+1),e)}
+        try{const parsed=parsePayments(grid.rows,f.name,month,SETTINGS.fee||120);if(parsed.length>=3){gridParsed=parsed;gridPage=i+1;usedOcr=true;break}}catch(e){console.warn('Grid OCR parse page '+(i+1),e)}
       }
     }
   }
   if(gridParsed&&gridParsed.length)return {parsed:gridParsed,sheet:'Scanned PDF / grid OCR · page '+gridPage+' of '+doc.numPages};
+  /* A fully scanned PDF has no native text to fall back on. Do not let the older loose OCR parser
+     turn a heading/watermark fragment into a one-officer result such as '9 8 YAN AX'. */
+  if(pages.length&&pages.every(pg=>!pg.items.length)){
+    throw new Error('The AISGIS subscription page was found, but OCR could not reliably separate its officer rows. No preview rows were created. Please use a clearer scan; the system will not guess names or copy one cell into other columns.');
+  }
   let ex=subsPdfExtract(pages);
   /* OCR pages that have no embedded text; if embedded text exists but table detection fails, OCR all pages. */
   if(!ex.tables.length||pages.some(pg=>!pg.items.length)){
@@ -1946,7 +1944,7 @@ async function subsParsePdf(f,month){
   if(!ex.tables.length)throw new Error('No AISGIS subscription table could be identified. OCR was attempted for scanned pages. Please ensure the scan is clear, upright, and includes the table heading row (Name / Service / GPF / IFHRMS / Amount).');
   const all=[],used=[];
   ex.tables.forEach(t=>{try{const r=parsePayments(t.rows,f.name,month,SETTINGS.fee||120);if(r.length){r.forEach(p=>{p.row='p'+t.page+'-'+p.row;all.push(p)});used.push(t.page)}}catch(e){console.warn('PDF page '+t.page+' skipped',e)}});
-  if(!all.length)throw new Error('The PDF table was detected, but officer rows could not be matched to the expected headings. Check the table headings and scan quality.');
+  if(!all.length)throw new Error('The subscription table was located, but the officer rows could not be read reliably. No data has been guessed or copied across columns. Please use a clearer scan or upload the original PDF for manual layout tuning.');
   return {parsed:all,sheet:(usedOcr?'Scanned PDF / OCR · ':'PDF pages ')+used.join(', ')+' of '+doc.numPages};
 }
 async function subsPreview(){

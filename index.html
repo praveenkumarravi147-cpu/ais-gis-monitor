@@ -544,19 +544,19 @@ html.dark-mode tr.itfrow:hover td{background:#1f2e45}html.dark-mode tr.itfbad td
 
 <div class="ipane active" id="ipane-g24">
 <details class="itfup edit-only" id="g24UpBox"><summary>Upload Form 24G filing details <span class="pill neutral">once every month · previous month</span></summary>
-<div class="notice info">Upload the Excel with PAO / DT-wise <b>Filed Date</b> for the previous month. The month and due date are read from the file – correct them below if needed, then save.</div>
-<label class="drop"><span><strong>Select Form 24G Excel</strong><small>Region · PAOs/DTs · Filed Date · Delay status · Reason for late filing (.xlsx, .xls, .csv)</small></span><input type="file" id="g24File" accept=".xlsx,.xls,.csv"></label>
+<div class="notice info">Upload the Excel with PAO / DT-wise <b>Filed Date, PAO/DT AIN, Provisional Receipt Number and Reason for late filing</b>. You can upload the <b>whole workbook</b> (one sheet per month, e.g. June to October) or a single month – the month and due date are read from each sheet’s heading. “DATA NOT RECEIVED” entries are tracked separately.</div>
+<label class="drop"><span><strong>Select Form 24G Excel</strong><small>Region · PAOs/DTs · Filed Date · AIN · Provisional Receipt No. · Reason (.xlsx, .xls, .csv)</small></span><input type="file" id="g24File" accept=".xlsx,.xls,.csv"></label>
 <div class="small" id="g24FileName">No file selected</div>
-<div class="row"><div class="field"><label>Form 24G for the month of</label><input type="month" id="g24Month"></div><div class="field"><label>Due date for filing</label><input type="date" id="g24Due"></div></div>
+<div class="row" id="g24Fields"><div class="field"><label>Form 24G for the month of</label><input type="month" id="g24Month"></div><div class="field"><label>Due date for filing</label><input type="date" id="g24Due"></div></div>
 <div id="g24Preview"></div>
 <button class="btn primary" id="g24Save" type="button" disabled>Save Form 24G data</button>
 </details>
 <div class="panel"><div class="panelhead"><h2>Form 24G – monthly filing monitor</h2><div class="row" style="align-items:center"><button class="btn dark" id="g24Dl" type="button">↓ Excel report</button><label class="small" for="g24Sel">Month</label><select id="g24Sel" class="isel"></select></div></div><div id="g24Cards"></div></div>
 <div class="panel"><div class="panelhead"><h2>Region-wise position</h2></div><div id="g24Region"></div></div>
-<div class="panel"><div class="panelhead"><h2>Filed late</h2></div><div id="g24Delayed"></div><div id="g24Missing"></div></div>
+<div class="panel"><div class="panelhead"><h2>Filed late / not received</h2></div><div id="g24Delayed"></div><div id="g24Missing"></div></div>
 <div class="panel"><div class="panelhead"><h2>All PAOs / DTs</h2></div>
-<div class="itffilters"><select id="g24Filter" class="isel"><option value="all">All units</option><option value="on">Filed on time</option><option value="late">Filed late</option><option value="nf">Not filed / blank</option></select><input id="g24Search" class="ifield" type="search" placeholder="Search PAO / DT / region / reason"></div>
-<div class="tablewrap"><table><thead><tr><th class="sno">S.NO</th><th>Region</th><th>PAO / DT</th><th>Filed on</th><th>Status</th><th>Reason for late filing</th></tr></thead><tbody id="g24Rows"><tr><td colspan="6" class="empty">No Form 24G uploaded yet.</td></tr></tbody></table></div></div>
+<div class="itffilters"><select id="g24Filter" class="isel"><option value="all">All units</option><option value="on">Filed on time</option><option value="late">Filed late</option><option value="rc">Data not received</option><option value="nf">Not filed / blank</option></select><input id="g24Search" class="ifield" type="search" placeholder="Search PAO / DT / region / AIN / receipt no. / reason"></div>
+<div class="tablewrap"><table><thead><tr><th class="sno">S.NO</th><th>Region</th><th>PAO / DT</th><th>AIN</th><th>Filed on</th><th>Status</th><th>Provisional receipt no.</th><th>Reason for late filing</th></tr></thead><tbody id="g24Rows"><tr><td colspan="8" class="empty">No Form 24G uploaded yet.</td></tr></tbody></table></div></div>
 <div class="panel"><div class="panelhead"><h2>Month-wise trend</h2></div><div id="g24Trend"></div></div>
 <div class="panel"><div class="panelhead"><h2>Repeat late-filing watchlist</h2></div><div id="g24Watch"></div></div>
 <div class="panel"><div class="panelhead"><h2>Uploaded Form 24G files</h2><span class="pill neutral" id="g24Count">0 files</span></div><div id="g24Log"></div></div>
@@ -564,10 +564,10 @@ html.dark-mode tr.itfrow:hover td{background:#1f2e45}html.dark-mode tr.itfbad td
 
 <div class="ipane" id="ipane-q24">
 <details class="itfup edit-only" id="q24UpBox"><summary>Upload Form 24Q filing status <span class="pill neutral">once every quarter</span></summary>
-<div class="notice info">Upload the Excel with PAO / DT-wise <b>DDOs to file, filed within due date, filed after due date and not filed</b>. Quarter and financial year are read from the file title – correct them below if needed, then save.</div>
+<div class="notice info">Upload the Excel with PAO / DT-wise <b>DDOs to file, filed within due date, filed after due date and not filed</b>. You can upload a workbook with several quarter sheets (e.g. Q4 2025-26 and Q1 2026-27) or one sheet – the quarter is read from each sheet’s title. Unit names such as “CHENNAI” / “DT Chennai” or “TUTICORIN” / “THOOTHUKUDI” are matched automatically for the quarter-on-quarter comparison.</div>
 <label class="drop"><span><strong>Select Form 24Q Excel</strong><small>Region · PAOs/DTs · DDO counts (.xlsx, .xls, .csv)</small></span><input type="file" id="q24File" accept=".xlsx,.xls,.csv"></label>
 <div class="small" id="q24FileName">No file selected</div>
-<div class="row"><div class="field"><label>Financial year</label><select id="q24Fy" class="isel"></select></div><div class="field"><label>Quarter</label><select id="q24Q" class="isel"><option value="1">Q1 (Apr – Jun)</option><option value="2">Q2 (Jul – Sep)</option><option value="3">Q3 (Oct – Dec)</option><option value="4">Q4 (Jan – Mar)</option></select></div><div class="field"><label>Status as on</label><input type="date" id="q24AsOn"></div></div>
+<div class="row" id="q24Fields"><div class="field"><label>Financial year</label><select id="q24Fy" class="isel"></select></div><div class="field"><label>Quarter</label><select id="q24Q" class="isel"><option value="1">Q1 (Apr – Jun)</option><option value="2">Q2 (Jul – Sep)</option><option value="3">Q3 (Oct – Dec)</option><option value="4">Q4 (Jan – Mar)</option></select></div></div><div class="row"><div class="field"><label>Status as on</label><input type="date" id="q24AsOn"></div></div>
 <div id="q24Preview"></div>
 <button class="btn primary" id="q24Save" type="button" disabled>Save Form 24Q data</button>
 </details>
@@ -1857,7 +1857,10 @@ var state={tab:'g24',gMonth:'',qKey:'',seg:'ais'};
 var pend={g:null,q:null};
 function p2(n){return String(n).padStart(2,'0')}
 function D(){var d=db.itf;if(!d||typeof d!=='object')d=db.itf={};if(!Array.isArray(d.g24))d.g24=[];if(!Array.isArray(d.q24))d.q24=[];return d}
-function ukey(s){return String(s==null?'':s).toLowerCase().replace(/sub\s*\.?\s*pao/g,'spao').replace(/[^a-z0-9]+/g,' ').trim()}
+var ALIAS={'tuticorin':'thoothukudi','trichy':'tiruchirappalli','tiruchirapalli':'tiruchirappalli','trichirappalli':'tiruchirappalli','the nilgiris':'uthagai','nilgiris':'uthagai','udhagamandalam':'uthagai','ooty':'uthagai','kanchipuram':'kancheepuram','tiruvannamalai':'thiruvannamalai','nagapattinam':'nagapatinam','spao corporation':'spao corp','tirupattur':'tirupathur','thiruvallur':'tiruvallur','viluppuram':'villupuram','pudukkottai':'pudukottai'};
+function ukey(s){var k=String(s==null?'':s).toLowerCase().replace(/sub\s*\.?\s*pao/g,'spao').replace(/[^a-z0-9]+/g,' ').trim().replace(/^dt\s+/,'');return ALIAS[k]||k}
+function skey(s){return String(s==null?'':s).toLowerCase().replace(/[^a-z0-9]+/g,' ').trim()}
+function idS(v){if(v==null||v==='')return '';if(typeof v==='number')return String(Math.round(v));return String(v).trim()}
 function num(v){if(typeof v==='number')return isFinite(v)?v:0;var s=String(v==null?'':v).trim();if(!s||/^(nil|-|—|na|n\/a)$/i.test(s))return 0;var m=s.replace(/,/g,'').match(/-?\d+(\.\d+)?/);return m?Number(m[0]):0}
 function iso(v){
   if(v==null||v==='')return '';
@@ -1874,22 +1877,24 @@ function pcn(a,b){return b?a*100/b:0}
 function dd(n){return n.toFixed(1).replace(/\.0$/,'')}
 function reg(r){return r||'—'}
 function who(){return (typeof currentUser!=='undefined'&&currentUser&&currentUser.email)||''}
-function pillS(r){return r.status==='O'?'<span class="pill ok">On time</span>':r.status==='D'?'<span class="pill bad">Late · '+r.delay+' day'+(r.delay>1?'s':'')+'</span>':'<span class="pill review">Not filed</span>'}
+function pillS(r){return r.status==='O'?'<span class="pill ok">On time</span>':r.status==='D'?'<span class="pill bad">Late · '+r.delay+' day'+(r.delay>1?'s':'')+'</span>':r.status==='R'?'<span class="pill bad">Data not received</span>':'<span class="pill review">Not filed</span>'}
+function statusTxt(r){return r.status==='O'?'On time':r.status==='D'?'Late':r.status==='R'?'Data not received':'Not filed'}
 function metric(l,v,sub,cls){return '<div class="metric"><small>'+l+'</small><strong class="'+(cls||'')+'">'+v+'</strong><em>'+sub+'</em></div>'}
 function empty(msg){return '<p class="small" style="padding:6px 2px">'+msg+'</p>'}
 function sbar(parts){var t=parts.reduce(function(a,p){return a+p.v},0)||1;return '<div class="sbar">'+parts.map(function(p){return p.v?'<i class="'+p.c+'" style="width:'+(p.v*100/t)+'%" title="'+esc(p.l)+': '+p.v+'"></i>':''}).join('')+'</div><div class="slegend">'+parts.map(function(p){return '<span>'+esc(p.l)+' <b>'+nf(p.v)+'</b></span>'}).join('')+'</div>'}
-function readSheets(file){return file.arrayBuffer().then(function(buf){var wb=XLSX.read(buf,{type:'array'});return wb.SheetNames.map(function(n){return XLSX.utils.sheet_to_json(wb.Sheets[n],{header:1,raw:true,defval:''})})})}
+function readSheets(file){return file.arrayBuffer().then(function(buf){var wb=XLSX.read(buf,{type:'array'});return wb.SheetNames.map(function(n){return {name:n,rows:XLSX.utils.sheet_to_json(wb.Sheets[n],{header:1,raw:true,defval:''})}})})}
 function cellS(v){return String(v==null?'':v)}
 
 /* ---------- parsers ---------- */
 function parseG(sheets){
-  for(var s=0;s<sheets.length;s++){
-    var rows=sheets[s],h=-1,i;
+  var res=[];
+  sheets.forEach(function(sh){
+    var rows=sh.rows,h=-1,i;
     for(i=0;i<Math.min(rows.length,40);i++){if(rows[i].some(function(c){return /filed\s*date/i.test(cellS(c))})){h=i;break}}
-    if(h<0)continue;
+    if(h<0)return;
     var col={};
-    rows[h].forEach(function(c,j){var t=cellS(c);if(/filed\s*date/i.test(t))col.filed=j;else if(/due/i.test(t))col.st=j;else if(/reason/i.test(t))col.reason=j;else if(/region/i.test(t))col.region=j;else if(/pao|dt/i.test(t)&&col.name==null)col.name=j});
-    if(col.name==null)continue;
+    rows[h].forEach(function(c,j){var t=cellS(c).replace(/\s+/g,' ');if(/filed\s*date/i.test(t))col.filed=j;else if(/due/i.test(t))col.st=j;else if(/reason/i.test(t))col.reason=j;else if(/receipt/i.test(t))col.rcpt=j;else if(/\bain\b/i.test(t))col.ain=j;else if(/region/i.test(t))col.region=j;else if(/pao|dt/i.test(t)&&col.name==null)col.name=j});
+    if(col.name==null)return;
     var head=rows.slice(0,h+1).map(function(r){return r.join(' ')}).join(' ').replace(/\s+/g,' ');
     var mm=head.match(/month\s+of\s+([A-Za-z]+)\s*[-,.]?\s*(\d{4})/i),month='';
     if(mm){var k=MN.findIndex(function(n){return n.toLowerCase().slice(0,3)===mm[1].toLowerCase().slice(0,3)});if(k>-1)month=mm[2]+'-'+p2(k+1)}
@@ -1898,26 +1903,38 @@ function parseG(sheets){
     for(i=h+1;i<rows.length;i++){
       var r=rows[i],nm=cellS(r[col.name]).trim();
       if(!nm||/^total/i.test(nm)||/^total/i.test(cellS(r[0]).trim()))continue;
-      out.push({region:cellS(col.region!=null?r[col.region]:'').trim(),name:nm,filed:col.filed!=null?iso(r[col.filed]):'',txt:col.st!=null?cellS(r[col.st]).trim():'',reason:col.reason!=null?cellS(r[col.reason]).trim():''});
+      var fc=col.filed!=null?r[col.filed]:'',st=col.st!=null?cellS(r[col.st]).trim():'';
+      out.push({region:cellS(col.region!=null?r[col.region]:'').trim(),name:nm,raw:iso(fc),num:typeof fc==='number'&&fc>20000&&fc<80000,recv:/not\s*received/i.test(cellS(fc))||/not\s*received/i.test(st),txt:st,reason:col.reason!=null?cellS(r[col.reason]).trim():'',ain:col.ain!=null?idS(r[col.ain]):'',receipt:col.rcpt!=null?idS(r[col.rcpt]):''});
     }
-    if(out.length)return {month:month,due:due,rows:out};
-  }
-  return null;
+    if(out.length)res.push({sheet:sh.name,month:month,due:due,rows:out});
+  });
+  return res;
+}
+function fixSwap(s,due,txt){
+  var a=s.split('-'),m=+a[1],d=+a[2];
+  if(!due||m===d||d>12)return {iso:s,fixed:false};
+  var alt=a[0]+'-'+p2(d)+'-'+p2(m),t=String(txt||''),nod=/no\s*delay|within/i.test(t),late=!nod&&/after|delay\s*by\s*[1-9]|late/i.test(t);
+  function score(x){var diff=dayNum(x)-dayNum(due),pen=0;if(nod&&diff>0)pen+=1000;if(late&&diff<=0)pen+=1000;return pen+Math.abs(diff)}
+  return score(alt)<score(s)?{iso:alt,fixed:true}:{iso:s,fixed:false};
 }
 function evalG(r,due){
-  var delay=0,status='N';
-  if(r.filed&&due){delay=Math.max(0,dayNum(r.filed)-dayNum(due));status=delay>0?'D':'O'}
-  else if(r.txt){var m=/delay\s*by\s*(\d+)/i.exec(r.txt);if(m){delay=+m[1];status='D'}else if(/within|on\s*time/i.test(r.txt))status='O'}
-  return {region:r.region,name:r.name,filed:r.filed,delay:delay,status:status,reason:r.reason};
+  var filed=r.raw||r.filed||'',fx=0;
+  if(filed&&r.num){var f=fixSwap(filed,due,r.txt);filed=f.iso;fx=f.fixed?1:0}
+  var out={region:r.region,name:r.name,ain:r.ain||'',receipt:r.receipt||'',filed:filed,delay:0,status:'N',reason:r.reason||'',fx:fx};
+  if(r.recv){out.status='R';out.filed='';out.fx=0;return out}
+  if(filed&&due){out.delay=Math.max(0,dayNum(filed)-dayNum(due));out.status=out.delay>0?'D':'O'}
+  else if(r.txt){var m=/delay\s*by\s*(\d+)/i.exec(r.txt);if(m){out.delay=+m[1];out.status='D'}else if(/within|on\s*time|no\s*delay/i.test(r.txt))out.status='O'}
+  return out;
 }
 function parseQ(sheets){
-  for(var s=0;s<sheets.length;s++){
-    var rows=sheets[s],h=-1,i;
+  var res=[];
+  sheets.forEach(function(sh){
+    var rows=sh.rows,h=-1,i;
     for(i=0;i<Math.min(rows.length,40);i++){var t=rows[i].map(cellS);if(t.some(function(c){return /to\s*file/i.test(c)})&&t.some(function(c){return /pao/i.test(c)})){h=i;break}}
-    if(h<0)continue;
+    if(h<0)return;
     var col={};
     rows[h].forEach(function(c,j){var t=cellS(c);if(/not\s*filed/i.test(t))col.f=j;else if(/after/i.test(t))col.a=j;else if(/within/i.test(t))col.w=j;else if(/to\s*file/i.test(t))col.t=j;else if(/region/i.test(t))col.region=j;else if(/pao|dt/i.test(t)&&col.name==null)col.name=j});
-    if(col.name==null||col.t==null)continue;
+    if(col.name==null||col.t==null)return;
     var head=rows.slice(0,h+1).map(function(r){return r.join(' ')}).join(' ').replace(/\s+/g,' ');
     var qm=head.match(/Q\s*([1-4])\b[^0-9]*(\d{4})\s*[-–]\s*(\d{2,4})/i),q=0,fy='';
     if(qm){q=+qm[1];fy=qm[2]+'-'+String(qm[3]).slice(-2)}
@@ -1928,11 +1945,10 @@ function parseQ(sheets){
       if(!nm)continue;
       out.push({region:cellS(col.region!=null?r[col.region]:'').trim(),name:nm,total:num(r[col.t]),within:col.w!=null?num(r[col.w]):0,after:col.a!=null?num(r[col.a]):0,notFiled:col.f!=null?num(r[col.f]):0});
     }
-    if(out.length)return {q:q,fy:fy,rows:out,decl:decl};
-  }
-  return null;
+    if(out.length)res.push({sheet:sh.name,q:q,fy:fy,rows:out,decl:decl});
+  });
+  return res;
 }
-
 /* ---------- analytics ---------- */
 function sortedG(){return D().g24.slice().sort(function(a,b){return a.month<b.month?-1:a.month>b.month?1:0})}
 function qOrd(r){return parseInt(r.fy,10)*10+Number(r.q)}
@@ -1940,12 +1956,13 @@ function qLabel(r){return 'Q'+r.q+' '+r.fy}
 function qKey(r){return r.fy+'|'+r.q}
 function sortedQ(){return D().q24.slice().sort(function(a,b){return qOrd(a)-qOrd(b)})}
 function gStats(rec){
-  var st={n:rec.rows.length,on:0,de:0,nf:0,sum:0,max:0,maxName:'',b1:0,b2:0,b3:0,reg:{},order:[]};
+  var st={n:rec.rows.length,on:0,de:0,nf:0,rc:0,sum:0,max:0,maxName:'',b1:0,b2:0,b3:0,reg:{},order:[]};
   rec.rows.forEach(function(r){
-    var k=reg(r.region),g=st.reg[k];if(!g){g=st.reg[k]={n:0,on:0,de:0,nf:0,sum:0,max:0};st.order.push(k)}
+    var k=reg(r.region),g=st.reg[k];if(!g){g=st.reg[k]={n:0,on:0,de:0,nf:0,rc:0,sum:0,max:0};st.order.push(k)}
     g.n++;
     if(r.status==='O'){st.on++;g.on++}
     else if(r.status==='D'){st.de++;g.de++;st.sum+=r.delay;g.sum+=r.delay;if(r.delay>st.max){st.max=r.delay;st.maxName=r.name}if(r.delay>g.max)g.max=r.delay;if(r.delay<=2)st.b1++;else if(r.delay<=7)st.b2++;else st.b3++}
+    else if(r.status==='R'){st.rc++;g.rc++}
     else{st.nf++;g.nf++}
   });
   st.avg=st.de?st.sum/st.de:0;return st;
@@ -1998,16 +2015,16 @@ function renderG(){
     metric('Units in file',nf(st.n),'PAOs / DTs · due '+fd(rec.due))+
     metric('Filed on time',nf(st.on),ontimeSub,'cg')+
     metric('Filed late',nf(st.de),st.de?'Avg '+dd(st.avg)+' days · max '+st.max+' ('+esc(st.maxName)+')':'No late filing ✔',st.de?'cr':'cg')+
-    (st.nf?metric('Not filed / blank',nf(st.nf),'No filing date in file','ca'):'')+
+    (st.rc?metric('Data not received',nf(st.rc),'No data from PAO / DT','cr'):'')+(st.nf?metric('Not filed / blank',nf(st.nf),'No filing date in file','ca'):'')+
     metric('Not in this month’s file',nf(miss.length),miss.length?'Seen in other months':'All known units present',miss.length?'ca':'cg')+'</div>'+
-    sbar([{l:'On time',v:st.on,c:'g'},{l:'Late',v:st.de,c:'r'},{l:'Not filed',v:st.nf,c:'n'}])+
+    sbar([{l:'On time',v:st.on,c:'g'},{l:'Late',v:st.de,c:'r'},{l:'Not filed',v:st.nf,c:'n'},{l:'Data not received',v:st.rc,c:'a'}])+
     (st.de?'<div class="dchips"><div class="dchip"><b>'+st.b1+'</b>1–2 days late</div><div class="dchip"><b>'+st.b2+'</b>3–7 days late</div><div class="dchip"><b>'+st.b3+'</b>more than 7 days</div></div>':'');
-  $('g24Region').innerHTML='<div class="tablewrap"><table><thead><tr><th>Region</th><th>Units</th><th>On time</th><th>Late</th><th>Not filed</th><th>On-time %</th><th>Avg delay (days)</th><th>Max delay</th></tr></thead><tbody>'+
-    st.order.map(function(k){var g=st.reg[k];return '<tr><td><b>'+esc(k)+'</b></td><td>'+g.n+'</td><td>'+g.on+'</td><td>'+g.de+'</td><td>'+g.nf+'</td><td>'+pc(g.on,g.n)+'<span class="mbar"><i style="width:'+pcn(g.on,g.n)+'%"></i></span></td><td>'+(g.de?dd(g.sum/g.de):'—')+'</td><td>'+(g.de?g.max:'—')+'</td></tr>'}).join('')+
+  $('g24Region').innerHTML='<div class="tablewrap"><table><thead><tr><th>Region</th><th>Units</th><th>On time</th><th>Late</th><th>Not filed / not received</th><th>On-time %</th><th>Avg delay (days)</th><th>Max delay</th></tr></thead><tbody>'+
+    st.order.map(function(k){var g=st.reg[k];return '<tr><td><b>'+esc(k)+'</b></td><td>'+g.n+'</td><td>'+g.on+'</td><td>'+g.de+'</td><td>'+(g.nf+g.rc)+'</td><td>'+pc(g.on,g.n)+'<span class="mbar"><i style="width:'+pcn(g.on,g.n)+'%"></i></span></td><td>'+(g.de?dd(g.sum/g.de):'—')+'</td><td>'+(g.de?g.max:'—')+'</td></tr>'}).join('')+
     '</tbody></table></div>';
   var late=rec.rows.filter(function(r){return r.status!=='O'}).sort(function(a,b){return (b.delay||0)-(a.delay||0)||a.name.localeCompare(b.name)});
-  $('g24Delayed').innerHTML=late.length?'<div class="tablewrap"><table><thead><tr><th class="sno">S.NO</th><th>Region</th><th>PAO / DT</th><th>Filed on</th><th>Status</th><th>Reason</th></tr></thead><tbody>'+late.map(function(r,i){return '<tr><td class="sno">'+(i+1)+'</td><td>'+esc(reg(r.region))+'</td><td><b>'+esc(r.name)+'</b></td><td>'+fd(r.filed)+'</td><td>'+pillS(r)+'</td><td style="white-space:normal;min-width:200px">'+esc(r.reason||'—')+'</td></tr>'}).join('')+'</tbody></table></div><div class="row" style="margin:10px 0"><button class="btn" type="button" id="g24Remind">Copy reminder message</button></div>':'<div class="notice good">✅ All '+st.n+' PAOs / DTs filed Form 24G on or before the due date for '+esc(monthLabel(rec.month))+'.</div>';
-  var rb=$('g24Remind');if(rb)rb.onclick=function(){copyText('Reminder: Form 24G for '+monthLabel(rec.month)+' was filed after the due date ('+fd(rec.due)+') by the following PAOs / DTs. Kindly file on time.\n\n'+late.map(function(r,i){return (i+1)+'. '+r.name+(r.delay?' – '+r.delay+' day(s) late':'')}).join('\n'))};
+  $('g24Delayed').innerHTML=late.length?'<div class="tablewrap"><table><thead><tr><th class="sno">S.NO</th><th>Region</th><th>PAO / DT</th><th>Filed on</th><th>Status</th><th>Reason</th></tr></thead><tbody>'+late.map(function(r,i){return '<tr><td class="sno">'+(i+1)+'</td><td>'+esc(reg(r.region))+'</td><td><b>'+esc(r.name)+'</b></td><td>'+fd(r.filed)+(r.fx?' <span class="small" title="Day/month looked swapped in the Excel; corrected using the due date">†</span>':'')+'</td><td>'+pillS(r)+'</td><td style="white-space:normal;min-width:200px">'+esc(r.reason||'—')+'</td></tr>'}).join('')+'</tbody></table></div><div class="row" style="margin:10px 0"><button class="btn" type="button" id="g24Remind">Copy reminder message</button></div>':'<div class="notice good">✅ All '+st.n+' PAOs / DTs filed Form 24G on or before the due date for '+esc(monthLabel(rec.month))+'.</div>';
+  var rb=$('g24Remind');if(rb)rb.onclick=function(){copyText('Reminder: Form 24G for '+monthLabel(rec.month)+' was filed after the due date ('+fd(rec.due)+') by the following PAOs / DTs. Kindly file on time.\n\n'+late.map(function(r,i){return (i+1)+'. '+r.name+(r.status==='R'?' – data not received':r.delay?' – '+r.delay+' day(s) late':'')}).join('\n'))};
   $('g24Missing').innerHTML=miss.length?'<h3 style="margin:14px 0 6px">Not in this month’s file <span class="pill review">'+miss.length+'</span></h3><p class="small">These PAOs / DTs appear in other uploaded months but not in this file (the name may also be spelt differently).</p><div class="tablewrap"><table><thead><tr><th>Region</th><th>PAO / DT</th><th>Last seen in</th></tr></thead><tbody>'+miss.map(function(x){return '<tr><td>'+esc(reg(x.region))+'</td><td>'+esc(x.name)+'</td><td>'+esc(x.last?monthLabel(x.last):'—')+'</td></tr>'}).join('')+'</tbody></table></div>':'';
   renderGRows();
   $('g24Trend').innerHTML='<div class="tablewrap"><table><thead><tr><th>Month</th><th>Due date</th><th>Units</th><th>On time</th><th>Late</th><th>On-time %</th><th>Avg delay</th><th>Worst delay</th><th>Trend</th></tr></thead><tbody>'+
@@ -2019,12 +2036,11 @@ function renderG(){
   $('g24Log').querySelectorAll('[data-del-g]').forEach(function(b){b.onclick=function(){delRec('g24',b.dataset.delG)}});
 }
 function renderGRows(){
-  var rec=curG(),tb=$('g24Rows');if(!rec){tb.innerHTML='<tr><td colspan="6" class="empty">No Form 24G uploaded yet.</td></tr>';return}
-  var f=$('g24Filter').value,q=ukey($('g24Search').value);
-  var rows=rec.rows.filter(function(r){return (f==='all'||(f==='on'&&r.status==='O')||(f==='late'&&r.status==='D')||(f==='nf'&&r.status==='N'))&&(!q||ukey([r.region,r.name,r.reason].join(' ')).indexOf(q)>-1)});
-  tb.innerHTML=rows.length?rows.map(function(r,i){return '<tr><td class="sno">'+(i+1)+'</td><td>'+esc(reg(r.region))+'</td><td><b>'+esc(r.name)+'</b></td><td>'+fd(r.filed)+'</td><td>'+pillS(r)+'</td><td style="white-space:normal;min-width:180px">'+esc(r.reason||'')+'</td></tr>'}).join(''):'<tr><td colspan="6" class="empty">No matching units.</td></tr>';
+  var rec=curG(),tb=$('g24Rows');if(!rec){tb.innerHTML='<tr><td colspan="8" class="empty">No Form 24G uploaded yet.</td></tr>';return}
+  var f=$('g24Filter').value,q=skey($('g24Search').value);
+  var rows=rec.rows.filter(function(r){return (f==='all'||(f==='on'&&r.status==='O')||(f==='late'&&r.status==='D')||(f==='nf'&&r.status==='N')||(f==='rc'&&r.status==='R'))&&(!q||skey([r.region,r.name,r.ain,r.receipt,r.reason].join(' ')).indexOf(q)>-1)});
+  tb.innerHTML=rows.length?rows.map(function(r,i){return '<tr><td class="sno">'+(i+1)+'</td><td>'+esc(reg(r.region))+'</td><td><b>'+esc(r.name)+'</b></td><td>'+esc(r.ain||'')+'</td><td>'+fd(r.filed)+(r.fx?' <span class="small" title="Day/month looked swapped in the Excel; corrected using the due date">†</span>':'')+'</td><td>'+pillS(r)+'</td><td>'+esc(r.receipt||'')+'</td><td style="white-space:normal;min-width:180px">'+esc(r.reason||'')+'</td></tr>'}).join(''):'<tr><td colspan="8" class="empty">No matching units.</td></tr>';
 }
-
 /* ---------- 24Q rendering ---------- */
 function fillQSelects(){
   var a=sortedQ().slice().reverse(),html=a.map(function(r){return '<option value="'+esc(qKey(r))+'">'+esc(qLabel(r))+'</option>'}).join('')||'<option value="">No data</option>';
@@ -2064,8 +2080,8 @@ function renderQ(){
 }
 function renderQRows(){
   var rec=curQ(),tb=$('q24Rows');if(!rec){tb.innerHTML='<tr><td colspan="10" class="empty">No Form 24Q uploaded yet.</td></tr>';return}
-  var f=$('q24Filter').value,q=ukey($('q24Search').value),pm=qPrevMap(rec),hasPrev=!!qPrev(rec);
-  var rows=rec.rows.filter(function(r){return (f==='all'||(f==='pending'&&r.notFiled>0)||(f==='late'&&r.after>0)||(f==='clear'&&!r.notFiled))&&(!q||ukey(r.region+' '+r.name).indexOf(q)>-1)});
+  var f=$('q24Filter').value,q=skey($('q24Search').value),pm=qPrevMap(rec),hasPrev=!!qPrev(rec);
+  var rows=rec.rows.filter(function(r){return (f==='all'||(f==='pending'&&r.notFiled>0)||(f==='late'&&r.after>0)||(f==='clear'&&!r.notFiled))&&(!q||skey(r.region+' '+r.name).indexOf(q)>-1)});
   tb.innerHTML=rows.length?rows.map(function(r,i){var p=pm[ukey(r.name)],bad=qMismatch(r);return '<tr'+(bad?' class="itfbad"':'')+'><td class="sno">'+(i+1)+'</td><td>'+esc(reg(r.region))+'</td><td><b>'+esc(r.name)+'</b></td><td>'+nf(r.total)+'</td><td>'+nf(r.within)+'</td><td>'+nf(r.after)+'</td><td>'+(r.notFiled?'<b class="cr">'+nf(r.notFiled)+'</b>':'0')+'</td><td>'+pc(r.within+r.after,r.total)+'</td><td>'+(hasPrev?(p?deltaTxt(r.notFiled-p.notFiled):'<span class="small">new</span>'):'—')+'</td><td>'+(bad?'<span class="pill review">Total ≠ sum of parts</span>':'<span class="pill ok">OK</span>')+'</td></tr>'}).join(''):'<tr><td colspan="10" class="empty">No matching units.</td></tr>';
 }
 
@@ -2075,7 +2091,7 @@ function renderDash(){
   if(!g)$('dg24Body').innerHTML=empty('No Form 24G uploaded yet.')+open('g24','Open 24G section');
   else{
     var st=gStats(g),recs=sortedG(),pi=recs.indexOf(g)-1,ps=pi>=0?gStats(recs[pi]):null,late=g.rows.filter(function(r){return r.status!=='O'}).sort(function(a,b){return (b.delay||0)-(a.delay||0)});
-    $('dg24Body').innerHTML='<div class="icards">'+metric('Filed on time',pc(st.on,st.n),st.on+' of '+st.n+' units'+(ps?' · prev '+pc(ps.on,ps.n):''),'cg')+metric('Filed late',nf(st.de),st.de?'Avg '+dd(st.avg)+' days · max '+st.max:'None ✔',st.de?'cr':'cg')+metric('Due date',fd(g.due),esc(monthLabel(g.month)))+'</div>'+sbar([{l:'On time',v:st.on,c:'g'},{l:'Late',v:st.de,c:'r'},{l:'Not filed',v:st.nf,c:'n'}])+
+    $('dg24Body').innerHTML='<div class="icards">'+metric('Filed on time',pc(st.on,st.n),st.on+' of '+st.n+' units'+(ps?' · prev '+pc(ps.on,ps.n):''),'cg')+metric('Filed late',nf(st.de),st.de?'Avg '+dd(st.avg)+' days · max '+st.max:'None ✔',st.de?'cr':'cg')+metric('Due date',fd(g.due),esc(monthLabel(g.month)))+'</div>'+sbar([{l:'On time',v:st.on,c:'g'},{l:'Late',v:st.de,c:'r'},{l:'Not filed',v:st.nf,c:'n'},{l:'Data not received',v:st.rc,c:'a'}])+
       (late.length?'<div class="tablewrap"><table style="min-width:0"><thead><tr><th>Late filers</th><th>Delay</th></tr></thead><tbody>'+late.slice(0,6).map(function(r){return '<tr><td>'+esc(r.name)+'</td><td>'+pillS(r)+'</td></tr>'}).join('')+'</tbody></table></div>'+(late.length>6?'<p class="small">+ '+(late.length-6)+' more</p>':''):'<div class="notice good">✅ Everyone filed on time.</div>')+open('g24','Open 24G section');
   }
   if(!q)$('dq24Body').innerHTML=empty('No Form 24Q uploaded yet.')+open('q24','Open 24Q section');
@@ -2095,52 +2111,108 @@ function fyOptions(sel,pick){
 function fileDateGuess(name){var m=String(name||'').match(/(\d{1,2})[_.\-](\d{1,2})[_.\-](\d{4})/);return m?m[3]+'-'+p2(m[2])+'-'+p2(m[1]):''}
 function todayISO(){var d=new Date();return d.getFullYear()+'-'+p2(d.getMonth()+1)+'-'+p2(d.getDate())}
 function prevMonthISO(){var d=new Date();d=new Date(d.getFullYear(),d.getMonth()-1,1);return d.getFullYear()+'-'+p2(d.getMonth()+1)}
+function gItems(){
+  var p=pend.g;if(!p)return [];var multi=p.items.length>1;
+  return p.items.map(function(it,i){
+    var month=multi?it.month:$('g24Month').value,due=multi?it.due:$('g24Due').value;
+    var rows=it.rows.map(function(r){return evalG(r,due)}),c={on:0,de:0,nf:0,rc:0,fx:0};
+    rows.forEach(function(r){if(r.status==='O')c.on++;else if(r.status==='D')c.de++;else if(r.status==='R')c.rc++;else c.nf++;if(r.fx)c.fx++});
+    return {i:i,sheet:it.sheet,month:month,due:due,rows:rows,c:c,ok:!!(month&&due)};
+  });
+}
+function updG(){
+  var p=pend.g;if(!p){$('g24Save').disabled=true;return}
+  if(p.items.length<2){var a=gItems();$('g24Save').disabled=!(a[0]&&a[0].ok);return}
+  var any=false;document.querySelectorAll('#g24Preview [data-gsel]').forEach(function(cb){if(cb.checked)any=true});$('g24Save').disabled=!any;
+}
 function previewG(){
-  var p=pend.g,box=$('g24Preview');if(!p){box.innerHTML='';$('g24Save').disabled=true;return}
-  var due=$('g24Due').value,rows=p.rows.map(function(r){return evalG(r,due)}),on=0,de=0,nfc=0;
-  rows.forEach(function(r){if(r.status==='O')on++;else if(r.status==='D')de++;else nfc++});
-  var w=[];if(!$('g24Month').value)w.push('Month not detected – please select it.');if(!due)w.push('Due date not detected – please enter it so delay can be calculated.');
-  var ex=$('g24Month').value&&D().g24.some(function(x){return x.month===$('g24Month').value});if(ex)w.push('Form 24G for '+monthLabel($('g24Month').value)+' is already saved – saving will replace it.');
-  box.innerHTML='<div class="notice good">✔ Read <b>'+rows.length+'</b> PAO / DT rows · on time <b>'+on+'</b> · late <b>'+de+'</b>'+(nfc?' · not filed / blank <b>'+nfc+'</b>':'')+'</div>'+(w.length?'<div class="notice warn">'+w.map(esc).join('<br>')+'</div>':'');
-  $('g24Save').disabled=!($('g24Month').value&&due);
+  var p=pend.g,box=$('g24Preview');
+  if(!p){box.innerHTML='';$('g24Save').disabled=true;$('g24Fields').style.display='';return}
+  var multi=p.items.length>1,its=gItems(),w=[],h='',fx=0,exist=function(m){return D().g24.some(function(x){return x.month===m})};
+  $('g24Fields').style.display=multi?'none':'';
+  its.forEach(function(it){fx+=it.c.fx});
+  if(!multi){
+    var it=its[0];
+    h='<div class="notice good">✔ Read <b>'+it.rows.length+'</b> PAO / DT rows · on time <b>'+it.c.on+'</b> · late <b>'+it.c.de+'</b>'+(it.c.rc?' · data not received <b>'+it.c.rc+'</b>':'')+(it.c.nf?' · not filed / blank <b>'+it.c.nf+'</b>':'')+'</div>';
+    if(!it.month)w.push('Month not detected – please select it.');
+    if(!it.due)w.push('Due date not detected – please enter it so delay can be calculated.');
+    if(it.month&&exist(it.month))w.push('Form 24G for '+monthLabel(it.month)+' is already saved – saving will replace it.');
+  }else{
+    h='<div class="notice good">✔ This workbook has <b>'+its.length+'</b> month sheets. Tick the months to save.</div><div class="tablewrap"><table style="min-width:0"><thead><tr><th></th><th>Sheet</th><th>Month</th><th>Due date</th><th>Rows</th><th>On time</th><th>Late</th><th>Not received</th><th></th></tr></thead><tbody>'+
+      its.map(function(it){return '<tr><td><input type="checkbox" data-gsel="'+it.i+'" '+(it.ok?'checked':'disabled')+'></td><td>'+esc(it.sheet)+'</td><td>'+(it.month?esc(monthLabel(it.month)):'<span class="cr">not found</span>')+'</td><td>'+(it.due?fd(it.due):'<span class="cr">not found</span>')+'</td><td>'+it.rows.length+'</td><td>'+it.c.on+'</td><td>'+it.c.de+'</td><td>'+(it.c.rc+it.c.nf)+'</td><td>'+(it.ok&&exist(it.month)?'<span class="pill review">will replace</span>':'')+'</td></tr>'}).join('')+'</tbody></table></div>';
+    var skipped=its.filter(function(x){return !x.ok});if(skipped.length)w.push('Sheet(s) skipped because the month or due date could not be read: '+skipped.map(function(x){return x.sheet}).join(', '));
+  }
+  if(fx)w.push(fx+' filed date(s) looked day/month-swapped in the Excel (for example 08/07 stored as 7 Aug) and were corrected using the due date. They are marked † in the table – please verify.');
+  box.innerHTML=h+(w.length?'<div class="notice warn">'+w.map(esc).join('<br>')+'</div>':'');
+  box.querySelectorAll('[data-gsel]').forEach(function(cb){cb.onchange=updG});
+  updG();
+}
+function qItems(){
+  var p=pend.q;if(!p)return [];var multi=p.items.length>1;
+  return p.items.map(function(it,i){var fy=multi?it.fy:$('q24Fy').value,q=multi?it.q:Number($('q24Q').value);return {i:i,sheet:it.sheet,fy:fy,q:q,rows:it.rows,decl:it.decl,s:qStats({rows:it.rows}),ok:!!(fy&&q)}});
+}
+function updQ(){
+  var p=pend.q;if(!p){$('q24Save').disabled=true;return}
+  if(p.items.length<2){$('q24Save').disabled=false;return}
+  var any=false;document.querySelectorAll('#q24Preview [data-qsel]').forEach(function(cb){if(cb.checked)any=true});$('q24Save').disabled=!any;
 }
 function previewQ(){
-  var p=pend.q,box=$('q24Preview');if(!p){box.innerHTML='';$('q24Save').disabled=true;return}
-  var s=qStats({rows:p.rows}),w=[],bad=p.rows.filter(qMismatch);
-  if(!p.detected)w.push('Quarter / financial year not detected from the title – please select them.');
-  if(p.decl&&(p.decl.t!==s.t||p.decl.w!==s.w||p.decl.a!==s.a||p.decl.f!==s.f))w.push('The TOTAL row in the file ('+[p.decl.t,p.decl.w,p.decl.a,p.decl.f].map(nf).join(' / ')+') differs from the sum of the rows ('+[s.t,s.w,s.a,s.f].map(nf).join(' / ')+'). This often happens when a number is stored as text (e.g. “06”). The portal uses the row-wise sum.');
-  if(bad.length)w.push(bad.length+' row(s) where DDOs to file ≠ within + after + not filed: '+bad.slice(0,4).map(function(r){return r.name}).join(', ')+(bad.length>4?' …':''));
-  var key=$('q24Fy').value+'|'+$('q24Q').value;if(D().q24.some(function(x){return qKey(x)===key}))w.push('Form 24Q for Q'+$('q24Q').value+' '+$('q24Fy').value+' is already saved – saving will replace it.');
-  box.innerHTML='<div class="notice good">✔ Read <b>'+p.rows.length+'</b> PAO / DT rows · DDOs to file <b>'+nf(s.t)+'</b> · within <b>'+nf(s.w)+'</b> · after <b>'+nf(s.a)+'</b> · not filed <b>'+nf(s.f)+'</b></div>'+(w.length?'<div class="notice warn">'+w.map(esc).join('<br>')+'</div>':'');
-  $('q24Save').disabled=false;
+  var p=pend.q,box=$('q24Preview');
+  if(!p){box.innerHTML='';$('q24Save').disabled=true;$('q24Fields').style.display='';return}
+  var multi=p.items.length>1,its=qItems(),w=[],h='',exist=function(fy,q){return D().q24.some(function(x){return x.fy===fy&&x.q===q})};
+  $('q24Fields').style.display=multi?'none':'';
+  function checks(it){
+    var bad=it.rows.filter(qMismatch),s=it.s,pre=multi?it.sheet+': ':'';
+    if(it.decl&&(it.decl.t!==s.t||it.decl.w!==s.w||it.decl.a!==s.a||it.decl.f!==s.f))w.push(pre+'the TOTAL row in the file ('+[it.decl.t,it.decl.w,it.decl.a,it.decl.f].map(nf).join(' / ')+') differs from the sum of the rows ('+[s.t,s.w,s.a,s.f].map(nf).join(' / ')+'). This often happens when a number is stored as text (e.g. “06”). The portal uses the row-wise sum.');
+    if(bad.length)w.push(pre+bad.length+' row(s) where DDOs to file ≠ within + after + not filed: '+bad.slice(0,4).map(function(r){return r.name}).join(', ')+(bad.length>4?' …':''));
+  }
+  if(!multi){
+    var it=its[0],s=it.s;
+    h='<div class="notice good">✔ Read <b>'+it.rows.length+'</b> PAO / DT rows · DDOs to file <b>'+nf(s.t)+'</b> · within <b>'+nf(s.w)+'</b> · after <b>'+nf(s.a)+'</b> · not filed <b>'+nf(s.f)+'</b></div>';
+    if(!p.items[0].q||!p.items[0].fy)w.push('Quarter / financial year not detected from the title – please select them.');
+    checks(it);
+    if(exist(it.fy,it.q))w.push('Form 24Q for Q'+it.q+' '+it.fy+' is already saved – saving will replace it.');
+  }else{
+    h='<div class="notice good">✔ This workbook has <b>'+its.length+'</b> quarter sheets. Tick the quarters to save.</div><div class="tablewrap"><table style="min-width:0"><thead><tr><th></th><th>Sheet</th><th>Quarter</th><th>PAOs / DTs</th><th>DDOs to file</th><th>Within</th><th>After</th><th>Not filed</th><th></th></tr></thead><tbody>'+
+      its.map(function(it){return '<tr><td><input type="checkbox" data-qsel="'+it.i+'" '+(it.ok?'checked':'disabled')+'></td><td>'+esc(it.sheet)+'</td><td>'+(it.ok?'Q'+it.q+' '+esc(it.fy):'<span class="cr">not found</span>')+'</td><td>'+it.rows.length+'</td><td>'+nf(it.s.t)+'</td><td>'+nf(it.s.w)+'</td><td>'+nf(it.s.a)+'</td><td>'+nf(it.s.f)+'</td><td>'+(it.ok&&exist(it.fy,it.q)?'<span class="pill review">will replace</span>':'')+'</td></tr>'}).join('')+'</tbody></table></div>';
+    var skipped=its.filter(function(x){return !x.ok});if(skipped.length)w.push('Sheet(s) skipped because the quarter could not be read from the title: '+skipped.map(function(x){return x.sheet}).join(', '));
+    its.forEach(checks);
+  }
+  box.innerHTML=h+(w.length?'<div class="notice warn">'+w.map(esc).join('<br>')+'</div>':'');
+  box.querySelectorAll('[data-qsel]').forEach(function(cb){cb.onchange=updQ});
+  updQ();
 }
 function bindUploads(){
   $('g24File').onchange=function(e){
     var f=e.target.files[0];pend.g=null;$('g24FileName').textContent=f?f.name:'No file selected';
     if(!f)return previewG();
-    readSheets(f).then(function(sh){var r=parseG(sh);if(!r){notify('Could not find a Form 24G table (a “Filed Date” heading) in this file.','error');pend.g=null;return previewG()}
-      pend.g={file:f.name,rows:r.rows};$('g24Month').value=r.month||prevMonthISO();if(!r.month)pend.g.noMonth=true;$('g24Due').value=r.due||'';previewG();
+    readSheets(f).then(function(sh){var r=parseG(sh);if(!r.length){notify('Could not find a Form 24G table (a “Filed Date” heading) in this file.','error');return previewG()}
+      pend.g={file:f.name,items:r};
+      if(r.length===1){$('g24Month').value=r[0].month||prevMonthISO();$('g24Due').value=r[0].due||''}
+      previewG();
     }).catch(function(err){notify('Could not read the file: '+err.message,'error');pend.g=null;previewG()});
   };
   $('g24Month').onchange=$('g24Due').onchange=previewG;
   $('g24Save').onclick=function(){
     if(!canEditData())return notify('Only admins can upload data.','warn');
-    var p=pend.g,m=$('g24Month').value,due=$('g24Due').value;if(!p)return notify('Select a Form 24G Excel file first.','warn');if(!m||!due)return notify('Please select the month and due date.','warn');
-    var d=D(),i=d.g24.findIndex(function(x){return x.month===m});
-    if(i>-1&&!confirm('Form 24G for '+monthLabel(m)+' is already saved.\n\nReplace it with this file?'))return;
-    var rec={id:'g'+Date.now(),month:m,due:due,file:p.file,uploadedAt:new Date().toISOString(),uploadedBy:who(),rows:p.rows.map(function(r){return evalG(r,due)})};
-    if(i>-1)d.g24.splice(i,1);d.g24.push(rec);state.gMonth=m;save();
-    if(typeof audit==='function')audit('IT filing 24G upload',monthLabel(m)+' · '+p.file+' · '+rec.rows.length+' rows');
+    var p=pend.g;if(!p)return notify('Select a Form 24G Excel file first.','warn');
+    var multi=p.items.length>1,pick=gItems().filter(function(it){if(!it.ok)return false;if(!multi)return true;var cb=document.querySelector('#g24Preview [data-gsel="'+it.i+'"]');return cb&&cb.checked});
+    if(!pick.length)return notify('Please select the month and due date.','warn');
+    var d=D(),dup=pick.filter(function(it){return d.g24.some(function(x){return x.month===it.month})});
+    if(dup.length&&!confirm('Form 24G data is already saved for: '+dup.map(function(it){return monthLabel(it.month)}).join(', ')+'.\n\nReplace it with this file?'))return;
+    var stamp=Date.now(),by=who(),now=new Date().toISOString();
+    pick.forEach(function(it){var i=d.g24.findIndex(function(x){return x.month===it.month});if(i>-1)d.g24.splice(i,1);d.g24.push({id:'g'+stamp+'_'+it.i,month:it.month,due:it.due,file:p.file+(multi?' ['+it.sheet+']':''),uploadedAt:now,uploadedBy:by,rows:it.rows})});
+    state.gMonth=pick.map(function(it){return it.month}).sort().pop();save();
+    if(typeof audit==='function')audit('IT filing 24G upload',pick.map(function(it){return monthLabel(it.month)}).join(', ')+' · '+p.file);
     pend.g=null;$('g24File').value='';$('g24FileName').textContent='No file selected';$('g24Month').value='';$('g24Due').value='';previewG();$('g24UpBox').open=false;
-    renderITF();notify('Form 24G for '+monthLabel(m)+' saved ('+rec.rows.length+' rows).','success');
+    renderITF();notify('Form 24G saved for '+pick.length+' month'+(pick.length>1?'s':'')+' ('+pick.map(function(it){return monthLabel(it.month)}).join(', ')+').','success');
   };
   $('q24File').onchange=function(e){
     var f=e.target.files[0];pend.q=null;$('q24FileName').textContent=f?f.name:'No file selected';
     if(!f)return previewQ();
-    readSheets(f).then(function(sh){var r=parseQ(sh);if(!r){notify('Could not find a Form 24Q table (“DDOs to file” heading) in this file.','error');return previewQ()}
-      pend.q={file:f.name,rows:r.rows,decl:r.decl,detected:!!(r.q&&r.fy)};
-      if(r.fy){if(!$('q24Fy').querySelector('option[value="'+r.fy+'"]'))$('q24Fy').insertAdjacentHTML('afterbegin','<option value="'+r.fy+'">'+r.fy+'</option>');$('q24Fy').value=r.fy}
-      if(r.q)$('q24Q').value=String(r.q);
+    readSheets(f).then(function(sh){var r=parseQ(sh);if(!r.length){notify('Could not find a Form 24Q table (“DDOs to file” heading) in this file.','error');return previewQ()}
+      pend.q={file:f.name,items:r};
+      if(r.length===1){var x=r[0];if(x.fy){if(!$('q24Fy').querySelector('option[value="'+x.fy+'"]'))$('q24Fy').insertAdjacentHTML('afterbegin','<option value="'+x.fy+'">'+x.fy+'</option>');$('q24Fy').value=x.fy}if(x.q)$('q24Q').value=String(x.q)}
       $('q24AsOn').value=fileDateGuess(f.name)||todayISO();previewQ();
     }).catch(function(err){notify('Could not read the file: '+err.message,'error');pend.q=null;previewQ()});
   };
@@ -2148,13 +2220,16 @@ function bindUploads(){
   $('q24Save').onclick=function(){
     if(!canEditData())return notify('Only admins can upload data.','warn');
     var p=pend.q;if(!p)return notify('Select a Form 24Q Excel file first.','warn');
-    var fy=$('q24Fy').value,q=Number($('q24Q').value),asOn=$('q24AsOn').value||todayISO(),key=fy+'|'+q,d=D(),i=d.q24.findIndex(function(x){return qKey(x)===key});
-    if(i>-1&&!confirm('Form 24Q for Q'+q+' '+fy+' is already saved.\n\nReplace it with this file?'))return;
-    var rec={id:'q'+Date.now(),fy:fy,q:q,asOn:asOn,file:p.file,uploadedAt:new Date().toISOString(),uploadedBy:who(),rows:p.rows};
-    if(i>-1)d.q24.splice(i,1);d.q24.push(rec);state.qKey=key;save();
-    if(typeof audit==='function')audit('IT filing 24Q upload','Q'+q+' '+fy+' · '+p.file+' · '+rec.rows.length+' rows');
+    var multi=p.items.length>1,pick=qItems().filter(function(it){if(!it.ok)return false;if(!multi)return true;var cb=document.querySelector('#q24Preview [data-qsel="'+it.i+'"]');return cb&&cb.checked});
+    if(!pick.length)return notify('Please select the financial year and quarter.','warn');
+    var d=D(),asOn=$('q24AsOn').value||todayISO(),dup=pick.filter(function(it){return d.q24.some(function(x){return x.fy===it.fy&&x.q===it.q})});
+    if(dup.length&&!confirm('Form 24Q data is already saved for: '+dup.map(function(it){return 'Q'+it.q+' '+it.fy}).join(', ')+'.\n\nReplace it with this file?'))return;
+    var stamp=Date.now(),by=who(),now=new Date().toISOString();
+    pick.forEach(function(it){var i=d.q24.findIndex(function(x){return x.fy===it.fy&&x.q===it.q});if(i>-1)d.q24.splice(i,1);d.q24.push({id:'q'+stamp+'_'+it.i,fy:it.fy,q:it.q,asOn:asOn,file:p.file+(multi?' ['+it.sheet+']':''),uploadedAt:now,uploadedBy:by,rows:it.rows})});
+    var last=pick.slice().sort(function(a,b){return qOrd(a)-qOrd(b)}).pop();state.qKey=qKey(last);save();
+    if(typeof audit==='function')audit('IT filing 24Q upload',pick.map(function(it){return 'Q'+it.q+' '+it.fy}).join(', ')+' · '+p.file);
     pend.q=null;$('q24File').value='';$('q24FileName').textContent='No file selected';previewQ();$('q24UpBox').open=false;
-    renderITF();notify('Form 24Q for Q'+q+' '+fy+' saved ('+rec.rows.length+' rows).','success');
+    renderITF();notify('Form 24Q saved for '+pick.map(function(it){return 'Q'+it.q+' '+it.fy}).join(', ')+'.','success');
   };
   ['g24UpBox','q24UpBox'].forEach(function(id){$(id).addEventListener('toggle',function(){$(id).dataset.touched='1'})});
 }
@@ -2172,11 +2247,11 @@ function sheet(rows){return XLSX.utils.json_to_sheet(rows)}
 function dlG(){
   var rec=curG();if(!rec)return notify('No Form 24G data to export.','warn');
   var st=gStats(rec),wb=XLSX.utils.book_new();
-  XLSX.utils.book_append_sheet(wb,sheet([{'Item':'Form 24G month','Value':monthLabel(rec.month)},{'Item':'Due date','Value':fd(rec.due)},{'Item':'Units in file','Value':st.n},{'Item':'Filed on time','Value':st.on},{'Item':'Filed late','Value':st.de},{'Item':'Not filed / blank','Value':st.nf},{'Item':'On-time %','Value':pc(st.on,st.n)},{'Item':'Average delay (days)','Value':dd(st.avg)},{'Item':'Longest delay (days)','Value':st.max}]),'Summary');
-  XLSX.utils.book_append_sheet(wb,sheet(st.order.map(function(k){var g=st.reg[k];return {'Region':k,'Units':g.n,'On time':g.on,'Late':g.de,'Not filed':g.nf,'On-time %':pc(g.on,g.n),'Max delay (days)':g.max}})),'Region-wise');
-  XLSX.utils.book_append_sheet(wb,sheet(rec.rows.map(function(r,i){return {'S.NO':i+1,'Region':reg(r.region),'PAO / DT':r.name,'Filed date':fd(r.filed),'Status':r.status==='O'?'On time':r.status==='D'?'Late':'Not filed','Delay (days)':r.delay||0,'Reason for late filing':r.reason||''}})),'PAO-wise');
+  XLSX.utils.book_append_sheet(wb,sheet([{'Item':'Form 24G month','Value':monthLabel(rec.month)},{'Item':'Due date','Value':fd(rec.due)},{'Item':'Units in file','Value':st.n},{'Item':'Filed on time','Value':st.on},{'Item':'Filed late','Value':st.de},{'Item':'Data not received','Value':st.rc},{'Item':'Not filed / blank','Value':st.nf},{'Item':'On-time %','Value':pc(st.on,st.n)},{'Item':'Average delay (days)','Value':dd(st.avg)},{'Item':'Longest delay (days)','Value':st.max}]),'Summary');
+  XLSX.utils.book_append_sheet(wb,sheet(st.order.map(function(k){var g=st.reg[k];return {'Region':k,'Units':g.n,'On time':g.on,'Late':g.de,'Data not received':g.rc,'Not filed':g.nf,'On-time %':pc(g.on,g.n),'Max delay (days)':g.max}})),'Region-wise');
+  XLSX.utils.book_append_sheet(wb,sheet(rec.rows.map(function(r,i){return {'S.NO':i+1,'Region':reg(r.region),'PAO / DT':r.name,'AIN':r.ain||'','Filed date':fd(r.filed),'Status':statusTxt(r),'Delay (days)':r.delay||0,'Provisional receipt no.':r.receipt||'','Reason for late filing':r.reason||''}})),'PAO-wise');
   var late=rec.rows.filter(function(r){return r.status!=='O'}).sort(function(a,b){return (b.delay||0)-(a.delay||0)});
-  XLSX.utils.book_append_sheet(wb,sheet(late.length?late.map(function(r,i){return {'S.NO':i+1,'Region':reg(r.region),'PAO / DT':r.name,'Filed date':fd(r.filed),'Delay (days)':r.delay||0,'Reason':r.reason||''}}):[{'Result':'No late filing'}]),'Late filers');
+  XLSX.utils.book_append_sheet(wb,sheet(late.length?late.map(function(r,i){return {'S.NO':i+1,'Region':reg(r.region),'PAO / DT':r.name,'AIN':r.ain||'','Filed date':fd(r.filed),'Status':statusTxt(r),'Delay (days)':r.delay||0,'Reason':r.reason||''}}):[{'Result':'No late or missing filing'}]),'Late filers');
   styledWriteFile(wb,'Form24G_'+rec.month+'.xlsx');notify('Form 24G report downloaded.','success');
 }
 function dlQ(){

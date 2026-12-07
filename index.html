@@ -2758,7 +2758,7 @@ async function fsFetch(){
       (rec.officers||[]).forEach((o,i)=>{
         if(!String(o.name||'').trim())return;
         const det=o.details||{},months=(o.months&&o.months.length)?o.months:[month];
-        const amt=Number(String(o.amount??'').replace(/[^\d.]/g,''))||fee;
+        const rawAmt=Number(String(o.amount??'').replace(/[^\d.]/g,''))||0,amt=Math.round(rawAmt/months.length*100)/100;
         months.forEach(mm=>{
           const p={rid:'R'+Date.now()+'-'+(seq++)+'-'+mm,name:o.name,service:['IAS','IPS','IFS'].includes(o.service)?o.service:'',gpf:o.gpf||'',ifhrms:o.ifhrms||'',district:rec.district,designation:o.designation||'',month:mm,salaryMonth:month,amount:amt,serialNo:det['S.NO']||String(i+1),token:o.token||'',settlementDate:'',office:o.office||'',details:det,file:'District submission · '+rec.district,row:i+1,fee,uploadId,source:'district'};
           p.key=paymentEventKey(p)+'|'+uploadId;
@@ -2769,6 +2769,7 @@ async function fsFetch(){
             const cand=candidatesFor(p);p.candidates=cand.slice(0,5);const d=autoDecide(cand);p.status=d.status;p.masterUid=d.uid;
             if(d.status==='Confirmed')p.remark=remarkFor(p)+(d.multi?' (auto-picked from similar names)':'');
           }
+          if(!rawAmt&&!p.remark)p.remark='Amount blank in district submission';
           out.push(p)
         })
       });
@@ -2778,10 +2779,11 @@ async function fsFetch(){
     const rec={id:uploadId,source:'district',salaryMonth:month,file:'District submissions · '+monthLabel(month)+' ('+recs.length+' district / PAO)',rows:out.length,months:[...new Set(out.map(x=>x.month))].sort(),time:new Date().toISOString(),districts:recs.length,srcOfficers:fsSrcCount(recs)};
     const oi=db.uploads.findIndex(u=>u.id===uploadId);if(oi>=0)db.uploads[oi]=rec;else db.uploads.push(rec);
     save();renderAll();fsRefresh();
+    const srcTotal=recs.reduce((t,r)=>t+(r.officers||[]).reduce((a,o)=>a+(Number(String(o.amount??'').replace(/[^\d.]/g,''))||0),0),0),fetTotal=out.reduce((a,x)=>a+(Number(x.amount)||0),0);
     const ok=out.filter(x=>x.status==='Confirmed').length,sel=out.filter(x=>x.status==='Needs selection').length,un=out.filter(x=>x.status==='Unmatched');
     const names=[...new Map(un.map(e=>[norm(e.name)+'|'+e.district,e])).values()];
     box.classList.remove('hide');
-    box.innerHTML='<div class="notice good"><p><b>'+out.length+'</b> deduction records fetched from <b>'+recs.length+'</b> district / PAO for <b>'+esc(monthLabel(month))+'</b>.</p><p>✅ '+ok+' matched with master · 🔎 '+sel+' need manual selection · ❓ '+un.length+' not in master (kept in the Not in master list).</p></div>'
+    box.innerHTML='<div class="notice good"><p><b>'+out.length+'</b> deduction records fetched from <b>'+recs.length+'</b> district / PAO for <b>'+esc(monthLabel(month))+'</b>.</p><p>✅ '+ok+' matched with master · 🔎 '+sel+' need manual selection · ❓ '+un.length+' not in master (kept in the Not in master list).</p><p>Total amount: submissions <b>'+inr(srcTotal)+'</b> · fetched <b>'+inr(fetTotal)+'</b> '+(Math.abs(srcTotal-fetTotal)<0.5?'✅ equal':'⚠ differ')+'</p></div>'
       +(names.length?'<div class="tablewrap"><table><thead><tr><th>Not in master</th><th>Service</th><th>District / PAO</th></tr></thead><tbody>'+names.slice(0,60).map(e=>'<tr><td>'+esc(e.name)+'</td><td>'+esc(e.service||'Not stated')+'</td><td>'+esc(e.district)+'</td></tr>').join('')+'</tbody></table></div>'+(names.length>60?'<p class="small">+ '+(names.length-60)+' more – see Officer History → Not in master.</p>':''):'')
       +'<div class="row" style="margin-top:8px"><button class="btn primary" type="button" onclick="go(\'history\')">Open Officer History &amp; Reports</button><button class="btn" type="button" onclick="go(\'review\')">Review matches</button></div>';
     try{audit('Fetched district submissions',monthLabel(month)+' · '+recs.length+' district / PAO · '+out.length+' records')}catch(e){}

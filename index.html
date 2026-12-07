@@ -505,9 +505,9 @@ html.dark-mode tr.itfrow:hover td{background:#1f2e45}html.dark-mode tr.itfbad td
 <div class="row" style="margin-bottom:8px"><div class="field"><label>Salary month</label><select id="subsViewMonth"></select></div><div class="field"><label>Show</label><select id="subsStatus"><option value="">All districts / PAOs</option><option value="S">Submitted only</option><option value="P">Pending only</option></select></div><div class="field"><label>Search District / PAO</label><input class="search" id="subsSearch" placeholder="Type name"></div></div>
 <div class="row" style="margin-bottom:10px;align-items:center"><span class="small" style="flex:0 0 auto">Service:</span><div id="subsSvBtns" style="display:flex;gap:6px;flex-wrap:wrap;flex:1"><button type="button" class="btn dark" data-sv="">All</button><button type="button" class="btn" data-sv="IAS">IAS only</button><button type="button" class="btn" data-sv="IPS">IPS only</button><button type="button" class="btn" data-sv="IFS">IFS only</button></div></div>
 <div id="subsCards"></div>
-<div class="row" style="margin:10px 0"><button class="btn dark" type="button" onclick="subsDownloadStatus()">↓ Status report (Excel)</button><button class="btn primary" type="button" onclick="subsDownloadOfficers()">↓ All officer details – one master Excel</button></div>
+<div class="row" style="margin:10px 0"><button class="btn dark" type="button" onclick="subsDownloadStatus()">↓ Status report (Excel)</button><button class="btn primary" id="subsMasterBtn" type="button" onclick="subsDownloadMaster()">↓ Master Excel (same format as your monthly file)</button></div>
 <div class="tablewrap"><table><thead id="subsHead"></thead><tbody id="subsRows"><tr><td class="empty">No data yet.</td></tr></tbody></table></div>
-<p class="small">Downloads follow the service button selected above (All / IAS only / IPS only / IFS only).</p></div>
+<p class="small">The Master Excel has the same 9 sheets, fonts and column sizes as your consolidated monthly file (SEPTEMBER 26, GIS amount cal formula, Abstract, IAS / IPS / IFS and their PRINT sheets). Districts that have not submitted appear as blank rows. With <b>IAS only / IPS only / IFS only</b> selected, only that service's sheet and PRINT sheet are downloaded.</p></div>
 <div class="panel edit-only"><div class="panelhead"><h2>District Treasury / PAO list</h2><span class="pill neutral" id="subsListCount">0</span></div>
 <p class="small">This list decides which districts / PAOs show as <b>Pending</b>. It starts with the 38 Tamil Nadu districts. Add your PAOs (for example Chennai PAOs / Sub-PAOs) or remove entries you do not need.</p>
 <div class="row" style="align-items:flex-end"><div class="field"><label>Add District / PAO</label><input id="subsNewDist" placeholder="e.g. Chennai PAO (South)"></div><div class="field" style="flex:0 0 auto"><button class="btn primary" type="button" onclick="subsAddDistrict()">+ Add</button></div></div>
@@ -1531,10 +1531,10 @@ $('retireFilter').onchange=renderRetirement;$('retireService').onchange=renderRe
 function histTab(id){document.querySelectorAll('#history .hpane').forEach(p=>p.classList.toggle('active',p.id===id));document.querySelectorAll('#histTabs .htab').forEach(b=>b.classList.toggle('active',b.dataset.h===id))}
 document.querySelectorAll('#histTabs .htab').forEach(b=>b.addEventListener('click',()=>histTab(b.dataset.h)));
 /* ===== District-wise monthly AISGIS submissions (temporary Excel, details only saved) ===== */
-const GIS_DEFAULT_DISTRICTS=['Ariyalur','Chengalpattu','Chennai','Coimbatore','Cuddalore','Dharmapuri','Dindigul','Erode','Kallakurichi','Kancheepuram','Kanniyakumari','Karur','Krishnagiri','Madurai','Mayiladuthurai','Nagapattinam','Namakkal','Nilgiris','Perambalur','Pudukkottai','Ramanathapuram','Ranipet','Salem','Sivaganga','Tenkasi','Thanjavur','Theni','Thoothukudi','Tiruchirappalli','Tirunelveli','Tirupathur','Tiruppur','Tiruvallur','Tiruvannamalai','Tiruvarur','Vellore','Villupuram','Virudhunagar'];
-const GIS_ALIAS={tuticorin:'thoothukudi',trichy:'tiruchirappalli',tiruchirapalli:'tiruchirappalli',trichirappalli:'tiruchirappalli',thenilgiris:'nilgiris',udhagamandalam:'nilgiris',ooty:'nilgiris',kanchipuram:'kancheepuram',thiruvannamalai:'tiruvannamalai',nagapatinam:'nagapattinam',thiruvallur:'tiruvallur',viluppuram:'villupuram',pudukkottai:'pudukkottai',tirupattur:'tirupathur',kanyakumari:'kanniyakumari'};
+const GIS_DEFAULT_DISTRICTS=['Ariyalur','Chengalpattu','Chennai','Coimbatore','Cuddalore','Dharmapuri','Dindigul','Erode','Kallakurichi','Kanchipuram','Kanyakumari','Karur','Krishnagiri','Madurai','Mayiladuthurai','Nagapattinam','Namakkal','Nilgiris','PAO EAST','PAO MADURAI','PAO NEW DELHI','PAO NORTH','PAO SECTT','PAO SOUTH','Perambalur','Pudukkottai','Ramanathapuram','Ranipet','Salem','Sivagangai','Tenkasi','Thanjavur','Theni','Thoothukudi','Tirunelveli','Tirupattur','Tiruppur','Tiruvallur','Tiruvannamalai','Tiruvarur','Trichy','Vellore','Villupuram','Virudhunagar'];
+const GIS_ALT={trichy:['tiruchirappalli','tiruchirapalli','trichirappalli','tiruchi'],thoothukudi:['tuticorin'],kanchipuram:['kancheepuram'],kanyakumari:['kanniyakumari'],sivagangai:['sivaganga'],tirupattur:['tirupathur'],nilgiris:['thenilgiris','udhagamandalam','ooty'],tiruvannamalai:['thiruvannamalai'],nagapattinam:['nagapatinam'],tiruvallur:['thiruvallur'],villupuram:['viluppuram'],pudukkottai:['pudukottai'],paosectt:['paosecretariat','paosecretariate'],paonewdelhi:['paodelhi']};
 let subsPrev=null,subsSv='';
-function gisState(){if(!db.gis||typeof db.gis!=='object')db.gis={};if(!Array.isArray(db.gis.subs))db.gis.subs=[];if(!Array.isArray(db.gis.districts)||!db.gis.districts.length)db.gis.districts=GIS_DEFAULT_DISTRICTS.slice();return db.gis}
+function gisState(){if(!db.gis||typeof db.gis!=='object')db.gis={};if(!Array.isArray(db.gis.subs))db.gis.subs=[];if(!Array.isArray(db.gis.districts)||!db.gis.districts.length||(db.gis.districts.length===38&&db.gis.districts.includes('Kancheepuram')))db.gis.districts=GIS_DEFAULT_DISTRICTS.slice();return db.gis}
 function subsSvc(v){let s=String(v||'').toUpperCase().replace(/[^A-Z]/g,'');if(s.startsWith('IAS'))return 'IAS';if(s.startsWith('IPS'))return 'IPS';if(s.startsWith('IFS')||s.startsWith('IFOS'))return 'IFS';return ''}
 function subsDefaultMonth(){const now=new Date(),p=n=>String(n).padStart(2,'0'),ms=d=>d.getFullYear()+'-'+p(d.getMonth()+1),m=SETTINGS.uploadMonthMode;if(m==='previous')return ms(new Date(now.getFullYear(),now.getMonth()-1,1));if(m==='last'&&SETTINGS.lastSalaryMonth)return SETTINGS.lastSalaryMonth;return ms(now)}
 function subsCounts(list){const c={IAS:0,IPS:0,IFS:0,Unknown:0,total:0};list.forEach(o=>{const k=['IAS','IPS','IFS'].includes(o.service)?o.service:'Unknown';c[k]++;c.total++});return c}
@@ -1542,17 +1542,22 @@ function subsBuild(parsed){
   const byRow=new Map();
   parsed.forEach(p=>{let o=byRow.get(p.row);if(!o){o={p,months:[]};byRow.set(p.row,o)}if(!o.months.includes(p.month))o.months.push(p.month)});
   const out=[];
-  byRow.forEach(o=>{const p=o.p;let sv=subsSvc(p.service);
+  byRow.forEach(o=>{const p=o.p,det=p.details||{};let sv=subsSvc(p.service);
     if(!sv&&db.master.length){try{const d=autoDecide(candidatesFor(p));if(d&&d.uid){const m=db.master.find(x=>x.uid===d.uid);if(m)sv=m.service}}catch(e){}}
-    out.push({name:p.name,service:sv||'Unknown',gpf:p.gpf,ifhrms:p.ifhrms,designation:p.designation,district:p.district,amount:p.amount,months:o.months.slice().sort(),details:p.details||{}})});
+    const pick=re=>{const k=Object.keys(det).find(x=>re.test(x));return k?String(det[k]).trim():''};
+    let amount=p.amount;const ak=Object.keys(det).find(x=>/amou?nt/i.test(x));if(ak){const n=Number(String(det[ak]).replace(/[^\d.]/g,''));if(n>0)amount=n}
+    let token=p.token||pick(/token/i);const sd=p.settlementDate;if(sd&&token&&!token.includes(sd))token+=' & '+sd;else if(sd&&!token)token=sd;
+    out.push({name:p.name,service:sv||'Unknown',gpf:p.gpf,ifhrms:p.ifhrms,designation:p.designation,office:pick(/office(?!r)/i),token,district:p.district,amount,months:o.months.slice().sort(),details:det})});
   return out}
+function subsMatchDistrict(text,list){const t=String(text||'').toLowerCase().replace(/[^a-z]/g,'');if(!t)return '';let best='',bl=0;list.forEach(li=>{const kk=li.toLowerCase().replace(/[^a-z]/g,'');[kk].concat(GIS_ALT[kk]||[]).forEach(v=>{if(v&&t.includes(v)&&v.length>bl){best=li;bl=v.length}})});return best}
 function subsSuggest(officers,fileName){
-  const list=gisState().districts,k=s=>String(s||'').toLowerCase().replace(/[^a-z]/g,'');
-  const cnt={};officers.forEach(o=>{const d=String(o.district||'').trim();if(d)cnt[d]=(cnt[d]||0)+1});
-  const cands=Object.keys(cnt).sort((a,b)=>cnt[b]-cnt[a]).concat([fileName]);
-  for(const c of cands){let t=k(c);Object.keys(GIS_ALIAS).forEach(a=>{if(t.includes(a))t=t.replace(a,GIS_ALIAS[a])});
-    let best='',bl=0;list.forEach(li=>{const kk=k(li);if(kk&&t.includes(kk)&&kk.length>bl){best=li;bl=kk.length}});if(best)return best}
-  return ''}
+  const list=gisState().districts,cnt={};
+  officers.forEach(o=>{const d=String(o.district||'').trim();if(d)cnt[d]=(cnt[d]||0)+1});
+  for(const c of Object.keys(cnt).sort((a,b)=>cnt[b]-cnt[a])){const m=subsMatchDistrict(c,list);if(m)return m}
+  const fm=subsMatchDistrict(fileName,list);if(fm)return fm;
+  const votes={};officers.forEach(o=>{const m=subsMatchDistrict(o.office||o.designation,list);if(m)votes[m]=(votes[m]||0)+1});
+  const top=Object.keys(votes).sort((a,b)=>votes[b]-votes[a])[0];
+  return top&&officers.length&&votes[top]/officers.length>=0.6?top:''}
 async function subsPreview(){
   const f=$('subsFile').files[0],month=$('subsMonth').value,box=$('subsPreviewBox'),btn=$('subsPreviewBtn');
   if(!f||!month)return notify('Select the salary month and the District / PAO Excel file first.');
@@ -1652,15 +1657,97 @@ function subsDownloadOne(id){
   const wb=XLSX.utils.book_new();XLSX.utils.book_append_sheet(wb,XLSX.utils.json_to_sheet(rows),xlName(r.district).slice(0,31)||'District');
   XLSX.writeFile(wb,'AISGIS_'+safeFileName(r.district)+'_'+r.month+(subsSv?'_'+subsSv:'')+'.xlsx');
 }
-function subsDownloadOfficers(){
-  const month=$('subsViewMonth').value,recs=Object.values(subsMonthRecs(month));
-  if(!recs.length)return notify('No district has submitted for '+monthLabel(month)+' yet.');
-  const wb=XLSX.utils.book_new(),add=(rows,name)=>{if(rows.length)XLSX.utils.book_append_sheet(wb,XLSX.utils.json_to_sheet(rows),name)};
-  if(subsSv)add(subsOfficerRows(recs,subsSv),subsSv);
-  else{add(subsOfficerRows(recs,''),'All');['IAS','IPS','IFS','Unknown'].forEach(s=>add(subsOfficerRows(recs,s),s))}
-  if(!wb.SheetNames.length)return notify('No '+(subsSv||'')+' officers found.');
-  XLSX.writeFile(wb,'AISGIS_Master_'+month+(subsSv?'_'+subsSv+'_only':'')+'.xlsx');
+/* ===== Master Excel in the same 9-sheet format as the monthly consolidated file ===== */
+const SUBS_MON=['JANUARY','FEBRUARY','MARCH','APRIL','MAY','JUNE','JULY','AUGUST','SEPTEMBER','OCTOBER','NOVEMBER','DECEMBER'];
+function subsMasterSpec(month,sv){
+  const G=gisState(),recs=subsMonthRecs(month),names=subsNames(G);
+  const yy=month.slice(0,4),mm=Number(month.slice(5,7)),MN=SUBS_MON[mm-1],AB=MN.slice(0,3),Y2=yy.slice(2),MS=MN+' '+Y2;
+  const all=[];names.forEach(d=>{const r=recs[d];if(r&&r.officers.length)r.officers.forEach(o=>all.push({d,o}));else all.push({d,o:null})});
+  const amt=x=>Number(x&&x.o&&x.o.amount)||0;
+  const sum=a=>a.reduce((t,x)=>t+amt(x),0);
+  const TITLE='Details of monthly subscription amount deducted from IAS,IPS & IFS (AIS Officers) for All India Service Group Insurance Scheme';
+  const SUB=t=>'Total amount booked in SA-27D in the month of '+MN+' '+yy+' Rs.'+t+' /-';
+  const H11=['SL.NO','DISTRICT','Name of the AIS Officer','Service','IFHRMS NO.','GPF No/PRAN','Designation','Name of the Office ','Amount of AIGIS deducted','Month & year for which deducted','Token No & settlement date'];
+  const V=(v,o)=>Object.assign({v:(v===undefined||v===null)?'':v,fn:'Verdana',fs:11,h:'center',wrap:true,bd:1},o||{});
+  const isNum=s=>/^[1-9]\d{0,14}$/.test(String(s==null?'':s).trim());
+  const numish=v=>isNum(v)?Number(String(v).trim()):(v==null?'':String(v));
+  const monthCell=o=>{const ms=(o.months||[]).filter(m=>/^\d{4}-\d{2}$/.test(m));if(ms.length===1)return V(new Date(Date.UTC(+ms[0].slice(0,4),+ms[0].slice(5,7)-1,1)),{nf:'mmm-yy'});if(ms.length>1)return V(ms.map(monthLabel).join(' & '));return V('')};
+  const tokCell=o=>isNum(o.token)?V(Number(String(o.token).trim()),{nf:'0'}):V(o.token||'',{nf:'0'});
+  const row11=(sno,x,h)=>{const o=x.o;if(!o){const c=[V(sno),V(x.d,{wrap:false})];for(let i=2;i<11;i++)c.push(V(''));return {h,c}}
+    return {h,c:[V(sno),V(x.d,{wrap:false}),V(o.name),V(o.service==='Unknown'?'':o.service),V(numish(o.ifhrms)),V(numish(o.gpf)),V(o.designation),V(o.office||''),V(Number(o.amount)||0),monthCell(o),tokCell(o)]}};
+  const head=(arr,h,fs)=>({h,c:arr.map((t,i)=>V(t,{b:1,fs:fs||11,nf:(arr.length===11&&i===10)?'0':undefined}))});
+  const sheets=[];
+  const svcSheet=(s)=>{
+    const items=all.filter(x=>x.o&&x.o.service===s),n=items.length,t=n+4,rows=[];
+    rows.push({h:19.5,c:[V(TITLE,{b:1,fs:16})]});rows.push({h:19.5,c:[V(SUB(sum(items)),{b:1,fs:16})]});rows.push(head(H11,58.5,16));
+    items.forEach((x,i)=>rows.push(row11(i+1,x,53.25)));
+    const merges=['A1:K1','A2:K2'];
+    if(s==='IAS'){const top={fn:'Calibri',fs:11,wrap:false,bd:'top'},c=[V('TOTAL',Object.assign({h:'right'},top))];for(let i=1;i<8;i++)c.push(V('',top));c.push(V(sum(items),{fn:'Calibri',fs:11,wrap:false,bd:0,f:'SUM(I4:I'+(t-1)+')'}));rows.push({h:null,c});merges.push('A'+t+':H'+t)}
+    sheets.push({name:AB+' '+s,widths:[15.7,22.7,38.9,19.7,22,34.6,45,45.3,26.9,27,41.1],rows,merges});
+    return items};
+  const printSheet=(s,items)=>{
+    const n=items.length,t=n+4,rows=[];
+    rows.push({h:31,c:[V(TITLE,{b:1})]});rows.push({h:18,c:[V(SUB(sum(items)),{b:1})]});rows.push(head(['SL.NO','DISTRICT','Name of the AIS Officer','Service','Amount of AIGIS deducted'],42.75));
+    items.forEach((x,i)=>rows.push({h:null,c:[V(i+1),V(x.d,{wrap:false}),V(x.o.name),V(s),V(Number(x.o.amount)||0)]}));
+    const tf={fn:'Calibri',fs:12,b:1,wrap:false,h:s==='IAS'?'right':'center'};
+    rows.push({h:null,c:[V('TOTAL',tf),V('',tf),V('',tf),V('',tf),V(sum(items),{fn:'Calibri',fs:12,b:1,wrap:false,f:'SUM(E4:E'+(t-1)+')'})]});
+    sheets.push({name:AB+' '+s+' (PRINT)',widths:[8.6,20.6,37.6,10.3,12.1],rows,merges:['A1:E1','A2:E2','A'+t+':D'+t]})};
+  if(!sv){
+    const mrows=[{h:14.25,c:[V(TITLE,{b:1})]},{h:14.25,c:[V(SUB(sum(all)),{b:1})]},head(H11,28.5)];
+    all.forEach((x,i)=>mrows.push(row11(i+1,x,50.25)));
+    sheets.push({name:MS,widths:[15.7,22.7,38.9,19.7,23.6,34.7,45,45.3,27,27,41.3],rows:mrows,merges:['A1:K1','A2:K2'],freeze:3});
+    const q="'"+MS+"'";
+    const grows=[{h:null,c:['S.NO','DISTRICT','IAS','IPS','IFS','TOTAL'].map(t=>V(t,{b:1,wrap:false}))}];
+    let tI=0,tP=0,tF=0;
+    names.forEach((d,i)=>{const r=i+2,by=s=>all.filter(x=>x.d===d&&x.o&&x.o.service===s).reduce((t,x)=>t+amt(x),0);const a=by('IAS'),p=by('IPS'),f=by('IFS');tI+=a;tP+=p;tF+=f;
+      const sf=col=>'SUMIFS('+q+'!$I:$I, '+q+'!$B:$B, $B'+r+', '+q+'!$D:$D, '+col+'$1)';
+      grows.push({h:null,c:[V(i+1,{wrap:false}),V(d,{wrap:false}),V(a,{wrap:false,f:sf('C')}),V(p,{wrap:false,f:sf('D')}),V(f,{wrap:false,f:sf('E')}),V(a+p+f,{wrap:false,b:1,fill:'DEEBF7',f:'SUM(C'+r+':E'+r+')'})]})});
+    const e=names.length+2,tf={wrap:false,b:1,fill:'DEEBF7'};
+    grows.push({h:null,c:[{v:'',skip:1},{v:'',skip:1},V(tI,Object.assign({f:'SUM(C2:C'+(e-1)+')'},tf)),V(tP,Object.assign({f:'SUM(D2:D'+(e-1)+')'},tf)),V(tF,Object.assign({f:'SUM(E2:E'+(e-1)+')'},tf)),V(tI+tP+tF,Object.assign({f:'SUM(C'+e+':E'+e+')'},tf))]});
+    sheets.push({name:'GIS amount cal formula',widths:[7.1,22.3,10.7,9.1,9.1,10.7],rows:grows,merges:[]});
+    const A=(v,o)=>V(v,Object.assign({fn:'Calibri',fs:12,wrap:false,h:undefined},o||{}));
+    const cnt=s=>all.filter(x=>x.o&&x.o.service===s).length,tot=s=>sum(all.filter(x=>x.o&&x.o.service===s));
+    const ab=[{h:15.75,c:[{v:'',skip:1},{v:'',skip:1},A(MN.charAt(0)+MN.slice(1).toLowerCase(),{b:1,h:'center'})]}];
+    ['IAS','IPS','IFS'].forEach((s,i)=>{const r=i+2;ab.push({h:15.75,c:[A(s,{b:1}),A(cnt(s),{f:'COUNTIF('+q+'!$D$4:$D$1100,Abstract!A'+r+')'}),A(tot(s),{f:'SUMIF('+q+'!$D$4:$D$1100,"'+s+'",'+q+'!$I$4:$I$1100)'})]})});
+    ab.push({h:15.75,c:[A('TOTAL',{b:1}),A(cnt('IAS')+cnt('IPS')+cnt('IFS'),{b:1,f:'SUM(B2:B4)'}),A(tot('IAS')+tot('IPS')+tot('IFS'),{b:1,nf:'#,##0',f:'SUM(C2:C4)'})]});
+    sheets.push({name:'Abstract',widths:[null,4.3,20.3],rows:ab,merges:[]});
+  }
+  const list=sv?[sv]:['IAS','IPS','IFS'];
+  const its={};list.forEach(s=>{its[s]=svcSheet(s)});
+  list.forEach(s=>printSheet(s,its[s]));
+  return {sheets,name:'AISGIS_'+MN+'_'+yy+(sv?'_'+sv+'_only':'')+'.xlsx'}
 }
+async function subsSpecToXlsx(spec){
+  if(typeof ExcelJS==='undefined')throw new Error('The Excel styling library did not load. Check the internet connection, refresh and try again.');
+  const wb=new ExcelJS.Workbook();wb.creator='AISGIS Portal';wb.created=new Date();
+  const thin={style:'thin',color:{argb:'FF000000'}};
+  spec.sheets.forEach(sp=>{
+    const ws=wb.addWorksheet(sp.name,sp.freeze?{views:[{state:'frozen',ySplit:sp.freeze}]}:{});
+    (sp.widths||[]).forEach((w,i)=>{if(w)ws.getColumn(i+1).width=w});
+    sp.rows.forEach((rw,ri)=>{const row=ws.getRow(ri+1);if(rw.h)row.height=rw.h;
+      rw.c.forEach((c,ci)=>{if(c.skip)return;const cell=row.getCell(ci+1);
+        cell.value=c.f?{formula:c.f,result:c.v}:(c.v===''?null:c.v);
+        cell.font={name:c.fn,size:c.fs,bold:!!c.b,color:{argb:'FF000000'}};
+        cell.alignment={horizontal:c.h,vertical:'middle',wrapText:!!c.wrap};
+        if(c.bd===1)cell.border={top:thin,left:thin,bottom:thin,right:thin};else if(c.bd==='top')cell.border={top:thin};
+        if(c.fill)cell.fill={type:'pattern',pattern:'solid',fgColor:{argb:'FF'+c.fill}};
+        if(c.nf)cell.numFmt=c.nf})});
+    (sp.merges||[]).forEach(m=>ws.mergeCells(m))});
+  return wb.xlsx.writeBuffer()}
+async function subsDownloadMaster(){
+  const month=$('subsViewMonth').value,recs=subsMonthRecs(month);
+  if(!Object.keys(recs).length)return notify('No district has submitted for '+monthLabel(month)+' yet.');
+  const btn=document.getElementById('subsMasterBtn');if(btn){btn.disabled=true}
+  try{
+    const spec=subsMasterSpec(month,subsSv),buf=await subsSpecToXlsx(spec);
+    const blob=new Blob([buf],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'}),a=document.createElement('a');
+    a.href=URL.createObjectURL(blob);a.download=spec.name;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},1500);
+    notify('Master Excel downloaded','success');
+  }catch(e){console.error(e);notify('Could not create the Excel: '+(e.message||e))}
+  finally{if(btn)btn.disabled=false}
+}
+function subsDownloadOfficers(){return subsDownloadMaster()}
+
 function subsDownloadStatus(){
   const month=$('subsViewMonth').value,G=gisState(),recs=subsMonthRecs(month),names=subsNames(G);
   const rows=names.map((n,i)=>{const r=recs[n],c=r?(r.counts||subsCounts(r.officers)):null,o={'S.NO':i+1,'District / PAO':n,'Status':r?'Submitted':'Pending'};

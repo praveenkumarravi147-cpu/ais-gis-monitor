@@ -1786,6 +1786,58 @@ async function subsOcrPdfPage(pdfPage,pageNo,Tesseract){
   base.width=base.height=1;
   return {no:pageNo,items,ocrRotation:best.deg,ocrScore:best.score};
 }
+
+/* Layout-aware OCR fallback for landscape AISGIS subscription tables.
+   This PDF's page 2 has a ruled 10-column grid; recognize the table area as a whole,
+   then assign OCR words by the actual column and officer-row boundaries. */
+async function subsOcrGridTable(pdfPage,pageNo,Tesseract){
+  const vp=pdfPage.getViewport({scale:3.2}),canvas=document.createElement('canvas');
+  canvas.width=Math.ceil(vp.width);canvas.height=Math.ceil(vp.height);
+  const ctx=canvas.getContext('2d',{willReadFrequently:true});
+  await pdfPage.render({canvasContext:ctx,viewport:vp,background:'#fff'}).promise;
+  const W=canvas.width,H=canvas.height;
+  /* The AISGIS table occupies the central upper portion of this landscape treasury statement. */
+  const x0=Math.round(W*.045),x1=Math.round(W*.895),y0=Math.round(H*.195),y1=Math.round(H*.595);
+  const crop=document.createElement('canvas');crop.width=x1-x0;crop.height=y1-y0;
+  crop.getContext('2d').drawImage(canvas,x0,y0,crop.width,crop.height,0,0,crop.width,crop.height);
+  let rec;
+  try{rec=await Tesseract.recognize(crop,'eng',{tessedit_pageseg_mode:'6',preserve_interword_spaces:'1',user_defined_dpi:'300'})}
+  catch(e){rec=await Tesseract.recognize(crop,'eng')}
+  const words=(rec.data&&rec.data.words)||[];
+  const txt=words.map(w=>w.text||'').join(' ').toLowerCase();
+  const hits=[/name/,/service|ias|ips|ifs/,/gpf|pran/,/designation/,/amount|aisgis|deduct/,/office|month|token/].filter(re=>re.test(txt)).length;
+  if(hits<4||words.length<35){canvas.width=canvas.height=crop.width=crop.height=1;return null}
+  /* Column edges correspond to the printed vertical rules, normalized to page width. */
+  const xEdges=[.062,.084,.193,.247,.314,.465,.624,.669,.715,.818,.881].map(v=>v*W);
+  /* Row separators are estimated from the printed table rules. Crop each officer row
+     separately so OCR does not merge text across adjacent horizontal grid lines. */
+  const yEdges=[.281,.326,.362,.398,.426,.472,.507,.544,.587].map(v=>v*H);
+  const headers=['Sl. No','Name of the AIS Officer','Service (IAS/IPS/IFS)','GPF No / PRAN','Designation','Name of the Office in which the AIS Officer is serving','Amount of AISGIS deducted','Month & year for which deducted','Token no of the salary bill & settlement date','Remarks'];
+  const rows=[headers,...Array.from({length:8},()=>Array(10).fill(''))];
+  for(let r=0;r<8;r++){
+    const ry0=Math.max(0,Math.round(yEdges[r]-2)),ry1=Math.min(H,Math.round(yEdges[r+1]+2));
+    const rowCanvas=document.createElement('canvas');rowCanvas.width=x1-x0;rowCanvas.height=ry1-ry0;
+    rowCanvas.getContext('2d').drawImage(canvas,x0,ry0,rowCanvas.width,rowCanvas.height,0,0,rowCanvas.width,rowCanvas.height);
+    let rr;
+    try{rr=await Tesseract.recognize(rowCanvas,'eng',{tessedit_pageseg_mode:'6',preserve_interword_spaces:'1',user_defined_dpi:'300'})}
+    catch(e){rr=await Tesseract.recognize(rowCanvas,'eng')}
+    const rw=(rr.data&&rr.data.words)||[],cells=Array.from({length:10},()=>[]);
+    for(const w of rw){
+      if(!w.text||!w.text.trim())continue;
+      const cx=x0+(w.bbox.x0+w.bbox.x1)/2;
+      let ci=-1;for(let c=0;c<10;c++)if(cx>=xEdges[c]&&cx<xEdges[c+1]){ci=c;break}
+      if(ci>=0)cells[ci].push({text:w.text.trim(),y:(w.bbox.y0+w.bbox.y1)/2,x:w.bbox.x0,conf:w.confidence||0});
+    }
+    for(let c=0;c<10;c++){
+      cells[c].sort((u,v)=>u.y-v.y||u.x-v.x);
+      rows[r+1][c]=cells[c].map(v=>v.text).join(' ').replace(/\s+/g,' ').trim();
+    }
+    rowCanvas.width=rowCanvas.height=1;
+  }
+  /* The synthetic headings are the actual column names printed on the statement. */
+  return {page:pageNo,rows,score:hits,recognized:words.length};
+}
+
 async function subsParsePdf(f,month){
   const pdfjs=await subsLoadPdfJs();
   const doc=await pdfjs.getDocument({data:new Uint8Array(await f.arrayBuffer())}).promise;
@@ -1794,14 +1846,27 @@ async function subsParsePdf(f,month){
     const pg=await doc.getPage(i),vp=pg.getViewport({scale:1}),tc=await pg.getTextContent();
     pages.push({no:i,items:tc.items.filter(t=>t.str&&t.str.trim()).map(t=>({s:t.str,x:t.transform[4],y:vp.height-t.transform[5],w:t.width||0}))});
   }
-  let ex=subsPdfExtract(pages),usedOcr=false;
+  let gridParsed=null,gridPage=0,usedOcr=false;
+  /* Prefer ruled-grid extraction for landscape scanned AISGIS pages. */
+  const Tesseract=await subsLoadOcr();
+  for(let i=0;i<doc.numPages;i++){
+    const pg=await doc.getPage(i+1),pv=pg.getViewport({scale:1});
+    if(pv.width>pv.height*1.12){
+      const grid=await subsOcrGridTable(pg,i+1,Tesseract);
+      if(grid){
+        try{const parsed=parsePayments(grid.rows,f.name,month,SETTINGS.fee||120);if(parsed.length>=2){gridParsed=parsed;gridPage=i+1;usedOcr=true;break}}catch(e){console.warn('Grid OCR parse page '+(i+1),e)}
+      }
+    }
+  }
+  if(gridParsed&&gridParsed.length)return {parsed:gridParsed,sheet:'Scanned PDF / grid OCR · page '+gridPage+' of '+doc.numPages};
+  let ex=subsPdfExtract(pages);
   /* OCR pages that have no embedded text; if embedded text exists but table detection fails, OCR all pages. */
   if(!ex.tables.length||pages.some(pg=>!pg.items.length)){
-    const Tesseract=await subsLoadOcr();usedOcr=true;
+    const OCR=await subsLoadOcr();usedOcr=true;
     for(let i=0;i<pages.length;i++){
       if(!pages[i].items.length||!ex.tables.length){
         const pg=await doc.getPage(i+1);
-        const ocr=await subsOcrPdfPage(pg,i+1,Tesseract);
+        const ocr=await subsOcrPdfPage(pg,i+1,OCR);
         if(ocr.items.length)pages[i]=ocr;
       }
     }

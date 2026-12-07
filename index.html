@@ -500,7 +500,7 @@ html.dark-mode tr.itfrow:hover td{background:#1f2e45}html.dark-mode tr.itfbad td
 <div class="panel edit-only"><div class="panelhead"><h2>Add one District / PAO monthly Excel / PDF</h2><span class="pill neutral">Temporary file · not stored</span></div>
 <div class="notice info">Select the AISGIS monthly subscription Excel <b>or PDF</b> received from one District Treasury / PAO (for a PDF, only the pages that contain the subscription table are read; other pages are ignored), click <b>Preview</b>, check the details, choose the District / PAO and click <b>Save</b>. Only the officer details are saved. The Excel / PDF file itself is read inside your browser and is <b>never stored</b> on the server or in cloud storage, so there is nothing to delete afterwards.</div>
 <div class="row"><div class="field"><label>Salary month</label><input type="month" id="subsMonth"></div></div>
-<label class="drop"><span><strong>Select District / PAO Excel or PDF</strong><small>One district's monthly subscription workbook (.xlsx, .xls), CSV or PDF</small></span><input type="file" id="subsFile" accept=".xlsx,.xls,.csv,.pdf,application/pdf"></label><div class="small" id="subsName">No file selected</div>
+<label class="drop"><span><strong>Select District / PAO Excel or PDF</strong><small>One district's monthly subscription workbook (.xlsx, .xls), CSV, text PDF or scanned/image PDF (OCR)</small></span><input type="file" id="subsFile" accept=".xlsx,.xls,.csv,.pdf,application/pdf"></label><div class="small" id="subsName">No file selected</div>
 <div style="margin-top:10px"><button class="btn primary" id="subsPreviewBtn" type="button" onclick="subsPreview()">Preview</button></div>
 <div id="subsPreviewBox" class="hide" style="margin-top:14px"></div></div>
 <div class="panel"><div class="panelhead"><h2>District / PAO submission status</h2><span class="pill neutral" id="subsCount">0 of 0 submitted</span></div>
@@ -1188,7 +1188,7 @@ function parseMonths(v){if(v instanceof Date&&!isNaN(v))return [v.getFullYear()+
 function pickVal(h,r,keys){let j=ix(h,keys);return j>=0?String(r[j]??''):''}
 function findHeaderLoose(rows){const nameLike=x=>x==='name'||x.includes('name');const other=x=>/service|gpf|pran|ifhrms|ias id|officer id|amount|deduct|district|treasury|pao|designation|token|month/.test(x);for(let i=0;i<Math.min(40,rows.length);i++){let h=(rows[i]||[]).map(norm);if(h.some(nameLike)&&h.filter(other).length>=1)return {i,h:rows[i].map(x=>String(x??''))}}throw Error('Header row not found. The workbook needs a Name column plus columns like Service / GPF / IFHRMS / Amount.')}
 function withTimeout(pr,ms){return Promise.race([pr,new Promise((_,rej)=>setTimeout(()=>rej(new Error('timeout')),ms))])}
-function parsePayments(rows,file,salaryMonth,fee){let {i,h}=findHeaderLoose(rows),c={name:ix(h,['name of the ais officer','officer name','name of the officer','name of officer','employee name','name']),service:ix(h,['service']),gpf:ix(h,['gpf no/pran','gpf no','gpf/pran','pran']),ifhrms:ix(h,['ifhrms no','ifhrms']),amount:ix(h,['amount of aigis deducted','amount deducted','amount']),month:ix(h,['month & year for which deducted','deduction month','month/year','month for which deducted']),district:ix(h,['district','treasury','pao']),designation:ix(h,['designation'])};let result=[];for(let n=i+1;n<rows.length;n++){let r=rows[n],name=String(r[c.name]??'').trim();if(!name)continue;let months=c.month>=0?parseMonths(r[c.month]):[];let previous=[];h.forEach((head,j)=>{let nh=norm(head);if(/previous|prev month|arrear/.test(nh)){let v=r[j];let found=parseMonths(head).concat(parseMonths(v));if(!found.length&&v!==''&&v!==null&&v!==undefined&&String(v).toLowerCase()!=='no'&&String(v)!=='0'){let d=new Date(salaryMonth+'-01T00:00:00');d.setMonth(d.getMonth()-1);found.push(d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0'))}previous.push(...found)}});months=[...new Set([...months,...previous])];if(!months.length)months=[salaryMonth];let amount=c.amount>=0?Number(String(r[c.amount]).replace(/[^\d.]/g,''))||fee:fee;let sv=c.service>=0?String(r[c.service]||'').toUpperCase():'';for(let month of months)result.push({rid:'R'+Date.now()+'-'+n+'-'+month,name,service:sv,gpf:c.gpf>=0?String(r[c.gpf]||''):'',ifhrms:c.ifhrms>=0?String(r[c.ifhrms]||''):'',district:c.district>=0?String(r[c.district]||''):'',designation:c.designation>=0?String(r[c.designation]||''):'',month,salaryMonth,amount,token:pickVal(h,r,['token no','token number','token']),settlementDate:pickVal(h,r,['settlement date','date of settlement']),office:pickVal(h,r,['office','name of office']),details:Object.fromEntries(h.map((k,j)=>[String(k||('Column '+(j+1))),String(r[j]??'')]).filter(([k,v])=>k&&v!=='')),file,row:n+1,fee})}return result}
+function parsePayments(rows,file,salaryMonth,fee){let {i,h}=findHeaderLoose(rows),c={name:ix(h,['name of the ais officer','name of ais officer','officer name','name of the officer','name of officer','employee name','official name','name']),service:ix(h,['service','all india service']),gpf:ix(h,['gpf no/pran','gpf no','gpf/pran','gpf account no','pran no','pran']),ifhrms:ix(h,['ifhrms no','ifhrms number','ifhrms id','ifhrms']),amount:ix(h,['amount of aigis deducted','amount of gis deducted','gis amount','subscription amount','amount deducted','amount']),month:ix(h,['month & year for which deducted','month and year for which deducted','deduction month','month/year','month for which deducted','subscription month']),district:ix(h,['district','district name','treasury','pao']),designation:ix(h,['designation','post'])};let result=[];for(let n=i+1;n<rows.length;n++){let r=rows[n],name=String(r[c.name]??'').trim();if(!name)continue;let months=c.month>=0?parseMonths(r[c.month]):[];let previous=[];h.forEach((head,j)=>{let nh=norm(head);if(/previous|prev month|arrear/.test(nh)){let v=r[j];let found=parseMonths(head).concat(parseMonths(v));if(!found.length&&v!==''&&v!==null&&v!==undefined&&String(v).toLowerCase()!=='no'&&String(v)!=='0'){let d=new Date(salaryMonth+'-01T00:00:00');d.setMonth(d.getMonth()-1);found.push(d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0'))}previous.push(...found)}});months=[...new Set([...months,...previous])];if(!months.length)months=[salaryMonth];let amount=c.amount>=0?Number(String(r[c.amount]).replace(/[^\d.]/g,''))||fee:fee;let sv=c.service>=0?String(r[c.service]||'').toUpperCase():'';for(let month of months)result.push({rid:'R'+Date.now()+'-'+n+'-'+month,name,service:sv,gpf:c.gpf>=0?String(r[c.gpf]||''):'',ifhrms:c.ifhrms>=0?String(r[c.ifhrms]||''):'',district:c.district>=0?String(r[c.district]||''):'',designation:c.designation>=0?String(r[c.designation]||''):'',month,salaryMonth,amount,token:pickVal(h,r,['token no','token number','token']),settlementDate:pickVal(h,r,['settlement date','date of settlement']),office:pickVal(h,r,['office','name of office']),details:Object.fromEntries(h.map((k,j)=>[String(k||('Column '+(j+1))),String(r[j]??'')]).filter(([k,v])=>k&&v!=='')),file,row:n+1,fee})}return result}
 function candidatesFor(p){return db.master.filter(m=>!p.service||p.service==='AIS'||m.service===p.service).map(m=>{let nameScore=sim(m.name,p.name),ids=[['gpf',m.gpf,p.gpf],['ifhrms',m.ifhrms,p.ifhrms],['id',m.id,p.id]].filter(x=>x[1]&&x[2]);let idMatch=ids.some(x=>idNorm(x[1])===idNorm(x[2]));let conflict=ids.some(x=>idNorm(x[1])!==idNorm(x[2]));let score=idMatch?100:nameScore;return {uid:m.uid,name:m.name,service:m.service,id:m.id,gpf:m.gpf,ifhrms:m.ifhrms,designation:m.designation,score:Math.round(score),nameScore:Math.round(nameScore),idMatch,conflict}}).filter(x=>x.score>=55).sort((a,b)=>b.score-a.score)}
 function paymentEventKey(p){return [p.salaryMonth,p.month,norm(p.name),idNorm(p.gpf),idNorm(p.ifhrms),p.amount,p.file,p.row].join('|')}
 $('paymentFile').onchange=e=>{$('paymentName').textContent=e.target.files[0]?.name||'No file selected'};
@@ -1671,20 +1671,57 @@ function subsLoadPdfJs(){
     sc.onerror=()=>{_subsPdfJsP=null;rej(new Error('Could not load the PDF reader. Check the internet connection and try again.'))};
     document.head.appendChild(sc)});
   return _subsPdfJsP}
+let _subsOcrP=null;
+function subsLoadOcr(){
+  if(window.Tesseract)return Promise.resolve(window.Tesseract);
+  if(_subsOcrP)return _subsOcrP;
+  _subsOcrP=new Promise((res,rej)=>{const sc=document.createElement('script');sc.src='https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js';
+    sc.onload=()=>window.Tesseract?res(window.Tesseract):rej(new Error('OCR engine could not be initialized.'));
+    sc.onerror=()=>{_subsOcrP=null;rej(new Error('Could not load OCR. Check the internet connection and try again.'))};
+    document.head.appendChild(sc)});
+  return _subsOcrP;
+}
+/* OCR scanned pages into the same positioned text-item format used by the native PDF table reader. */
+async function subsOcrPdfPage(pdfPage,pageNo,Tesseract){
+  const scale=2.4,vp=pdfPage.getViewport({scale});
+  const canvas=document.createElement('canvas');canvas.width=Math.ceil(vp.width);canvas.height=Math.ceil(vp.height);
+  const ctx=canvas.getContext('2d',{willReadFrequently:true});
+  await pdfPage.render({canvasContext:ctx,viewport:vp}).promise;
+  const result=await Tesseract.recognize(canvas,'eng');
+  const words=(result.data&&result.data.words)||[];
+  const items=words.filter(w=>w.text&&w.text.trim()&&(w.confidence===undefined||w.confidence>=25)).map(w=>({
+    s:w.text.trim(),x:(w.bbox.x0||0)/scale,y:(w.bbox.y0||0)/scale,w:Math.max(1,((w.bbox.x1||0)-(w.bbox.x0||0))/scale)
+  }));
+  canvas.width=canvas.height=1;
+  return {no:pageNo,items};
+}
 async function subsParsePdf(f,month){
   const pdfjs=await subsLoadPdfJs();
   const doc=await pdfjs.getDocument({data:new Uint8Array(await f.arrayBuffer())}).promise;
   const pages=[];
   for(let i=1;i<=doc.numPages;i++){
     const pg=await doc.getPage(i),vp=pg.getViewport({scale:1}),tc=await pg.getTextContent();
-    pages.push({no:i,items:tc.items.filter(t=>t.str&&t.str.trim()).map(t=>({s:t.str,x:t.transform[4],y:vp.height-t.transform[5],w:t.width||0}))})}
-  const ex=subsPdfExtract(pages);
-  if(!ex.textItems)throw new Error('This PDF has no selectable text (it looks like a scanned image), so the table cannot be read. Please upload the Excel file, or a PDF that was created directly from Excel / software.');
-  if(!ex.tables.length)throw new Error('No subscription table was found in this PDF. The table needs a header row with a Name column (and columns such as Service / GPF / IFHRMS / Amount).');
+    pages.push({no:i,items:tc.items.filter(t=>t.str&&t.str.trim()).map(t=>({s:t.str,x:t.transform[4],y:vp.height-t.transform[5],w:t.width||0}))});
+  }
+  let ex=subsPdfExtract(pages),usedOcr=false;
+  /* OCR pages that have no embedded text; if embedded text exists but table detection fails, OCR all pages. */
+  if(!ex.tables.length||pages.some(pg=>!pg.items.length)){
+    const Tesseract=await subsLoadOcr();usedOcr=true;
+    for(let i=0;i<pages.length;i++){
+      if(!pages[i].items.length||!ex.tables.length){
+        const pg=await doc.getPage(i+1);
+        const ocr=await subsOcrPdfPage(pg,i+1,Tesseract);
+        if(ocr.items.length)pages[i]=ocr;
+      }
+    }
+    ex=subsPdfExtract(pages);
+  }
+  if(!ex.tables.length)throw new Error('No AISGIS subscription table could be identified. OCR was attempted for scanned pages. Please ensure the scan is clear, upright, and includes the table heading row (Name / Service / GPF / IFHRMS / Amount).');
   const all=[],used=[];
   ex.tables.forEach(t=>{try{const r=parsePayments(t.rows,f.name,month,SETTINGS.fee||120);if(r.length){r.forEach(p=>{p.row='p'+t.page+'-'+p.row;all.push(p)});used.push(t.page)}}catch(e){console.warn('PDF page '+t.page+' skipped',e)}});
-  if(!all.length)throw new Error('The PDF was read, but no officer rows could be found in it.');
-  return {parsed:all,sheet:'PDF pages '+used.join(', ')+' of '+doc.numPages}}
+  if(!all.length)throw new Error('The PDF table was detected, but officer rows could not be matched to the expected headings. Check the table headings and scan quality.');
+  return {parsed:all,sheet:(usedOcr?'Scanned PDF / OCR · ':'PDF pages ')+used.join(', ')+' of '+doc.numPages};
+}
 async function subsPreview(){
   const f=$('subsFile').files[0],month=$('subsMonth').value,box=$('subsPreviewBox'),btn=$('subsPreviewBtn');
   if(!f||!month)return notify('Select the salary month and the District / PAO Excel file first.');

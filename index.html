@@ -2004,6 +2004,105 @@ async function subsOcrCellGridFallback(pdfPage,pageNo,Tesseract){
   if(names.length<4||validServices<2)return null;
   return {page:pageNo,rows,officerRows:8,columns:['sno','name','service','gpf','designation','office','amount','month','token','remarks'],fallback:true};
 }
+/* ===== Scanned ruled-table reader: deskew -> find table lines -> OCR each cell ===== */
+function subsGridDeskew(g,W,H){
+  const pts=[];/* use only pixels on long strokes (table rules), not text */
+  for(let y=0;y<H;y++){let a=-1;for(let x=0;x<=W;x++){const d=x<W&&g[y*W+x]<175;if(d){if(a<0)a=x}else if(a>=0){if(x-a>=90)for(let i=a;i<x;i+=3)pts.push(i,y);a=-1}}}
+  let best=0,bs=-1;
+  for(let k=-30;k<=30;k++){const t=Math.tan(k*0.1*Math.PI/180),bin=new Float64Array(H+200);
+    for(let i=0;i<pts.length;i+=2){const v=Math.round(pts[i+1]-pts[i]*t)+100;if(v>=0&&v<bin.length)bin[v]++}
+    let s=0;for(const v of bin)s+=v*v;if(s>bs){bs=s;best=t}}
+  const out=new Uint8Array(W*H).fill(255);
+  for(let y=0;y<H;y++)for(let x=0;x<W;x++){const sy=Math.round(y+(x-W/2)*best),sx=Math.round(x-(y-H/2)*best);if(sy>=0&&sy<H&&sx>=0&&sx<W)out[y*W+x]=g[sy*W+sx]}
+  return out}
+/* longest dark run along a line, bridging tiny breaks */
+function subsGridRun(get,len){let best={n:0,a:0,b:0},a=-1,last=-1;for(let i=0;i<len;i++){if(get(i)){if(a<0||i-last>6)a=i;last=i;if(i-a>best.n)best={n:i-a,a,b:i}}}return best}
+function subsGridGroup(list){const out=[];list.forEach(v=>{const z=out[out.length-1];if(z&&v.p-z.end<=4){z.end=v.p;if(v.n>z.n){z.n=v.n;z.a=v.a;z.b=v.b}}else out.push({start:v.p,end:v.p,n:v.n,a:v.a,b:v.b})});return out}
+function subsGridFind(g,W,H){
+  const dk=(x,y)=>g[y*W+x]<175,hs=[];
+  for(let y=1;y<H-1;y++){const r=subsGridRun(x=>dk(x,y)||dk(x,y-1)||dk(x,y+1),W);if(r.n>W*0.45)hs.push({p:y,n:r.n,a:r.a,b:r.b})}
+  const rows=subsGridGroup(hs);if(rows.length<4)return null;
+  const top=rows[0].start,bot=rows[rows.length-1].end,left=Math.min(...rows.map(r=>r.a)),right=Math.max(...rows.map(r=>r.b)),vs=[];
+  for(let x=Math.max(1,left-8);x<Math.min(W-1,right+9);x++){let best=0;
+    for(let k=-5;k<=5;k++){const sl=k*0.005,r=subsGridRun(i=>{const y=top+i,xx=Math.round(x+sl*(i-(bot-top)/2));return xx>0&&xx<W-1&&(dk(xx,y)||dk(xx-1,y)||dk(xx+1,y))},bot-top+1);if(r.n>best)best=r.n}
+    if(best>(bot-top)*0.45)vs.push({p:x,n:best})}
+  const cols=subsGridGroup(vs);if(cols.length<7)return null;
+  return {rows,cols}}
+/* ocr(gray,width,height,digitsOnly) -> Promise<string> */
+async function subsGridRead(gray,W,H,ocr){
+  const g=subsGridDeskew(gray,W,H),grid=subsGridFind(g,W,H);if(!grid)return null;
+  const {rows,cols}=grid;
+  const cell=async(r,c,digits,cut=165)=>{
+    const x0=cols[c].end+3,x1=cols[c+1].start-3,y0=rows[r].end+2,y1=rows[r+1].start-2,w=x1-x0,h=y1-y0;
+    if(w<8||h<8)return '';
+    const pad=16,cw=w+pad*2,ch=h+pad*2,buf=new Uint8Array(cw*ch).fill(255);let ink=0;
+    for(let y=0;y<h;y++)for(let x=0;x<w;x++){const v=g[(y0+y)*W+x0+x];if(v<150)ink++;buf[(y+pad)*cw+x+pad]=v>cut?255:v}
+    if(ink<15)return '';
+    const W2=cw*2,H2=ch*2,big=new Uint8Array(W2*H2); /* 2x bilinear upscale helps small print */
+    for(let y=0;y<H2;y++)for(let x=0;x<W2;x++){const fx=x/2,fy=y/2,ax=fx|0,ay=fy|0,bx=Math.min(cw-1,ax+1),by=Math.min(ch-1,ay+1),u=fx-ax,v=fy-ay;
+      big[y*W2+x]=(buf[ay*cw+ax]*(1-u)+buf[ay*cw+bx]*u)*(1-v)+(buf[by*cw+ax]*(1-u)+buf[by*cw+bx]*u)*v}
+    return String(await ocr(big,W2,H2,!!digits)||'').replace(/[|_~\[\]{}]+/g,' ').replace(/\s+/g,' ').trim()};
+  const key=t=>{const s=t.toLowerCase().replace(/[^a-z]/g,'');
+    if(/officeinwhich|nameoftheoffice(?!r)|isserving/.test(s))return 'office';
+    if(/nameof|officername/.test(s))return 'name';
+    if(/designation/.test(s))return 'designation';
+    if(/token|salarybill/.test(s))return 'token';
+    if(/month/.test(s))return 'month';
+    if(/amou|amout|deducted/.test(s))return 'amount';
+    if(/gpf|pran/.test(s))return 'gpf';
+    if(/ifhrms/.test(s))return 'ifhrms';
+    if(/service|iasips/.test(s))return 'service';
+    if(/remark/.test(s))return 'remarks';
+    if(/^s[li1]?n/.test(s))return 'sno';
+    return ''};
+  let head=-1,map={};
+  for(let r=0;r<Math.min(rows.length-1,6);r++){const m={};
+    for(let c=0;c<cols.length-1;c++){const k=key(await cell(r,c,false,190));if(k&&m[k]===undefined)m[k]=c}
+    if(m.name!==undefined&&m.gpf!==undefined){head=r;map=m;break}}
+  if(head<0)return null;
+  const order=['sno','name','service','gpf','ifhrms','designation','office','amount','month','token','remarks'];
+  const out=[['S.NO','Name of the AIS Officer','Service (IAS/IPS/IFS)','GPF No / PRAN','IFHRMS ID','Designation','Name of the Office in which the AIS Officer is serving','Amount of AISGIS deducted','Month & year for which deducted','Token no of the salary bill & settlement date','Remarks']];
+  for(let r=head+1;r<rows.length-1;r++){
+    const name=(map.name!==undefined?await cell(r,map.name):'').replace(/[^A-Za-z .'()-]/g,' ').replace(/\s+/g,' ').replace(/^[ .'-]+|[ .'-]+$/g,'').replace(/ [a-z]{1,2}$/,'').replace(/[ .'-]+$/,'');
+    if(/total/i.test(name))break;
+    if((name.match(/[A-Za-z]/g)||[]).length<3)continue;
+    const row=[];
+    for(const k of order){
+      let v=k==='name'?name:map[k]===undefined?'':await cell(r,map[k],k==='gpf'||k==='amount');
+      if(k==='sno')v=String(out.length);
+      if(k==='designation'||k==='office')v=v.replace(/^[^A-Za-z]+/,'').replace(/[^A-Za-z)]+$/,'');
+      if(k==='token'&&/^[0-9OS$ ]+$/i.test(v))v=v.replace(/O/gi,'0').replace(/[S$]+/g,'5').replace(/ /g,'');
+      if(k==='service'&&map.service!==undefined){const pick=t=>(t.toUpperCase().replace(/[^A-Z0-9]/g,'').replace(/[1L|](?=AS|PS|FS)/,'I').match(/IAS|IPS|IFS/)||[''])[0];
+        let s=pick(v);for(const cut of [140,190,215]){if(s)break;s=pick(await cell(r,map.service,false,cut))}v=s}
+      if(k==='gpf'||k==='amount')v=v.replace(/\D/g,'');
+      if(k==='gpf'&&map.gpf!==undefined){const all=[v];for(const cut of [140,195])all.push((await cell(r,map.gpf,true,cut)).replace(/\D/g,''));
+        const len=Math.max(...all.map(x=>x.length));v=[...Array(len)].map((_,i)=>{const n={};all.filter(x=>x.length===len).forEach(x=>n[x[i]]=(n[x[i]]||0)+1);return Object.keys(n).sort((a,b)=>n[b]-n[a])[0]}).join('')}
+      if(k==='month'){const m=v.match(/(Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)[a-z]*\W*\d{2,4}/i);v=m?m[0]:''}
+      row.push(v)}
+    out.push(row)}
+  return out.length>1?out:null}
+async function subsOcrRuled(doc,Tesseract){
+  const worker=await Tesseract.createWorker('eng');
+  try{
+    const ocr=async(buf,w,h,digits)=>{
+      const c=document.createElement('canvas');c.width=w;c.height=h;const x=c.getContext('2d'),im=x.createImageData(w,h);
+      for(let i=0;i<buf.length;i++){im.data[i*4]=im.data[i*4+1]=im.data[i*4+2]=buf[i];im.data[i*4+3]=255}x.putImageData(im,0,0);
+      await worker.setParameters({tessedit_pageseg_mode:'6',tessedit_char_whitelist:digits?'0123456789':'',user_defined_dpi:'300'});
+      return (await worker.recognize(c)).data.text};
+    for(let i=1;i<=doc.numPages;i++){
+      const pg=await doc.getPage(i),base=pg.getViewport({scale:1});
+      const vp=pg.getViewport({scale:3300/Math.max(base.width,base.height)});
+      const c=document.createElement('canvas');c.width=Math.round(vp.width);c.height=Math.round(vp.height);
+      const x=c.getContext('2d',{willReadFrequently:true});
+      await pg.render({canvasContext:x,viewport:vp,background:'#fff'}).promise;
+      const d=x.getImageData(0,0,c.width,c.height).data,g=new Uint8Array(c.width*c.height);
+      for(let j=0;j<g.length;j++)g[j]=.299*d[j*4]+.587*d[j*4+1]+.114*d[j*4+2];
+      const rows=await subsGridRead(g,c.width,c.height,ocr);
+      if(rows)return {page:i,rows};
+    }
+    return null;
+  }finally{await worker.terminate()}
+}
 async function subsParsePdf(f,month){
   const pdfjs=await subsLoadPdfJs();
   const doc=await pdfjs.getDocument({data:new Uint8Array(await f.arrayBuffer())}).promise;
@@ -2012,28 +2111,13 @@ async function subsParsePdf(f,month){
     const pg=await doc.getPage(i),vp=pg.getViewport({scale:1}),tc=await pg.getTextContent();
     pages.push({no:i,items:tc.items.filter(t=>t.str&&t.str.trim()).map(t=>({s:t.str,x:t.transform[4],y:vp.height-t.transform[5],w:t.width||0}))});
   }
-  let gridParsed=null,gridPage=0,usedOcr=false;
-  /* Prefer ruled-grid extraction for landscape scanned AISGIS pages. */
-  const Tesseract=await subsLoadOcr();
-  for(let i=0;i<doc.numPages;i++){
-    const pg=await doc.getPage(i+1),pv=pg.getViewport({scale:1});
-    if(pv.width>pv.height*1.12){
-      const grid=await subsOcrGridTable(pg,i+1,Tesseract);
-      if(grid){
-        try{const parsed=parsePayments(grid.rows,f.name,month,SETTINGS.fee||120);if(parsed.length>=3){gridParsed=parsed;gridPage=i+1;usedOcr=true;break}}catch(e){console.warn('Grid OCR parse page '+(i+1),e)}
-      }
-    }
+  let usedOcr=false;
+  /* Scanned pages: read the ruled table cell by cell. */
+  if(pages.some(pg=>!pg.items.length)){
+    const grid=await subsOcrRuled(doc,await subsLoadOcr());
+    if(grid){const parsed=parsePayments(grid.rows,f.name,month,SETTINGS.fee||120);
+      if(parsed.length)return {parsed,sheet:'Scanned PDF / table OCR · page '+grid.page+' of '+doc.numPages}}
   }
-  if(!gridParsed){
-    for(let i=0;i<doc.numPages;i++){
-      const pg=await doc.getPage(i+1);
-      const fallback=await subsOcrCellGridFallback(pg,i+1,Tesseract);
-      if(fallback){
-        try{const parsed=parsePayments(fallback.rows,f.name,month,SETTINGS.fee||120);if(parsed.length>=4){gridParsed=parsed;gridPage=i+1;usedOcr=true;break}}catch(e){console.warn('Cell grid OCR page '+(i+1),e)}
-      }
-    }
-  }
-  if(gridParsed&&gridParsed.length)return {parsed:gridParsed,sheet:'Scanned PDF / row-cell OCR · page '+gridPage+' of '+doc.numPages};
   /* A fully scanned PDF has no native text to fall back on. Do not let the older loose OCR parser
      turn a heading/watermark fragment into a one-officer result such as '9 8 YAN AX'. */
   if(pages.length&&pages.every(pg=>!pg.items.length)){
@@ -2059,12 +2143,13 @@ async function subsParsePdf(f,month){
   return {parsed:all,sheet:(usedOcr?'Scanned PDF / OCR · ':'PDF pages ')+used.join(', ')+' of '+doc.numPages};
 }
 async function subsPreview(){
-  const f=$('subsFile').files[0],month=$('subsMonth').value,box=$('subsPreviewBox'),btn=$('subsPreviewBtn');
+  const f=$('subsFile').files[0];let month=$('subsMonth').value;const box=$('subsPreviewBox'),btn=$('subsPreviewBtn');
   if(!f||!month)return notify('Select the salary month and the District / PAO Excel file first.');
   btn.disabled=true;btn.textContent='Reading…';
   try{
     let parsed=null,sheet='',lastErr=null;const isPdf=/\.pdf$/i.test(f.name)||f.type==='application/pdf';
-    if(isPdf){const pr=await subsParsePdf(f,month);parsed=pr.parsed;sheet=pr.sheet}
+    if(isPdf){const fm=parseMonths(f.name.replace(/[_.]+/g,' '));if(fm.length===1){month=fm[0];$('subsMonth').value=month}
+      const pr=await subsParsePdf(f,month);parsed=pr.parsed;sheet=pr.sheet}
     else{const wb=XLSX.read(await f.arrayBuffer(),{type:'array',cellDates:true});
     for(const nm of wb.SheetNames){try{const rows=XLSX.utils.sheet_to_json(wb.Sheets[nm],{header:1,defval:'',raw:false});const r=parsePayments(rows,f.name,month,SETTINGS.fee||120);if(r.length){parsed=r;sheet=nm;break}}catch(e){lastErr=e}}}
     if(!parsed)throw lastErr||new Error('No officer rows found in this workbook.');
@@ -2079,17 +2164,27 @@ function subsRenderPreview(){
   const c=subsCounts(P.officers),G=gisState();
   const cols=['S.NO','Name of the AIS Officer','Service (IAS/IPS/IFS)','GPF No / PRAN','IFHRMS ID','Designation','Name of the Office in which the AIS Officer is serving','Amount of AISGIS deducted','Month & year for which deducted','Token no of the salary bill & settlement date','Remarks'];
   const head='<tr>'+cols.map(k=>'<th>'+esc(k)+'</th>').join('')+'</tr>'; 
-  const body=P.officers.map((o,i)=>'<tr>'+cols.map(k=>'<td>'+esc((o.details||{})[k]??'')+'</td>').join('')+'</tr>').join('');
+  const body=P.officers.map((o,i)=>'<tr>'+cols.map(k=>'<td'+(P.isPdf?' contenteditable="true" data-i="'+i+'" data-k="'+esc(k)+'" oninput="subsEdit(this)"':'')+'>'+esc((o.details||{})[k]??'')+'</td>').join('')+'</tr>').join('');
   const opts='<option value="">— Select District / PAO —</option>'+G.districts.map(d=>'<option value="'+esc(d)+'"'+(d===P.suggest?' selected':'')+'>'+esc(d)+'</option>').join('');
   box.classList.remove('hide');
   box.innerHTML='<div class="notice good"><b>'+esc(P.file)+'</b> · '+(P.isPdf?esc(P.sheet):'sheet “'+esc(P.sheet)+'”')+' · salary month <b>'+esc(monthLabel(P.month))+'</b><br><b>'+c.total+'</b> officers read: IAS <b>'+c.IAS+'</b> · IPS <b>'+c.IPS+'</b> · IFS <b>'+c.IFS+'</b>'+(c.Unknown?' · Unknown service <b>'+c.Unknown+'</b>':'')+'</div>'
   +'<div class="subs-pdf-preview" style="max-height:520px"><table><thead>'+head+'</thead><tbody>'+body+'</tbody></table></div>'
-  +(P.isPdf?'<div class="notice" style="background:#fffbeb;border-color:#fde68a;color:#92400e"><b>PDF read:</b> columns are detected from the page layout. Please compare this table with the PDF (names, service, amount, month) before saving.</div>':'')
+  +(P.isPdf?'<div class="notice" style="background:#fffbeb;border-color:#fde68a;color:#92400e"><b>PDF read by OCR:</b> it can misread letters or digits. Compare every row with the PDF; click any cell to correct it before saving. Total amount read: <b>₹'+P.officers.reduce((t,o)=>t+(Number(o.amount)||0),0)+'</b>.</div>':'')
   +'<p class="small">*Service is taken from the Excel; if blank, it is found from the master list.'+(c.Unknown?' “Unknown” officers are not in IAS / IPS / IFS counts.':'')+'</p>'
   +'<div class="row" style="align-items:flex-end"><div class="field"><label>Which District / PAO is this Excel from?'+(P.suggest?' <span class="small">(auto-selected from the file – change if wrong)</span>':'')+'</label><select id="subsDistrict">'+opts+'</select></div></div>'
   +'<div class="row" style="margin-top:8px"><button class="btn primary" type="button" onclick="subsSave()">✔ Confirm & Save as submitted</button><button class="btn" type="button" onclick="subsCancel()">Cancel</button></div>'
   +'<p class="small">After Save, only these officer details are kept. The uploaded Excel is not stored anywhere.</p>';
   try{box.scrollIntoView({behavior:'smooth',block:'nearest'})}catch(e){}
+}
+function subsEdit(td){
+  const o=subsPrev&&subsPrev.officers[td.dataset.i];if(!o)return;const k=td.dataset.k,v=td.textContent.trim();
+  o.details[k]=v;
+  const f={'Name of the AIS Officer':'name','GPF No / PRAN':'gpf','IFHRMS ID':'ifhrms','Designation':'designation','Name of the Office in which the AIS Officer is serving':'office','Token no of the salary bill & settlement date':'token'}[k];
+  if(f)o[f]=v;
+  if(f==='office')o.district=v;
+  if(k.startsWith('Service'))o.service=subsSvc(v)||'Unknown';
+  if(k.startsWith('Amount'))o.amount=Number(v.replace(/[^\d.]/g,''))||0;
+  if(k.startsWith('Month')){const m=parseMonths(v);if(m.length)o.months=m}
 }
 function subsCancel(){subsPrev=null;$('subsFile').value='';$('subsName').textContent='No file selected';const b=$('subsPreviewBox');b.classList.add('hide');b.innerHTML=''}
 function subsSave(){

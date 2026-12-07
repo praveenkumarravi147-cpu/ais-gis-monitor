@@ -1186,9 +1186,42 @@ function deleteMaster(service){
 ['ias','ips','ifs'].forEach(s=>$(s+'File').onchange=e=>$(s+'Name').textContent=e.target.files[0]?.name||'No file selected');
 function parseMonths(v){if(v instanceof Date&&!isNaN(v))return [v.getFullYear()+'-'+String(v.getMonth()+1).padStart(2,'0')];let s=String(v??'').trim();if(!s)return [];let out=[];let re=/(Jan(?:uary)?|Feb(?:ruary)?|Mar(?:ch)?|Apr(?:il)?|May|Jun(?:e)?|Jul(?:y)?|Aug(?:ust)?|Sep(?:tember)?|Oct(?:ober)?|Nov(?:ember)?|Dec(?:ember)?)\s*[-\/ ]?\s*(20\d{2}|\d{2})/ig;let m;while((m=re.exec(s))){let mm=['jan','feb','mar','apr','may','jun','jul','aug','sep','oct','nov','dec'].findIndex(x=>m[1].toLowerCase().startsWith(x))+1;let yy=Number(m[2]);if(yy<100)yy+=2000;out.push(yy+'-'+String(mm).padStart(2,'0'))}if(!out.length){let d=new Date(s);if(!isNaN(d)&&(/[0-9]{4}/.test(s)||/[0-9]{1,2}[\/.-][0-9]{1,2}[\/.-][0-9]{2,4}/.test(s)))out.push(d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0'))}return [...new Set(out)]}
 function pickVal(h,r,keys){let j=ix(h,keys);return j>=0?String(r[j]??''):''}
-function findHeaderLoose(rows){const nameLike=x=>x==='name'||x.includes('name');const other=x=>/service|gpf|pran|ifhrms|ias id|officer id|amount|deduct|district|treasury|pao|designation|token|month/.test(x);for(let i=0;i<Math.min(40,rows.length);i++){let h=(rows[i]||[]).map(norm);if(h.some(nameLike)&&h.filter(other).length>=1)return {i,h:rows[i].map(x=>String(x??''))}}throw Error('Header row not found. The workbook needs a Name column plus columns like Service / GPF / IFHRMS / Amount.')}
+function subsHeaderScore(v,kind){
+  const n=norm(v),has=(...w)=>w.some(x=>n.includes(norm(x)));
+  const rules={
+    name:()=>has('name of the ais officer','name of ais officer','name of the as officer','officer name','employee name','name of the officer','name of officer','name'),
+    service:()=>has('service','ias ips ifs','ias/ips/ifs','all india service'),
+    gpf:()=>has('gpf','pran','provident fund'),
+    ifhrms:()=>has('ifhrms','ifhrms number','ifhrms no'),
+    amount:()=>has('amount','aisgis deducted','aigis deducted','gis deducted','subscription amount','deducted'),
+    month:()=>has('month','year for which deducted','month year'),
+    designation:()=>has('designation','post'),
+    district:()=>has('name of the office in which the ais officer is serving','office in which','district','treasury','pao'),
+    token:()=>has('token no','token number','salary bill'),
+    settlementDate:()=>has('settlement date','settlement date'),
+    remarks:()=>has('remarks','remark')
+  };
+  return rules[kind]&&rules[kind]()?1:0;
+}
+function subsFindColumn(h,kind,aliases=[]){
+  let best=-1,score=0;
+  h.forEach((v,i)=>{let z=subsHeaderScore(v,kind);if(z>score){score=z;best=i}});
+  if(best>=0)return best;
+  return ix(h,aliases);
+}
+function findHeaderLoose(rows){
+  let best=null,bestScore=0;
+  for(let i=0;i<Math.min(60,rows.length);i++){
+    const raw=(rows[i]||[]).map(x=>String(x??'')),joined=raw.join(' ');
+    const score=['name','service','gpf','ifhrms','amount','month','designation','district','token'].reduce((n,k)=>n+subsHeaderScore(joined,k),0);
+    if(subsHeaderScore(joined,'name')&&score>bestScore){best={i,h:raw};bestScore=score}
+    if(subsHeaderScore(joined,'name')&&score>=4)return best;
+  }
+  if(best)return best;
+  throw Error('Header row not found. Expected headings such as Name of the AIS Officer, Service, GPF No / PRAN, Designation, Amount of AISGIS deducted, Month & year, and Office.');
+}
 function withTimeout(pr,ms){return Promise.race([pr,new Promise((_,rej)=>setTimeout(()=>rej(new Error('timeout')),ms))])}
-function parsePayments(rows,file,salaryMonth,fee){let {i,h}=findHeaderLoose(rows),c={name:ix(h,['name of the ais officer','name of ais officer','name of the as officer','name of the ais officer in tamil nadu','officer name','name of the officer','name of officer','employee name','official name','name']),service:ix(h,['service','service (ias ips ifs)','service (ias/ips/ifs)','all india service']),gpf:ix(h,['gpf no/pran','gpf no pran','gpf no','gpf/pran','gpf account no','gpf number','pran no','pran']),ifhrms:ix(h,['ifhrms no','ifhrms number','ifhrms id','ifhrms no.','ifhrms number','ifhrms']),amount:ix(h,['amount of aigis deducted','amount of gis deducted','gis amount','subscription amount','amount deducted','amount']),month:ix(h,['month & year for which deducted','month and year for which deducted','deduction month','month/year','month for which deducted','subscription month']),district:ix(h,['district','district name','name of the office in which the ais officer is serving','office in which serving','name of the office in which the ais officer is serving','treasury','pao']),designation:ix(h,['designation','post'])};let result=[];for(let n=i+1;n<rows.length;n++){let r=rows[n],name=String(r[c.name]??'').trim();if(!name)continue;let months=c.month>=0?parseMonths(r[c.month]):[];let previous=[];h.forEach((head,j)=>{let nh=norm(head);if(/previous|prev month|arrear/.test(nh)){let v=r[j];let found=parseMonths(head).concat(parseMonths(v));if(!found.length&&v!==''&&v!==null&&v!==undefined&&String(v).toLowerCase()!=='no'&&String(v)!=='0'){let d=new Date(salaryMonth+'-01T00:00:00');d.setMonth(d.getMonth()-1);found.push(d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0'))}previous.push(...found)}});months=[...new Set([...months,...previous])];if(!months.length)months=[salaryMonth];let amount=c.amount>=0?Number(String(r[c.amount]).replace(/[^\d.]/g,''))||fee:fee;let sv=c.service>=0?String(r[c.service]||'').toUpperCase():'';for(let month of months)result.push({rid:'R'+Date.now()+'-'+n+'-'+month,name,service:sv,gpf:c.gpf>=0?String(r[c.gpf]||''):'',ifhrms:c.ifhrms>=0?String(r[c.ifhrms]||''):'',district:c.district>=0?String(r[c.district]||''):'',designation:c.designation>=0?String(r[c.designation]||''):'',month,salaryMonth,amount,token:pickVal(h,r,['token no','token number','token']),settlementDate:pickVal(h,r,['settlement date','date of settlement']),office:pickVal(h,r,['office','name of office']),details:Object.fromEntries(h.map((k,j)=>[String(k||('Column '+(j+1))),String(r[j]??'')]).filter(([k,v])=>k&&v!=='')),file,row:n+1,fee})}return result}
+function parsePayments(rows,file,salaryMonth,fee){let {i,h}=findHeaderLoose(rows),c={name:subsFindColumn(h,'name',['name of the ais officer','officer name','name of the officer','employee name','name']),service:subsFindColumn(h,'service',['service','ias ips ifs','all india service']),gpf:subsFindColumn(h,'gpf',['gpf no/pran','gpf no','gpf/pran','gpf account no','gpf number','pran no','pran']),ifhrms:subsFindColumn(h,'ifhrms',['ifhrms no','ifhrms number','ifhrms id','ifhrms']),amount:subsFindColumn(h,'amount',['amount of aisgis deducted','amount of aigis deducted','amount of gis deducted','gis amount','subscription amount','amount deducted','amount']),month:subsFindColumn(h,'month',['month & year for which deducted','month and year for which deducted','month & year','month/year','month for which deducted','subscription month']),district:subsFindColumn(h,'district',['name of the office in which the ais officer is serving','office in which serving','district name','district','treasury','pao']),designation:subsFindColumn(h,'designation',['designation','post']),token:subsFindColumn(h,'token',['token no','token number','salary bill']),settlementDate:subsFindColumn(h,'settlementDate',['settlement date']),remarks:subsFindColumn(h,'remarks',['remarks','remark'])};let result=[];for(let n=i+1;n<rows.length;n++){let r=rows[n],name=String(c.name>=0?r[c.name]??'':'').trim();if(!name||/^(grand\s*)?total$/i.test(name)||/^sl\.?\s*no/i.test(name))continue;let months=c.month>=0?parseMonths(r[c.month]):[];let previous=[];h.forEach((head,j)=>{let nh=norm(head);if(/previous|prev month|arrear/.test(nh)){let v=r[j];let found=parseMonths(head).concat(parseMonths(v));if(!found.length&&v!==''&&v!==null&&v!==undefined&&String(v).toLowerCase()!=='no'&&String(v)!=='0'){let d=new Date(salaryMonth+'-01T00:00:00');d.setMonth(d.getMonth()-1);found.push(d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0'))}previous.push(...found)}});months=[...new Set([...months,...previous])];if(!months.length)months=[salaryMonth];let rawAmount=c.amount>=0?String(r[c.amount]??'').replace(/[^\d.]/g,''):'';let amount=rawAmount&&Number(rawAmount)>0?Number(rawAmount):fee;let sv=c.service>=0?String(r[c.service]||'').toUpperCase():'';for(let month of months)result.push({rid:'R'+Date.now()+'-'+n+'-'+month,name,service:sv,gpf:c.gpf>=0?String(r[c.gpf]||''):'',ifhrms:c.ifhrms>=0?String(r[c.ifhrms]||''):'',district:c.district>=0?String(r[c.district]||''):'',designation:c.designation>=0?String(r[c.designation]||''):'',month,salaryMonth,amount,token:pickVal(h,r,['token no','token number','token']),settlementDate:pickVal(h,r,['settlement date','date of settlement']),office:pickVal(h,r,['office','name of office']),details:Object.fromEntries(h.map((k,j)=>[String(k||('Column '+(j+1))),String(r[j]??'')]).filter(([k,v])=>k&&v!=='')),file,row:n+1,fee})}return result}
 function candidatesFor(p){return db.master.filter(m=>!p.service||p.service==='AIS'||m.service===p.service).map(m=>{let nameScore=sim(m.name,p.name),ids=[['gpf',m.gpf,p.gpf],['ifhrms',m.ifhrms,p.ifhrms],['id',m.id,p.id]].filter(x=>x[1]&&x[2]);let idMatch=ids.some(x=>idNorm(x[1])===idNorm(x[2]));let conflict=ids.some(x=>idNorm(x[1])!==idNorm(x[2]));let score=idMatch?100:nameScore;return {uid:m.uid,name:m.name,service:m.service,id:m.id,gpf:m.gpf,ifhrms:m.ifhrms,designation:m.designation,score:Math.round(score),nameScore:Math.round(nameScore),idMatch,conflict}}).filter(x=>x.score>=55).sort((a,b)=>b.score-a.score)}
 function paymentEventKey(p){return [p.salaryMonth,p.month,norm(p.name),idNorm(p.gpf),idNorm(p.ifhrms),p.amount,p.file,p.row].join('|')}
 $('paymentFile').onchange=e=>{$('paymentName').textContent=e.target.files[0]?.name||'No file selected'};
@@ -1577,12 +1610,31 @@ function subsPdfLines(items){
 const SUBS_HDR_RE=/s\.?\s*no|sl\.?\s*no|name|service|gpf|pran|ifhrms|amount|deduct|designation|month|token|office|district|settlement|date|\bid\b/i;
 const SUBS_NUM_RE=/^\d{1,4}[.)]?$/;
 function subsPdfColumns(lines,gap){
-  const iv=[];
-  lines.forEach(L=>L.items.forEach(t=>iv.push([t.x,t.x+t.w])));
-  iv.sort((a,b)=>a[0]-b[0]);
+  /* Infer columns from header text blocks, not every individual OCR word.
+     Adjacent words in one heading are joined into a block; blocks repeated on
+     wrapped heading lines are merged when their horizontal ranges overlap. */
+  const blocks=[];
+  lines.forEach(L=>{
+    const a=L.items.slice().sort((x,y)=>x.x-y.x);let cur=null;
+    a.forEach(t=>{
+      const left=t.x,right=t.x+Math.max(1,t.w||1);
+      if(cur&&left-cur[1]<=Math.max(18,gap||18)){cur[1]=Math.max(cur[1],right);cur[2]+=1}
+      else{cur=[left,right,1];blocks.push(cur)}
+    });
+  });
+  blocks.sort((a,b)=>a[0]-b[0]);
   const cols=[];
-  iv.forEach(v=>{const c=cols[cols.length-1];if(c&&v[0]-c[1]<=gap){c[1]=Math.max(c[1],v[1])}else cols.push([v[0],v[1]])});
-  return cols;
+  blocks.forEach(b=>{
+    let target=null,best=1e9;
+    cols.forEach(c=>{
+      const overlap=Math.min(c[1],b[1])-Math.max(c[0],b[0]);
+      const dist=Math.abs((c[0]+c[1])/2-(b[0]+b[1])/2);
+      if(overlap>0||dist<26){const score=overlap>0?-overlap:dist;if(score<best){best=score;target=c}}
+    });
+    if(target){target[0]=Math.min(target[0],b[0]);target[1]=Math.max(target[1],b[1]);target[2]+=b[2]}
+    else cols.push([b[0],b[1],b[2]]);
+  });
+  return cols.sort((a,b)=>a[0]-b[0]).map(c=>[c[0],c[1]]);
 }
 function subsPdfColOf(t,cols){
   const mid=t.x+t.w/2;let best=0,bd=1e9;
@@ -1624,9 +1676,9 @@ function subsPdfPageTable(lines,prev){
   const numStarts=data.filter(L=>SUBS_NUM_RE.test(L.items[0].s.trim())).length;
   const useSerial=numStarts>=Math.max(1,Math.floor(data.length/3));
   let cols;
-  if(headerLines.length){cols=subsPdfColumns(headerLines.concat(data),5)}else cols=prev.cols;
+  if(headerLines.length){cols=subsPdfColumns(headerLines,22);if(cols.length<4)cols=subsPdfColumns(headerLines.concat(data),5)}else cols=prev.cols;
   /* if header made a different number of columns than data suggests, trust data-only columns when they are finer */
-  if(headerLines.length){const dc=subsPdfColumns(data,5);if(dc.length>cols.length)cols=dc}
+  if(headerLines.length&&cols.length<4){const dc=subsPdfColumns(data,5);if(dc.length>cols.length)cols=dc}
   const n=cols.length;
   const cellsOf=L=>{const c=Array.from({length:n},()=>[]);L.items.forEach(t=>c[subsPdfColOf(t,cols)].push(t.s.trim()));return c.map(a=>a.join(' ').replace(/\s+/g,' ').trim())};
   let headerRow;

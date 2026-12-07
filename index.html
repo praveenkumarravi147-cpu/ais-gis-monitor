@@ -209,6 +209,10 @@
 .authbar{display:flex;align-items:center;justify-content:flex-end;gap:9px;flex-wrap:wrap;margin-left:auto}.authbar .authstatus{background:#eef3f9;border:1px solid #dce5ef;border-radius:999px;padding:8px 12px;max-width:260px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.authbar #signOutBtn{background:#142b49;color:#fff;border-color:#142b49;padding:9px 15px}.authbar #signOutBtn:hover{background:#203d61}
 .authstatus{font-size:11px;color:var(--muted);font-weight:700}.user-row{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:11px 0;border-bottom:1px solid var(--line);flex-wrap:wrap}
 .viewer-mode .edit-only{display:none!important}
+body.subs-locked-page #subs>.panel.edit-only{display:none!important}
+body.subs-locked-view #officerModal .edit-only{display:none!important}
+#subsLockBtn{flex:0 0 auto;min-width:46px;font-size:18px;line-height:1}
+#subsLockBtn.is-locked{background:#fef2f2;border-color:#fca5a5;color:#991b1b}
 html.aisgis-cached-session #signOutBtn{display:inline-block!important}html.aisgis-cached-admin #usersNav{display:block!important}
 @media(max-width:700px){.authcard{grid-template-columns:1fr;min-height:auto;max-width:560px;max-height:calc(100dvh - 24px);overflow:auto}.authvisual{padding:22px 24px;min-height:clamp(220px,34dvh,340px);background-position:center center}.authvisual h1{font-size:25px}.authvisual p{margin:8px 0;font-size:12px;line-height:1.6}.authvisual .visualfoot{display:none}.authform{padding:26px 24px}.authscreen{padding:12px}}@media(max-width:380px){.authvisual{min-height:160px}.authform{padding:20px}.authform .authbrandmark{font-size:29px}.authcard h2{font-size:23px}}
 
@@ -534,7 +538,7 @@ html.dark-mode tr.itfrow:hover td{background:#1f2e45}html.dark-mode tr.itfbad td
 <div class="row" style="margin-bottom:8px"><div class="field"><label>Salary month</label><select id="subsViewMonth"></select></div><div class="field"><label>Show</label><select id="subsStatus"><option value="">All districts / PAOs</option><option value="S">Submitted only</option><option value="P">Pending only</option></select></div><div class="field"><label>Search District / PAO</label><input class="search" id="subsSearch" placeholder="Type name"></div></div>
 <div class="row" style="margin-bottom:10px;align-items:center"><span class="small" style="flex:0 0 auto">Service:</span><div id="subsSvBtns" style="display:flex;gap:6px;flex-wrap:wrap;flex:1"><button type="button" class="btn dark" data-sv="">All</button><button type="button" class="btn" data-sv="IAS">IAS only</button><button type="button" class="btn" data-sv="IPS">IPS only</button><button type="button" class="btn" data-sv="IFS">IFS only</button></div></div>
 <div id="subsCards"></div>
-<div class="row" style="margin:10px 0"><button class="btn dark" type="button" onclick="subsDownloadStatus()">↓ Status report (Excel)</button><button class="btn primary" id="subsMasterBtn" type="button" onclick="subsDownloadMaster()">↓ Master Excel (same format as your monthly file)</button></div>
+<div class="row" style="margin:10px 0"><button class="btn dark" type="button" onclick="subsDownloadStatus()">↓ Status report (Excel)</button><button class="btn edit-only" id="subsLockBtn" type="button" onclick="subsToggleLock()" title="Lock / unlock this month">🔓</button><button class="btn primary" id="subsMasterBtn" type="button" onclick="subsDownloadMaster()">↓ Master Excel (same format as your monthly file)</button></div>
 <div class="tablewrap"><table><thead id="subsHead"></thead><tbody id="subsRows"><tr><td class="empty">No data yet.</td></tr></tbody></table></div>
 <p class="small">The Master Excel has the same 9 sheets, fonts and column sizes as your consolidated monthly file (SEPTEMBER 26, GIS amount cal formula, Abstract, IAS / IPS / IFS and their PRINT sheets). Districts that have not submitted appear as blank rows. With <b>IAS only / IPS only / IFS only</b> selected, only that service's sheet and PRINT sheet are downloaded.</p></div>
 <div class="panel edit-only"><div class="panelhead"><h2>District Treasury / PAO list</h2><span class="pill neutral" id="subsListCount">0</span></div>
@@ -1391,7 +1395,7 @@ function showOfficer(uid){
  $('officerModal').classList.add('show');
 }
 function showEventDetails(uploadId,index){let e=db.events[index];if(!e)return;let rows={ 'Source name':e.name,'Service':e.service,'District / PAO':e.district,'Salary month':monthLabel(e.salaryMonth),'Subscription month':monthLabel(e.month),'Amount':e.amount,'Token number':e.token,'Settlement date':e.settlementDate,'Office':e.office,'Source file':e.file,'Excel row':e.row,...(e.details||{})};$('modalTitle').textContent='Monthly Excel row details';$('modalBody').innerHTML=`<div class="detailgrid">${detailHtml(rows)}</div>`}
-function closeOfficer(){$('officerModal').classList.remove('show');document.querySelector('#officerModal .modalbox').classList.remove('wide')}
+function closeOfficer(){document.body.classList.remove('subs-locked-view');$('officerModal').classList.remove('show');document.querySelector('#officerModal .modalbox').classList.remove('wide')}
 function movementOfficer(uid){
  let m=db.master.find(x=>x.uid===uid);if(!m)return;
  let status=prompt('Set register status exactly as one of these:\nActive\nRetired\nTransferred outside Tamil Nadu\nExcluded from current monitoring',regStatus(m));if(status===null)return;
@@ -2246,7 +2250,20 @@ function subsEdit(td){
   document.querySelector('#subsPreviewBox .subs-total').textContent=inr(subsTotal());
 }
 function subsCancel(){subsPrev=null;$('subsFile').value='';$('subsName').textContent='No file selected';const b=$('subsPreviewBox');b.classList.add('hide');b.innerHTML=''}
+/* ===== Month lock (protects a completed month from accidental edit / delete / add) ===== */
+function subsLocked(m){const G=gisState();m=m||(($('subsViewMonth')||{}).value);return !!(m&&G.locks&&G.locks[m])}
+function subsLockMsg(m){notify('🔒 '+monthLabel(m||($('subsViewMonth')||{}).value)+' is locked. Tap the lock icon to unlock first.');return true}
+function subsToggleLock(){
+  const m=($('subsViewMonth')||{}).value;if(!m)return;const G=gisState();if(!G.locks)G.locks={};
+  if(G.locks[m]){
+    if(!confirm('Unlock '+monthLabel(m)+'?\n\nEditing, adding and removing will be enabled again.'))return;
+    delete G.locks[m];save();renderSubs();try{audit('Month unlocked',monthLabel(m))}catch(e){}notify(monthLabel(m)+' unlocked.','success');
+  }else{
+    G.locks[m]=true;save();renderSubs();try{audit('Month locked',monthLabel(m))}catch(e){}notify('🔒 '+monthLabel(m)+' locked. Only View / download works now.','success');
+  }
+}
 function subsSave(){
+  if(subsPrev&&subsLocked(subsPrev.month))return subsLockMsg(subsPrev.month);
   const P=subsPrev;if(!P)return notify('Preview an Excel first.');
   const d=($('subsDistrict')||{}).value;if(!d)return notify('Select the District / PAO for this Excel.');
   const G=gisState(),ex=G.subs.findIndex(s=>s.month===P.month&&s.district===d);
@@ -2265,6 +2282,7 @@ function subsSave(){
 }
 function subsDelete(id){
   const G=gisState(),i=G.subs.findIndex(s=>s.id===id);if(i<0)return;const s=G.subs[i];
+  if(subsLocked(s.month))return subsLockMsg(s.month);
   if(!confirm('Remove the saved submission of '+s.district+' for '+monthLabel(s.month)+'?\n\nThe district will show as Pending again.'))return;
   G.subs.splice(i,1);save();renderSubs();try{audit('District submission removed',s.district+' · '+monthLabel(s.month))}catch(e){}
 }
@@ -2278,7 +2296,10 @@ function renderSubs(){
     let months=[...new Set(G.subs.map(s=>s.month))];const dm=subsDefaultMonth();if(!months.includes(dm))months.push(dm);months.sort().reverse();
     const old=sel.value;sel.innerHTML=months.map(m=>'<option value="'+m+'">'+esc(monthLabel(m))+'</option>').join('');
     sel.value=months.includes(old)?old:(G.subs.length?[...new Set(G.subs.map(s=>s.month))].sort().reverse()[0]:dm);
-    const month=sel.value,recs=subsMonthRecs(month),names=subsNames(G),status=$('subsStatus').value,q=norm($('subsSearch').value);
+    const month=sel.value,locked=subsLocked(month);
+    document.body.classList.toggle('subs-locked-page',locked);
+    const lb=$('subsLockBtn');if(lb){lb.textContent=locked?'🔒':'🔓';lb.classList.toggle('is-locked',locked);lb.title=locked?'Locked – tap to unlock':'Tap to lock this month'}
+    const recs=subsMonthRecs(month),names=subsNames(G),status=$('subsStatus').value,q=norm($('subsSearch').value);
     document.querySelectorAll('#subsSvBtns button').forEach(b=>b.classList.toggle('dark',b.dataset.sv===subsSv));
     const isNA=n=>/^\s*(chennai|madurai)\s*$/i.test(n||'');const all=names.map(n=>({n,r:recs[n]||null,na:isNA(n)})),submitted=all.filter(x=>x.r&&!x.na).length,pending=all.filter(x=>!x.r&&!x.na).length;
     const allOff=[];all.forEach(x=>{if(x.r)x.r.officers.forEach(o=>allOff.push(o))});const tc=subsCounts(allOff);
@@ -2297,7 +2318,7 @@ function renderSubs(){
       return '<tr><td class="sno">'+(i+1)+'</td><td><b>'+esc(x.n)+'</b></td><td>'+(r?'<span class="pill ok">Submitted</span>':'<span class="pill bad">Pending</span>')+'</td>'
       +svs.map(s=>'<td>'+(c?c[s]:'—')+'</td>').join('')+(subsSv?'':'<td>'+(c?'<b>'+c.total+'</b>':'—')+'</td>')+'<td>'+(r?fmtAmt(amt):'—')+'</td>'
       +'<td>'+(r?esc(new Date(r.time).toLocaleString('en-IN',{day:'2-digit',month:'short',year:'numeric',hour:'2-digit',minute:'2-digit'})):'—')+'</td><td>'+(r?esc(r.file):'—')+'</td>'
-      +'<td>'+(r?'<button class="btn" type="button" onclick="subsView(\''+r.id+'\')">View</button> <button class="btn" type="button" onclick="subsDownloadOne(\''+r.id+'\')">↓</button> <button class="btn danger edit-only" type="button" onclick="subsDelete(\''+r.id+'\')">Remove</button>':'')+'</td></tr>'}).join('')
+      +'<td>'+(r?'<button class="btn" type="button" onclick="subsView(\''+r.id+'\')">View</button> <button class="btn" type="button" onclick="subsDownloadOne(\''+r.id+'\')">↓</button>'+(locked?'':' <button class="btn danger edit-only" type="button" onclick="subsDelete(\''+r.id+'\')">Remove</button>')+'':'')+'</td></tr>'}).join('')
       +(rows.length?'<tr style="font-weight:800"><td></td><td>Total</td><td></td>'+svs.map(s=>'<td>'+tot[s]+'</td>').join('')+(subsSv?'':'<td>'+tot.total+'</td>')+'<td>'+fmtAmt(tot.amt)+'</td><td></td><td></td><td></td></tr>':'<tr><td colspan="'+(cs+3)+'" class="empty">No districts / PAOs to show.</td></tr>');
     $('subsListCount').textContent=G.districts.length+' in list';
     $('subsList').innerHTML=G.districts.map((d,i)=>'<span class="pill neutral" style="display:inline-flex;align-items:center;gap:6px">'+esc(d)+' <a href="javascript:void(0)" onclick="subsRemoveDistrict('+i+')" title="Remove" style="text-decoration:none;color:var(--red)">✕</a></span>').join('');
@@ -2314,10 +2335,10 @@ function subsView(id){
 function subsViewHead(){
   const r=subsDraft,c=subsCounts(r.officers);
   $('modalTitle').innerHTML=esc(r.district+' · '+monthLabel(r.month)+(subsSv?' · '+subsSv+' only':''))+' <span class="gold">Total '+inr(subsAmt(subsFilterOfficers(r)))+'</span>';
-  $('subsViewInfo').innerHTML=r.officers.length+' officers: IAS <b>'+c.IAS+'</b> · IPS <b>'+c.IPS+'</b> · IFS <b>'+c.IFS+'</b>'+(c.Unknown?' · Unknown <b>'+c.Unknown+'</b>':'')+' · Total amount <span class="gold">'+inr(subsAmt(r.officers))+'</span>'+(subsDirty?' · <b style="color:var(--red)">Unsaved changes</b>':'')+'<br><span class="small">Excel name: '+esc(r.file)+' (file not stored)</span>';
+  $('subsViewInfo').innerHTML=r.officers.length+' officers: IAS <b>'+c.IAS+'</b> · IPS <b>'+c.IPS+'</b> · IFS <b>'+c.IFS+'</b>'+(c.Unknown?' · Unknown <b>'+c.Unknown+'</b>':'')+' · Total amount <span class="gold">'+inr(subsAmt(r.officers))+'</span>'+(subsLocked(r.month)?' · <b style="color:var(--red)">🔒 Locked – view only</b>':'')+(subsDirty?' · <b style="color:var(--red)">Unsaved changes</b>':'')+'<br><span class="small">Excel name: '+esc(r.file)+' (file not stored)</span>';
 }
 function subsDrawView(){
-  const r=subsDraft,ro=document.body.classList.contains('viewer-mode')||!!document.querySelector('.viewer-mode');
+  const r=subsDraft,lk=subsLocked(r.month),ro=lk||document.body.classList.contains('viewer-mode')||!!document.querySelector('.viewer-mode');document.body.classList.toggle('subs-locked-view',lk);
   const box=(i,k,v,w)=>ro?esc(v):'<input value="'+esc(v??'').replace(/"/g,'&quot;')+'" data-i="'+i+'" data-k="'+k+'" onchange="subsViewSet(this)" style="width:100%;min-width:'+w+'px">';
   let n=0;
   const body=r.officers.map((o,i)=>{if(subsSv&&o.service!==subsSv)return '';
@@ -2327,15 +2348,17 @@ function subsDrawView(){
   subsViewHead();
 }
 function subsViewSet(el){
+  if(subsLocked(subsDraft.month)){subsDrawView();return subsLockMsg(subsDraft.month)}
   const o=subsDraft.officers[el.dataset.i],k=el.dataset.k,v=el.value.trim();o.details=o.details||{};
   if(k==='amount'){o.amount=Number(v.replace(/[^0-9.]/g,''))||0;el.value=o.amount;o.details['Amount of AISGIS deducted']=String(o.amount)}
   else if(k==='months'){const m=parseMonths(v);if(!m.length){el.value=(o.months||[]).map(monthLabel).join(', ');return notify('Type the month like Sep 2026.')}o.months=m;o.details['Month & year for which deducted']=m.map(monthLabel).join(', ')}
   else{o[k]=v;const d={name:'Name of the AIS Officer',service:'Service (IAS/IPS/IFS)',gpf:'GPF No / PRAN',ifhrms:'IFHRMS ID',designation:'Designation'}[k];if(d)o.details[d]=v}
   subsDirty=true;subsViewHead();$('subsViewTotal').textContent=inr(subsAmt(subsFilterOfficers(subsDraft)));
 }
-function subsViewAdd(){const o=subsBlankOfficer(subsDraft.officers.length+1,subsDraft.month);if(subsSv)o.service=subsSv;subsDraft.officers.push(o);subsDirty=true;subsDrawView()}
-function subsViewDel(i){const o=subsDraft.officers[i];if(!confirm('Delete '+(o.name||'this blank row')+'?'))return;subsDraft.officers.splice(i,1);subsDirty=true;subsDrawView()}
+function subsViewAdd(){if(subsLocked(subsDraft.month))return subsLockMsg(subsDraft.month);const o=subsBlankOfficer(subsDraft.officers.length+1,subsDraft.month);if(subsSv)o.service=subsSv;subsDraft.officers.push(o);subsDirty=true;subsDrawView()}
+function subsViewDel(i){if(subsLocked(subsDraft.month))return subsLockMsg(subsDraft.month);const o=subsDraft.officers[i];if(!confirm('Delete '+(o.name||'this blank row')+'?'))return;subsDraft.officers.splice(i,1);subsDirty=true;subsDrawView()}
 function subsViewSave(){
+  if(subsLocked(subsDraft.month))return subsLockMsg(subsDraft.month);
   const G=gisState(),i=G.subs.findIndex(s=>s.id===subsDraft.id);if(i<0)return notify('This submission no longer exists.');
   const officers=subsDraft.officers.filter(o=>String(o.name||'').trim());
   if(!officers.length)return notify('Keep at least one officer, or use Remove to delete the whole submission.');
@@ -2455,17 +2478,19 @@ function subsDownloadStatus(){
   XLSX.writeFile(wb,'AISGIS_District_Status_'+month+(subsSv?'_'+subsSv+'_only':'')+'.xlsx');
 }
 function subsAddDistrict(){
+  if(subsLocked())return subsLockMsg();
   const inp=$('subsNewDist'),v=inp.value.trim();if(!v)return notify('Type the District / PAO name first.');
   const G=gisState();if(G.districts.some(d=>d.toLowerCase()===v.toLowerCase()))return notify('That District / PAO is already in the list.');
   G.districts.push(v);inp.value='';save();renderSubs();
 }
 function subsRemoveDistrict(i){
+  if(subsLocked())return subsLockMsg();
   const G=gisState(),d=G.districts[i];if(d===undefined)return;
   const has=G.subs.some(s=>s.district===d);
   if(!confirm('Remove “'+d+'” from the list?'+(has?'\n\nIts saved submissions are kept and it will still appear in the status table.':'')))return;
   G.districts.splice(i,1);save();renderSubs();
 }
-function subsResetList(){if(!confirm('Reset the list to the 38 Tamil Nadu districts? Added PAOs will be removed from the list (saved submissions are kept).'))return;gisState().districts=GIS_DEFAULT_DISTRICTS.slice();save();renderSubs()}
+function subsResetList(){if(subsLocked())return subsLockMsg();if(!confirm('Reset the list to the 38 Tamil Nadu districts? Added PAOs will be removed from the list (saved submissions are kept).'))return;gisState().districts=GIS_DEFAULT_DISTRICTS.slice();save();renderSubs()}
 $('subsMonth').value=subsDefaultMonth();
 $('subsFile').onchange=e=>{$('subsName').textContent=e.target.files[0]?.name||'No file selected';if(subsPrev)subsCancel2()};
 function subsCancel2(){subsPrev=null;const b=$('subsPreviewBox');b.classList.add('hide');b.innerHTML=''}

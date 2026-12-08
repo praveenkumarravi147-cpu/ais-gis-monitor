@@ -469,6 +469,7 @@ html.dark-mode :is(#hOfficer,#hNim) .tablewrap thead th{background-color:#1c2a3f
 #zoomBox button:hover{background:#ffffff22}
 #zoomBox button:focus-visible{outline:2px solid #fff}
 .main{padding-bottom:75px}
+.tsctl{display:flex;align-items:center;gap:6px}.tsctl input[type=number]{min-width:0!important;width:90px}.tsctl[hidden],.tsctl [hidden]{display:none!important}
 .modalbox{max-height:90vh;overflow:auto}
 @media(min-width:1101px){.side{width:290px}.main{margin-left:290px;width:calc(100% - 290px)}body.side-collapsed .main{margin-left:0;width:100%}}
 .cards{grid-template-columns:repeat(auto-fit,minmax(min(100%,220px),1fr))}
@@ -710,7 +711,7 @@ html.dark-mode :is(#hOfficer,#hNim) .tablewrap thead th{background-color:#1c2a3f
 
 <div class="stgroup"><h3>Display</h3>
 <div class="stsw"><div class="t"><b>Dark mode</b><small>Easier on the eyes in low light.</small></div><label class="switch"><input type="checkbox" data-st="darkMode" aria-label="Dark mode"><i></i></label></div>
-<div class="strow"><div class="t"><b>Text size</b><small>Changes only the letters, not the page zoom. Excel downloads are not changed.</small></div><select data-st="textScale" data-num="1"><option value="100">100%</option><option value="115">115%</option><option value="130">130%</option><option value="150">150% (default)</option><option value="165">165%</option><option value="180">180%</option></select></div>
+<div class="strow"><div class="t"><b>Text size</b><small>Changes only the letters, not the page zoom. Excel downloads are not changed. Choose Custom to type your own size (70–250).</small></div><div class="tsctl"><select id="stTextSel" aria-label="Text size"><option value="100">100%</option><option value="115">115% (default)</option><option value="130">130%</option><option value="150">150%</option><option value="165">165%</option><option value="180">180%</option><option value="custom">Custom…</option></select><input type="number" id="stTextCustom" min="70" max="250" step="1" inputmode="numeric" placeholder="e.g. 120" aria-label="Custom text size in percent" hidden><span id="stTextPct" hidden>%</span></div></div>
 <div class="strow"><div class="t"><b>Table size</b><small>Row spacing and text size in all tables.</small></div><select data-st="tableSize"><option value="compact">Compact</option><option value="normal">Normal</option><option value="large">Large text</option></select></div>
 <div class="strow"><div class="t"><b>Default year – officer history</b><small>Year shown first in Officer History &amp; Reports.</small></div><select data-st="historyYear"><option value="auto">Current year (auto)</option><option>2025</option><option>2026</option><option>2027</option><option>2028</option></select></div>
 </div>
@@ -735,7 +736,7 @@ html.dark-mode :is(#hOfficer,#hNim) .tablewrap thead th{background-color:#1c2a3f
 <div class="stfoot"><span class="small">AISGIS Monitoring Portal</span><button class="btn danger" type="button" onclick="stReset()">Reset settings to default</button></div>
 </div></div>
 <div class="toast" id="toast"></div>
-<div id="zoomBox" role="group" aria-label="Text size"><button type="button" onclick="stZoom(-1)" aria-label="Decrease text size">A−</button><button type="button" id="zoomVal" onclick="stZoom(0)" title="Reset to 150%">150%</button><button type="button" onclick="stZoom(1)" aria-label="Increase text size">A+</button></div>
+<div id="zoomBox" role="group" aria-label="Text size"><button type="button" onclick="stZoom(-1)" aria-label="Decrease text size">A−</button><button type="button" id="zoomVal" onclick="stZoom(0)" title="Reset to 115%">115%</button><button type="button" onclick="stZoom(1)" aria-label="Increase text size">A+</button></div>
 <div id="bootScreen" aria-live="polite"><div class="bootbox"><img class="tnemb bootemb" alt="Tamil Nadu Government emblem"><div class="bootbrand"><b>T&amp;A</b></div><h2><b>Refreshing</b></h2><p>Securely syncing your workspace. Your dashboard is being restored…</p><div class="bootspinner"></div></div></div><div class="authscreen" id="authScreen"><div class="authcard"><section class="authvisual"><div class="brandchip"><b>T&amp;A</b> · TAMIL NADU</div><div><h1>GIS Subscription<br>Monitoring Portal</h1><p>Intelligent monitoring for the AIS Group Insurance Scheme. Track monthly subscriptions, reconcile treasury deductions, and review officer-wise records in one secure workspace.</p></div><div class="visualfoot">TREASURIES & ACCOUNTS · TAMIL NADU</div></section><section class="authform"><img class="tnemb authemb" alt="Tamil Nadu Government emblem"><div class="authbrandmark" style="font-size:calc(17px*var(--fs,1));line-height:1.3;letter-spacing:.3px">TREASURIES &amp; ACCOUNTS DEPARTMENT MONITORING PORTAL</div><div class="eyebrow">SECURE DEPARTMENT ACCESS</div><h2>Welcome back</h2><p>Sign in with your department-approved Google account to continue to the monitoring dashboard.</p><div class="notice info" id="authMessage">Checking your saved sign-in…</div><button class="btn primary" onclick="signInGoogle()">Continue with Google</button><div class="authfoot">🔒 Authorized staff access only<br>Secure sign-in · AIS Group Insurance Scheme</div></section></div></div>
 <script>
 
@@ -1175,7 +1176,7 @@ const DB='ais_gis_monitor_v2';let db={master:[],uploads:[],events:[],reviews:[],
 const $=id=>document.getElementById(id);
 /* ===== Settings core (saved on this device) ===== */
 const SETTINGS_KEY='aisgis_settings_v1';
-const SETTINGS_DEFAULT={fee:120,matchThreshold:90,uploadMonthMode:'current',lastSalaryMonth:'',retireAge:60,retireAlertMonths:1,retireToast:true,historyYear:'auto',tableSize:'normal',darkMode:false,textScale:150};
+const SETTINGS_DEFAULT={fee:120,matchThreshold:90,uploadMonthMode:'current',lastSalaryMonth:'',retireAge:60,retireAlertMonths:1,retireToast:true,historyYear:'auto',tableSize:'normal',darkMode:false,textScale:115,textCustom:false,textV:2};
 let SETTINGS={...SETTINGS_DEFAULT};
 function sanitizeSettings(){
   const S=SETTINGS,D=SETTINGS_DEFAULT,n=(v,lo,hi,d)=>{v=Number(v);return isFinite(v)&&v>=lo&&v<=hi?Math.round(v):d};
@@ -1183,14 +1184,16 @@ function sanitizeSettings(){
   S.retireAge=n(S.retireAge,55,65,D.retireAge);S.retireAlertMonths=n(S.retireAlertMonths,1,12,D.retireAlertMonths);
   S.retireToast=S.retireToast!==false;
   S.darkMode=S.darkMode===true;
+  S.textScale=n(S.textScale,70,250,D.textScale);S.textCustom=S.textCustom===true;S.textV=2;
   if(!['compact','normal','large'].includes(S.tableSize))S.tableSize=D.tableSize;
   if(!['current','previous','last'].includes(S.uploadMonthMode))S.uploadMonthMode=D.uploadMonthMode;
   if(S.historyYear!=='auto'&&!/^\d{4}$/.test(String(S.historyYear)))S.historyYear='auto';
   if(!/^\d{4}-\d{2}$/.test(String(S.lastSalaryMonth||'')))S.lastSalaryMonth='';
 }
-function applyTextSize(){let v=Number(SETTINGS.textScale);if(!(v>=100&&v<=180))v=150;SETTINGS.textScale=Math.round(v);document.documentElement.style.setProperty('--fs',SETTINGS.textScale/100);const l=document.getElementById('zoomVal');if(l)l.textContent=SETTINGS.textScale+'%'}
+function applyTextSize(){let v=Number(SETTINGS.textScale);if(!(v>=70&&v<=250))v=115;SETTINGS.textScale=Math.round(v);document.documentElement.style.setProperty('--fs',SETTINGS.textScale/100);const l=document.getElementById('zoomVal');if(l)l.textContent=SETTINGS.textScale+'%'}
 function saveSettings(){try{localStorage.setItem(SETTINGS_KEY,JSON.stringify(SETTINGS))}catch(e){}}
 try{Object.assign(SETTINGS,JSON.parse(localStorage.getItem(SETTINGS_KEY)||'{}'))}catch(e){}
+if(SETTINGS.textV!==2){SETTINGS.textScale=115;SETTINGS.textCustom=false;SETTINGS.textV=2}
 sanitizeSettings();
 
 function notify(s,type,ms){
@@ -3029,11 +3032,19 @@ const PRAVEEN_PAGES=[
     if($('salaryMonth'))$('salaryMonth').value=defaultUploadMonth();
     applyHistoryYear();
   }
+  function syncTextControls(){
+    const sel=$('stTextSel'),inp=$('stTextCustom'),pct=$('stTextPct');if(!sel||!inp)return;
+    const L=['100','115','130','150','165','180'],custom=SETTINGS.textCustom||!L.includes(String(SETTINGS.textScale));
+    sel.value=custom?'custom':String(SETTINGS.textScale);
+    inp.hidden=pct.hidden=!custom;
+    if(custom&&document.activeElement!==inp)inp.value=SETTINGS.textScale;
+  }
   function syncControls(){
     modal.querySelectorAll('[data-st]').forEach(el=>{
       const v=SETTINGS[el.dataset.st];
       if(el.type==='checkbox')el.checked=!!v;else el.value=String(v);
     });
+    syncTextControls();
   }
   function renderAccount(){
     const box=$('stAccount');if(!box)return;
@@ -3054,10 +3065,34 @@ const PRAVEEN_PAGES=[
     if(/^\d{4}-\d{2}$/.test(e.target.value)){SETTINGS.lastSalaryMonth=e.target.value;saveSettings()}
   });
   window.stZoom=function(d){
-    const L=[100,115,130,150,165,180];let v=Number(SETTINGS.textScale)||150;
-    v=d===0?150:d>0?(L.find(x=>x>v)||180):([...L].reverse().find(x=>x<v)||100);
-    SETTINGS.textScale=v;saveSettings();applyTextSize();syncControls();
+    const L=[100,115,130,150,165,180];let v=Number(SETTINGS.textScale)||115;
+    if(d===0)v=115;
+    else if(SETTINGS.textCustom||!L.includes(v))v=Math.max(70,Math.min(250,v+d*5));
+    else v=d>0?(L.find(x=>x>v)||180):([...L].reverse().find(x=>x<v)||100);
+    SETTINGS.textScale=v;if(d===0)SETTINGS.textCustom=false;
+    saveSettings();applyTextSize();syncControls();
   };
+  $('stTextSel').addEventListener('change',e=>{
+    if(e.target.value==='custom'){
+      SETTINGS.textCustom=true;saveSettings();syncTextControls();
+      const i=$('stTextCustom');i.value=SETTINGS.textScale;i.focus();i.select();
+    }else{
+      SETTINGS.textCustom=false;SETTINGS.textScale=Number(e.target.value);
+      saveSettings();applyTextSize();syncTextControls();flashSaved();
+    }
+  });
+  $('stTextCustom').addEventListener('input',e=>{
+    const v=Number(e.target.value);
+    if(e.target.value!==''&&isFinite(v)&&v>=70&&v<=250){
+      SETTINGS.textCustom=true;SETTINGS.textScale=Math.round(v);saveSettings();applyTextSize();
+    }
+  });
+  $('stTextCustom').addEventListener('change',e=>{
+    const v=Number(e.target.value);
+    if(!(e.target.value!==''&&isFinite(v)&&v>=70&&v<=250))e.target.value=SETTINGS.textScale;
+    else{e.target.value=Math.round(v);flashSaved()}
+  });
+
   window.openSettings=function(){
     lastFocus=document.activeElement;syncControls();renderAccount();
     modal.classList.add('show');document.body.style.overflow='hidden';

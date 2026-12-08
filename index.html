@@ -475,12 +475,25 @@ html.dark-mode :is(#hOfficer,#hNim) .tablewrap thead th{background-color:#1c2a3f
 .cards{grid-template-columns:repeat(auto-fit,minmax(min(100%,220px),1fr))}
 @media print{html{--fs:1!important}#zoomBox{display:none}}
 </style>
+<style id="pr-css">
+#personal .prtabs{display:flex;gap:6px;border-bottom:1px solid var(--line);margin:0 0 16px;overflow-x:auto;-webkit-overflow-scrolling:touch}
+#personal .prtabs button{background:none;border:0;border-bottom:3px solid transparent;color:var(--muted);padding:11px 16px;font:700 calc(14px*var(--fs,1)) 'DM Sans',sans-serif;cursor:pointer;white-space:nowrap}
+#personal .prtabs button:hover{color:var(--ink)}#personal .prtabs button.active{color:var(--blue);border-bottom-color:var(--blue)}
+#personal .prpane{display:none}#personal .prpane.active{display:block}
+#personal .prbar{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:0 0 10px}
+#personal .prbar input,#personal .prbar select{padding:9px 11px;border:1px solid var(--line);border-radius:8px;background:transparent;color:var(--ink);font:inherit}
+#personal .prchips{display:flex;gap:6px;flex-wrap:wrap;margin:0 0 8px}
+#personal .prchip{border:1px solid var(--line);background:transparent;color:var(--ink);border-radius:16px;padding:5px 11px;font:inherit;font-size:calc(12px*var(--fs,1));cursor:pointer}
+#personal .prchip.on{background:var(--blue);border-color:var(--blue);color:#fff}
+#personal .panel h2{font-size:calc(15px*var(--fs,1));margin:0 0 10px}
+</style>
 </head>
 <body class="auth-pending"><script>try{if(localStorage.getItem("aisgis_signed_in")==="1")document.documentElement.classList.add("aisgis-cached-session");if(localStorage.getItem("aisgis_last_admin_nav")==="1")document.documentElement.classList.add("aisgis-cached-admin")}catch(e){}</script><div class="layout">
 <aside class="side"><div class="brand"><img class="tnemb sbemb" alt="Tamil Nadu Government emblem"><span>MONITORING PORTAL<small>Treasuries & Accounts · Tamil Nadu</small></span></div><nav class="nav">
 <button class="active" data-view="dashboard">▦ Dashboard</button>
 <div class="navgrp" id="grpAisgis"><div class="navhead" role="button" tabindex="0">◈ AISGIS <i>▾</i></div><div class="navsub"><button data-view="master">♙ Master Data</button><button data-view="upload">⇧ Monthly Upload</button><button data-view="subs">▣ District Submissions</button><button data-view="review">☷ Match Review</button><button data-view="history">▤ Officer History & Reports</button></div></div>
 <div class="navgrp" id="grpItf"><div class="navhead" role="button" tabindex="0">⌗ IT FILING <i>▾</i></div><div class="navsub"><button data-view="itfiling" data-itab="g24">▤ Form 24G · Monthly</button><button data-view="itfiling" data-itab="q24">▥ Form 24Q · Quarterly</button></div></div>
+<div class="navgrp" id="grpPR"><div class="navhead" role="button" tabindex="0">▤ PERSONAL REGISTER <i>▾</i></div><div class="navsub"><button data-view="personal" data-ptab="sum">▦ Summary</button><button data-view="personal" data-ptab="k1">▥ Tapal · K1 Seat</button><button data-view="personal" data-ptab="k2">▥ Tapal · K2 Seat</button><button data-view="personal" data-ptab="reg">☷ Monthly Register</button></div></div>
 <button data-view="backup">⛁ Backup & Restore</button><button data-view="users" id="usersNav" style="display:none" aria-hidden="true">♙ User Access</button><button data-view="audit" id="auditNav" style="display:none">☰ Audit Log</button></nav><div class="creator"><div class="chead">PAGES BY PRAVEEN</div><div id="praveenPages"></div><div class="cby">Site created by PRAVEEN</div></div><div class="sidefoot">AIS Group Insurance Scheme<br>Monthly subscription monitoring<br>Browser-based workspace</div></aside>
 <div class="scrim" id="scrim"></div><main class="main"><header class="top"><div class="hdrwrap"><button class="menubtn" id="menuBtn" type="button" aria-label="Open menu" aria-expanded="false">☰</button><div><img class="tnemb hdremb" alt="Tamil Nadu Government emblem"><div class="eyebrow">DEPARTMENT MONITORING PORTAL</div><h1 id="title">Dashboard overview</h1><div class="muted" id="subtitle">One permanent master register · cumulative monthly reconciliation</div></div></div><div class="authbar"><span class="authstatus" id="authStatus">Connecting…</span><button class="btn" id="signOutBtn" onclick="signOutUser()" style="display:none">Sign out</button><button class="iconbtn" id="settingsBtn" type="button" onclick="openSettings()" aria-label="Settings" aria-haspopup="dialog" title="Settings"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9 a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3 a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06 a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg></button></div></header>
 
@@ -640,6 +653,15 @@ html.dark-mode :is(#hOfficer,#hNim) .tablewrap thead th{background-color:#1c2a3f
 </div>
 <div class="notice warn">For audit use, keep the original Treasury / PAO Excel files and downloaded reports according to departmental retention rules. This browser-based version is not a centrally managed database or an official accounting system.</div>
 </section>
+<section class="view" id="personal">
+<div class="prtabs" role="tablist"><button type="button" class="active" data-ptab="sum">Summary</button><button type="button" data-ptab="k1">K1 Seat</button><button type="button" data-ptab="k2">K2 Seat</button><button type="button" data-ptab="reg">Monthly Register</button></div>
+<div class="panel" style="padding:12px 16px"><div class="prbar" style="margin:0"><button class="btn primary" id="prRefresh" type="button">↻ Refresh from Google Sheet</button><span class="small" id="prStat">Not loaded yet</span></div>
+<details style="margin-top:8px"><summary class="small">Google Sheet link</summary><div class="prbar" style="margin-top:8px"><input id="prSheet" style="flex:1 1 260px" placeholder="Paste Google Sheet link (leave empty for the default sheet)"><button class="btn" id="prSave" type="button">Save link</button></div><p class="small">The sheet must be shared as “Anyone with the link – Viewer”. Tabs read: K1 and K2.</p></details></div>
+<div id="prMsg"></div>
+<div class="prpane active" id="prpane-sum"><div class="notice info">Opening this section reads the latest entries from the Google Sheet.</div></div>
+<div class="prpane" id="prpane-k1"></div><div class="prpane" id="prpane-k2"></div><div class="prpane" id="prpane-reg"></div>
+</section>
+
 <section class="view" id="itfiling">
 <div class="itabs" role="tablist"><button type="button" class="active" data-itab="g24" role="tab">Form 24G · Monthly</button><button type="button" data-itab="q24" role="tab">Form 24Q · Quarterly</button></div>
 
@@ -1223,7 +1245,7 @@ function save(){
   if(cloudReady&&canEditData()){clearTimeout(cloudWriteTimer);cloudWriteTimer=setTimeout(pushSharedData,500);}
 }
 function load(){try{db={...db,...JSON.parse(localStorage.getItem(DB)||'{}')}}catch(e){}}
-function go(v){if(!canEditData()&&['master','upload','review','backup','users'].includes(v))return;if((v==='users'||v==='audit')&&!isSuperAdminUser())return;document.querySelectorAll('.view').forEach(x=>x.classList.toggle('active',x.id===v));document.querySelectorAll('.nav button').forEach(x=>x.classList.toggle('active',x.dataset.view===v));let t={dashboard:['Dashboard overview','One permanent master register · cumulative monthly reconciliation'],master:['Master Data Management','Upload IAS / IPS / IFS once · replace only when the official list changes'],upload:['Monthly Upload & Reconciliation','Upload salary-month deduction details only'],subs:['District Submissions','District / PAO-wise monthly AISGIS status · IAS, IPS and IFS counts'],review:['Match Review','Manually confirm ambiguous officer-name matches'],history:['Officer History & Reports','Month-wise payment status, district reports, upload corrections and arrears remarks'],backup:['Backup & Restore','Download or restore the complete portal data'],audit:['Audit Log','Record of uploads, matches, deletions and access changes'],users:['User Access Management','Approve Google accounts and assign Admin / Viewer roles'],itfiling:['IT Filing Monitoring','Form 24G (monthly) and Form 24Q (quarterly) TDS filing status of PAOs / DTs']};$('title').textContent=t[v][0];$('subtitle').textContent=t[v][1];renderAll();if(v==='users')refreshUsers();if(v==='backup')renderBackup();if(window.itfAfterGo)window.itfAfterGo(v)}
+function go(v){if(!canEditData()&&['master','upload','review','backup','users'].includes(v))return;if((v==='users'||v==='audit')&&!isSuperAdminUser())return;document.querySelectorAll('.view').forEach(x=>x.classList.toggle('active',x.id===v));document.querySelectorAll('.nav button').forEach(x=>x.classList.toggle('active',x.dataset.view===v));let t={dashboard:['Dashboard overview','One permanent master register · cumulative monthly reconciliation'],master:['Master Data Management','Upload IAS / IPS / IFS once · replace only when the official list changes'],upload:['Monthly Upload & Reconciliation','Upload salary-month deduction details only'],subs:['District Submissions','District / PAO-wise monthly AISGIS status · IAS, IPS and IFS counts'],review:['Match Review','Manually confirm ambiguous officer-name matches'],history:['Officer History & Reports','Month-wise payment status, district reports, upload corrections and arrears remarks'],backup:['Backup & Restore','Download or restore the complete portal data'],audit:['Audit Log','Record of uploads, matches, deletions and access changes'],users:['User Access Management','Approve Google accounts and assign Admin / Viewer roles'],itfiling:['IT Filing Monitoring','Form 24G (monthly) and Form 24Q (quarterly) TDS filing status of PAOs / DTs'],personal:['Personal Register','Tapal entries of the K1 and K2 seats · read live from the Google Sheet']};$('title').textContent=t[v][0];$('subtitle').textContent=t[v][1];renderAll();if(v==='users')refreshUsers();if(v==='backup')renderBackup();if(window.itfAfterGo)window.itfAfterGo(v)}
 document.querySelectorAll('.nav button').forEach(b=>{if(b.dataset.view)b.onclick=()=>{if(b.dataset.itab&&window.itfSetTab)window.itfSetTab(b.dataset.itab);go(b.dataset.view)}});
 function norm(s){return String(s??'').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/\([^)]*\)/g,' ').replace(/\b(dr|thiru|tmt|selvi|shri|sri|smt|mr|mrs|ms|miss|kumari)\b/g,' ').replace(/[^a-z0-9]/g,' ').replace(/\s+/g,' ').trim()}
 function core(s){return norm(s).split(' ').filter(t=>t.length>1).join(' ')}
@@ -3840,6 +3862,94 @@ var dt=new DataTransfer();(inp.multiple?fs:[fs[0]]).forEach(function(f){dt.items
     ys.addEventListener('change',e=>{e.stopPropagation();pick()});
     box.append(ms,ys);inp.after(box);inp.style.display='none';sync();
   });
+})();
+</script>
+<script id="pr-js">
+/* ---- Personal Register: parsing + classification (pure functions) ---- */
+var PRC=(function(){
+function iso(s){var m=/^(\d{1,2})[.\/-](\d{1,2})[.\/-](\d{2,4})/.exec(String(s||'').trim());if(!m)return '';var y=+m[3];if(y<100)y+=2000;var mo=+m[2],d=+m[1];if(mo<1||mo>12||d<1||d>31)return '';return y+'-'+('0'+mo).slice(-2)+'-'+('0'+d).slice(-2)}
+function parseCSV(t){var r=[],row=[],c='',q=false,i=0,ch;for(;i<t.length;i++){ch=t[i];if(q){if(ch=='"'){if(t[i+1]=='"'){c+='"';i++}else q=false}else c+=ch}else if(ch=='"')q=true;else if(ch==','){row.push(c);c=''}else if(ch=='\n'||ch=='\r'){if(ch=='\r'&&t[i+1]=='\n')i++;row.push(c);r.push(row);row=[];c=''}else c+=ch}if(c!==''||row.length){row.push(c);r.push(row)}return r}
+function cls(e,seat){var s=e.s.trim(),x=s.toLowerCase(),ty='File',hd='Other';
+ if(/^\d{2,4}$/.test(s)){ty='PDL';hd='PDL '+s}
+ else if(/^link/.test(x)){ty='Link';hd='Link'}
+ else if(/pdl|fbf|family benefit/.test(x)){ty='PDL';hd=/fbf|family benefit/.test(x)?'PDL 137':seat=='K2'?'GIS PDL':/ais[- ]?gis|gisais|group insurance/.test(x)?'PDL 275':'PDL'}
+ else if(/ais[- ]?gis|gisais|group insurance/.test(x))hd='AISGIS';
+ else if(/sgsp|\brti\b|court case|cm cell/.test(x))hd=/rti/.test(x)?'SGSP · RTI':/court/.test(x)?'SGSP · Court case':/cm cell/.test(x)?'SGSP · CM cell':'SGSP';
+ else if(/audit/.test(x))hd='AG audit';
+ else if(/\blic\b/.test(x))hd='LIC';
+ e.ty=ty;e.hd=hd;return e}
+function toEntries(rows,seat){var ix={d:1,n:2,s:3,a:4,t:5},i,r;
+ for(i=0;i<Math.min(rows.length,4);i++){r=rows[i];if(r.some(function(c){return /^\s*number\s*$/i.test(c)})){r.forEach(function(c,j){c=String(c).trim().toLowerCase();if(c=='date')ix.d=j;if(c=='number')ix.n=j;if(c=='sub')ix.s=j;if(c=='action')ix.a=j});ix.t=ix.a+1;break}}
+ var d='',o=[];
+ rows.forEach(function(r){var dv=String(r[ix.d]||'').trim(),n=String(r[ix.n]||'').trim().replace(/,/g,'');
+  if(dv){var x=iso(dv);if(x)d=x}
+  if(!/^\d+$/.test(n))return;
+  var e={d:d,n:n,s:String(r[ix.s]||'').trim(),a:/^\s*action\s*$/i.test(String(r[ix.a]||'')),st:String(r[ix.t]||'').trim().replace(/^remainder$/i,'Reminder'),seat:seat};
+  o.push(cls(e,seat))});
+ return o}
+return {iso:iso,parseCSV:parseCSV,cls:cls,toEntries:toEntries}})();
+/* ---- Personal Register: screens ---- */
+(function(){
+var DEF='1krw0VcGMDhZWe1waB7Zo3P9JPKWujPfr0ESvCFTvEg4',KEY='pr_sheet_id';
+var S={tab:'sum',K1:[],K2:[],loaded:false,busy:false,at:null,v:{K1:{q:'',f:'All',m:''},K2:{q:'',f:'All',m:''}},rm:''};
+var MN=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+function g(i){return document.getElementById(i)}
+function E(s){return String(s==null?'':s).replace(/[&<>"]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]})}
+function fd(d){return d?d.split('-').reverse().join('-'):''}
+function ml(m){return MN[+m.slice(5)-1]+' '+m.slice(0,4)}
+function note(t,k){if(typeof notify==='function')notify(t,k||'info')}
+function sid(){var v='';try{v=localStorage.getItem(KEY)||''}catch(e){}v=v.trim()||DEF;var m=/\/d\/([\w-]+)/.exec(v);return m?m[1]:v}
+function url(n,fmt){return 'https://docs.google.com/spreadsheets/d/'+sid()+'/gviz/tq?tqx='+fmt+'&sheet='+encodeURIComponent(n)}
+function viaCSV(n){return fetch(url(n,'out:csv'),{cache:'no-store'}).then(function(r){if(!r.ok)throw new Error('HTTP '+r.status);return r.text()}).then(function(t){if(/^\s*<(!doctype|html)/i.test(t))throw new Error('Sheet is not shared');return PRC.parseCSV(t)})}
+function viaJSONP(n){return new Promise(function(ok,no){var cb='prcb'+Date.now()+Math.floor(Math.random()*1e6),s=document.createElement('script');function clean(){try{delete window[cb]}catch(e){window[cb]=undefined}s.remove()}
+ window[cb]=function(d){clean();if(d&&d.status==='ok'){ok(d.table.rows.map(function(r){return (r.c||[]).map(function(c){return c?(c.f!=null?c.f:(c.v==null?'':String(c.v))):''})}))}else no(new Error('Sheet not readable'))};
+ s.onerror=function(){clean();no(new Error('Could not reach Google Sheets'))};s.src=url(n,'responseHandler:'+cb+';out:json');document.head.appendChild(s)})}
+function readTab(n){return viaCSV(n).catch(function(){return viaJSONP(n)})}
+function load(){if(S.busy)return;S.busy=true;g('prStat').textContent='Loading from Google Sheet…';g('prMsg').innerHTML='';
+ Promise.all([readTab('K1'),readTab('K2')]).then(function(r){S.K1=PRC.toEntries(r[0],'K1');S.K2=PRC.toEntries(r[1],'K2');S.loaded=true;S.at=new Date();
+  g('prStat').textContent='Updated '+S.at.toLocaleString('en-IN')+' · K1 '+S.K1.length+' · K2 '+S.K2.length;frames();drawAll()})
+ .catch(function(e){g('prStat').textContent='Could not load';g('prMsg').innerHTML='<div class="notice warn"><b>Could not read the Google Sheet.</b> '+E(e.message)+'. Open the sheet, tap Share, set General access to <b>Anyone with the link – Viewer</b>, and check that the tabs are named K1 and K2. Then tap Refresh.</div>'})
+ .then(function(){S.busy=false})}
+function pend(e){return e.ty=='File'&&e.a&&!/closed/i.test(e.st)}
+function months(a){var s={};a.forEach(function(e){if(e.d)s[e.d.slice(0,7)]=1});return Object.keys(s).sort().reverse()}
+function cnt(a,f){var n=0;a.forEach(function(e){if(f(e))n++});return n}
+function metric(l,n){return '<div class="metric"><small>'+l+'</small><strong>'+n+'</strong></div>'}
+function pill(t,c){return '<span class="pill '+c+'">'+E(t)+'</span>'}
+function drawSum(){var a=S.K1,b=S.K2,by=function(x){var m={};x.forEach(function(e){if(e.ty!='PDL'&&e.ty!='Link')m[e.hd]=(m[e.hd]||0)+1});return m};
+ var h='<div class="cards">'+metric('K1 entries',a.length)+metric('K1 PDLs',cnt(a,function(e){return e.ty=='PDL'}))+metric('K1 files (action needed)',cnt(a,function(e){return e.ty=='File'}))+metric('K1 files pending',cnt(a,pend))+metric('K1 link tapals (not counted)',cnt(a,function(e){return e.ty=='Link'}))+metric('K2 entries',b.length)+metric('K2 PDLs',cnt(b,function(e){return e.ty=='PDL'}))+metric('K2 files pending',cnt(b,pend))+'</div>';
+ var hs={};S.K1.concat(S.K2).forEach(function(e){if(e.ty!='Link'){var k=e.seat+'|'+e.hd;hs[k]=(hs[k]||0)+1}});
+ h+='<div class="panel"><h2>Entries by head</h2><div class="tablewrap" style="min-height:0"><table><thead><tr><th>Seat</th><th>Head</th><th>Entries</th></tr></thead><tbody>'+Object.keys(hs).sort().map(function(k){var p=k.split('|');return '<tr><td>'+p[0]+'</td><td>'+E(p[1])+'</td><td><b>'+hs[k]+'</b></td></tr>'}).join('')+'</tbody></table></div></div>';
+ var ms=months(a.concat(b));
+ h+='<div class="panel"><h2>Month-wise tapals</h2><div class="tablewrap" style="min-height:0"><table><thead><tr><th>Month</th><th>K1 PDL</th><th>K1 files</th><th>K1 link</th><th>K2 PDL</th><th>K2 files</th></tr></thead><tbody>'+ms.map(function(m){var f=function(x,t){return cnt(x,function(e){return e.d.slice(0,7)==m&&e.ty==t})};return '<tr><td><b>'+ml(m)+'</b></td><td>'+f(a,'PDL')+'</td><td>'+f(a,'File')+'</td><td>'+f(a,'Link')+'</td><td>'+f(b,'PDL')+'</td><td>'+f(b,'File')+'</td></tr>'}).join('')+'</tbody></table></div></div>';
+ g('prpane-sum').innerHTML=h}
+function frame(k){var a=S[k],o='<option value="">All months</option>'+months(a).map(function(m){return '<option value="'+m+'">'+ml(m)+'</option>'}).join('');
+ g('prpane-'+k).innerHTML='<div class="prbar"><input type="search" data-q="'+k+'" placeholder="Search number or subject" style="flex:1 1 220px"><select data-m="'+k+'">'+o+'</select></div><div class="prchips" id="prc-'+k+'"></div><p class="small" id="prn-'+k+'"></p><div id="prt-'+k+'"></div>'}
+function frames(){frame('K1');frame('K2');var ms=[],s={};S.K1.forEach(function(e){if(e.ty=='File'&&/^(AISGIS|SGSP)/.test(e.hd)&&e.d)s[e.d.slice(0,7)]=1});ms=Object.keys(s).sort().reverse();if(!S.rm||!s[S.rm])S.rm=ms[0]||'';
+ g('prpane-reg').innerHTML='<div class="prbar"><select data-rm>'+(ms.map(function(m){return '<option value="'+m+'"'+(m==S.rm?' selected':'')+'>'+ml(m)+'</option>'}).join('')||'<option value="">No AISGIS / SGSP entries</option>')+'</select><button class="btn" type="button" data-exp>↓ Download Excel</button></div><div id="prreg"></div><p class="small">Built from K1 files tagged AISGIS or SGSP (RTI, Court case, CM cell). Serial numbers restart each month.</p>'}
+function flt(k){var v=S.v[k];return S[k].filter(function(e){var f=v.f;return (!v.m||e.d.slice(0,7)==v.m)&&(f=='All'||(f=='PDL'?e.ty=='PDL':f=='Files'?e.ty=='File':f=='Link'?e.ty=='Link':f=='Action pending'?pend(e):e.hd==f))&&(!v.q||(e.s+' '+e.n).toLowerCase().indexOf(v.q)>-1)}).reverse()}
+function drawSeat(k){var v=S.v[k],hs={};S[k].forEach(function(e){if(e.ty!='Link')hs[e.hd]=1});
+ var ch=['All','PDL','Files','Link','Action pending'].concat(Object.keys(hs).sort());
+ g('prc-'+k).innerHTML=ch.map(function(c){return '<button type="button" class="prchip'+(c==v.f?' on':'')+'" data-f="'+E(c)+'" data-k="'+k+'">'+E(c)+'</button>'}).join('');
+ var L=flt(k),cap=800;g('prn-'+k).textContent=L.length+' of '+S[k].length+' entries'+(L.length>cap?' · showing latest '+cap+', use search or month to narrow':'');
+ g('prt-'+k).innerHTML='<div class="tablewrap"><table><thead><tr><th class="sno">S.NO</th><th>Date</th><th>Number</th><th>Subject</th><th>Type</th><th>Action / status</th></tr></thead><tbody>'+(L.slice(0,cap).map(function(e,i){return '<tr><td class="sno">'+(i+1)+'</td><td>'+fd(e.d)+'</td><td>'+e.n+'</td><td style="white-space:normal;min-width:220px">'+E(e.s)+'</td><td>'+pill(e.ty=='PDL'||e.ty=='Link'?e.hd:'File · '+e.hd,e.ty=='PDL'?'ok':'neutral')+'</td><td>'+(pend(e)?pill('Action pending','review')+' ':e.a?pill('Action','neutral')+' ':'')+(e.st?pill(e.st,/closed/i.test(e.st)?'ok':'neutral'):'')+'</td></tr>'}).join('')||'<tr><td colspan="6" class="empty">No entries.</td></tr>')+'</tbody></table></div>'}
+function regRows(m){return S.K1.filter(function(e){return e.ty=='File'&&/^(AISGIS|SGSP)/.test(e.hd)&&e.d.slice(0,7)==m}).map(function(e,i){return {SL:i+1,Number:e.n+'/K1/'+e.d.slice(0,4),Date:fd(e.d),Subject:e.s,Head:e.hd,Status:e.st}})}
+function drawReg(){var r=S.rm?regRows(S.rm):[];g('prreg').innerHTML='<div class="tablewrap"><table><thead><tr><th class="sno">SL</th><th>Number</th><th>Date</th><th>Subject</th><th>Head</th><th>Status</th></tr></thead><tbody>'+(r.map(function(x){return '<tr><td class="sno">'+x.SL+'</td><td>'+x.Number+'</td><td>'+x.Date+'</td><td style="white-space:normal;min-width:220px">'+E(x.Subject)+'</td><td>'+pill(x.Head,'neutral')+'</td><td>'+E(x.Status)+'</td></tr>'}).join('')||'<tr><td colspan="6" class="empty">No entries.</td></tr>')+'</tbody></table></div>'}
+function drawAll(){drawSum();drawSeat('K1');drawSeat('K2');drawReg()}
+function setTab(t){S.tab=t;document.querySelectorAll('#personal .prtabs button').forEach(function(b){b.classList.toggle('active',b.dataset.ptab===t)});document.querySelectorAll('#personal .prpane').forEach(function(p){p.classList.toggle('active',p.id==='prpane-'+t)});navSync()}
+function navSync(){var on=g('personal')&&g('personal').classList.contains('active');document.querySelectorAll('.nav button[data-ptab]').forEach(function(b){b.classList.toggle('active',on&&b.dataset.ptab===S.tab)});var grp=g('grpPR');if(grp){var a=grp.querySelector('button.active');grp.classList.toggle('hasactive',!!a);if(a)grp.classList.remove('collapsed')}}
+function init(){var sec=g('personal');if(!sec)return;
+ try{g('prSheet').value=localStorage.getItem(KEY)||''}catch(e){}
+ g('prRefresh').onclick=load;
+ g('prSave').onclick=function(){try{localStorage.setItem(KEY,g('prSheet').value.trim())}catch(e){}S.loaded=false;load()};
+ sec.addEventListener('click',function(ev){var t=ev.target.closest('[data-ptab],[data-f],[data-exp]');if(!t)return;
+  if(t.dataset.ptab&&t.closest('.prtabs'))setTab(t.dataset.ptab);
+  else if(t.dataset.f!=null){S.v[t.dataset.k].f=t.dataset.f;drawSeat(t.dataset.k)}
+  else if(t.hasAttribute('data-exp')){var r=regRows(S.rm);if(!r.length)return note('No entries to export.','warn');var wb=XLSX.utils.book_new();XLSX.utils.book_append_sheet(wb,XLSX.utils.json_to_sheet(r),('PR '+S.rm).slice(0,31));XLSX.writeFile(wb,'PersonalRegister_'+S.rm+'.xlsx')}});
+ sec.addEventListener('input',function(ev){var t=ev.target;if(t.dataset.q){S.v[t.dataset.q].q=t.value.trim().toLowerCase();drawSeat(t.dataset.q)}});
+ sec.addEventListener('change',function(ev){var t=ev.target;if(t.dataset.m){S.v[t.dataset.m].m=t.value;drawSeat(t.dataset.m)}else if(t.hasAttribute('data-rm')){S.rm=t.value;drawReg()}});
+ document.querySelectorAll('.nav button[data-ptab]').forEach(function(b){b.onclick=function(){setTab(b.dataset.ptab);go('personal')}});
+ var prev=window.itfAfterGo;window.itfAfterGo=function(v){if(prev)prev.apply(this,arguments);navSync();if(v==='personal'&&!S.loaded&&!S.busy)load()}}
+if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',init);else init();
 })();
 </script>
 </body></html>

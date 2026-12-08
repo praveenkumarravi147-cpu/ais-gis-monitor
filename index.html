@@ -1317,6 +1317,15 @@ function expandMonths(total,months,anchor){
   for(let k=n-1;k>=0;k--){const d=new Date(Date.UTC(y,m-1-k,1));out.push(d.toISOString().slice(0,7))}
   return ms.every(x=>out.includes(x))?out:ms;
 }
+function minFee(){return (typeof SETTINGS!=='undefined'&&SETTINGS.fee)||120}
+function lowAmt(list){return (list||[]).filter(o=>String(o.name||'').trim()&&amtNum(o.amount)<minFee())}
+function oddAmt(list){return (list||[]).filter(o=>String(o.name||'').trim()&&amtNum(o.amount)>=minFee()&&amtNum(o.amount)%minFee()!==0)}
+/* returns false if saving must stop */
+function amtOk(list){
+  const low=lowAmt(list),odd=oddAmt(list),names=a=>a.slice(0,8).map(o=>o.name+' (₹'+amtNum(o.amount)+')').join('\n');
+  if(low.length){alert('Not saved. Every officer needs at least ₹'+minFee()+':\n\n'+names(low)+'\n\nEnter the amount, or delete the row.');return false}
+  return !odd.length||confirm('These amounts are not a multiple of ₹'+minFee()+':\n\n'+names(odd)+'\n\nSave anyway?');
+}
 function payMode(o){return /chall?a?lan|\bchl\b/i.test([o.token,o.remarks,...Object.values(o.details||{})].join(' '))?'Challan':'Salary'}
 function parsePayments(rows,file,salaryMonth,fee){let {i,h}=findHeaderLoose(rows),c={name:subsFindColumn(h,'name',['name of the ais officer','officer name','name of the officer','employee name','name']),service:subsFindColumn(h,'service',['service','ias ips ifs','all india service']),gpf:subsFindColumn(h,'gpf',['gpf no/pran','gpf no','gpf/pran','gpf account no','gpf number','pran no','pran']),ifhrms:subsFindColumn(h,'ifhrms',['ifhrms no','ifhrms number','ifhrms id','ifhrms']),amount:subsFindColumn(h,'amount',['amount of aisgis deducted','amount of aigis deducted','amount of gis deducted','gis amount','subscription amount','amount deducted','amount']),month:subsFindColumn(h,'month',['month & year for which deducted','month and year for which deducted','month & year','month/year','month for which deducted','subscription month']),district:subsFindColumn(h,'district',['name of the office in which the ais officer is serving','office in which serving','district name','district','treasury','pao']),designation:subsFindColumn(h,'designation',['designation','post']),token:subsFindColumn(h,'token',['token no','token number','salary bill']),settlementDate:subsFindColumn(h,'settlementDate',['settlement date']),remarks:subsFindColumn(h,'remarks',['remarks','remark'])};let result=[],fileTotal=null;for(let n=i+1;n<rows.length;n++){let r=rows[n];if(c.amount>=0&&r.some(x=>/^\s*(grand\s*)?total(\s*amount)?\s*[:\-]?\s*$/i.test(String(x??'')))){const t=amtNum(r[c.amount]);if(t)fileTotal=t;continue}let name=String(c.name>=0?r[c.name]??'':'').trim();if(!name||/^(grand\s*)?total$/i.test(name)||/^sl\.?\s*no/i.test(name))continue;let months=c.month>=0?parseMonths(r[c.month]):[];let previous=[];h.forEach((head,j)=>{let nh=norm(head);if(/previous|prev month|arrear/.test(nh)){let v=r[j];let found=parseMonths(head).concat(parseMonths(v));if(!found.length&&v!==''&&v!==null&&v!==undefined&&String(v).toLowerCase()!=='no'&&String(v)!=='0'){let d=new Date(salaryMonth+'-01T00:00:00');d.setMonth(d.getMonth()-1);found.push(d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0'))}previous.push(...found)}});months=[...new Set([...months,...previous])];if(!months.length)months=[salaryMonth];let amount=(c.amount>=0?amtNum(r[c.amount]):0)||'';let sv=c.service>=0?(subsSvc(r[c.service])||String(r[c.service]||'').toUpperCase()):'';for(let month of months)result.push({rid:'R'+Date.now()+'-'+n+'-'+month,name,service:sv,gpf:c.gpf>=0?String(r[c.gpf]||''):'',ifhrms:c.ifhrms>=0?String(r[c.ifhrms]||''):'',district:c.district>=0?String(r[c.district]||''):'',designation:c.designation>=0?String(r[c.designation]||''):'',month,salaryMonth,amount,serialNo:pickVal(h,r,['s.no','sl.no','sl no','serial no']),...subsTokenDate(h,r),office:pickVal(h,r,['office','name of office']),details:Object.fromEntries(h.map((k,j)=>[String(k||('Column '+(j+1))),String(r[j]??'')]).filter(([k,v])=>k&&v!=='')),file,row:n+1,fee})}result.fileTotal=fileTotal;return result}
 function candidatesFor(p){return db.master.filter(m=>!p.service||p.service==='AIS'||m.service===p.service).map(m=>{let nameScore=sim(m.name,p.name),ids=[['gpf',m.gpf,p.gpf],['ifhrms',m.ifhrms,p.ifhrms],['id',m.id,p.id]].filter(x=>x[1]&&x[2]);let idMatch=ids.some(x=>idNorm(x[1])===idNorm(x[2]));let conflict=ids.some(x=>idNorm(x[1])!==idNorm(x[2]));let score=idMatch?100:nameScore;return {uid:m.uid,name:m.name,service:m.service,id:m.id,gpf:m.gpf,ifhrms:m.ifhrms,designation:m.designation,score:Math.round(score),nameScore:Math.round(nameScore),idMatch,conflict}}).filter(x=>x.score>=55).sort((a,b)=>b.score-a.score)}
@@ -2298,7 +2307,7 @@ function subsRenderPreview(){
   try{box.scrollIntoView({behavior:'smooth',block:'nearest'})}catch(e){}
 }
 function subsTotal(){return subsPrev?subsPrev.officers.reduce((t,o)=>t+amtNum(o.amount),0):0}
-function subsSummary(){const c=subsCounts(subsPrev.officers);return '<b>'+c.total+'</b> officers read: IAS <b>'+c.IAS+'</b> · IPS <b>'+c.IPS+'</b> · IFS <b>'+c.IFS+'</b>'+(c.Unknown?' · Unknown service <b>'+c.Unknown+'</b>':'')+' · Total amount deducted <span class="gold">'+inr(subsTotal())+'</span>'}
+function subsSummary(){const c=subsCounts(subsPrev.officers);return '<b>'+c.total+'</b> officers read: IAS <b>'+c.IAS+'</b> · IPS <b>'+c.IPS+'</b> · IFS <b>'+c.IFS+'</b>'+(c.Unknown?' · Unknown service <b>'+c.Unknown+'</b>':'')+' · Total amount deducted <span class="gold">'+inr(subsTotal())+'</span>'+(lowAmt(subsPrev.officers).length?' · <b style="color:var(--red)">⚠ '+lowAmt(subsPrev.officers).length+' officer(s) below ₹'+minFee()+'</b>':'')}
 function subsBlankOfficer(n,month){return {name:'',service:'Unknown',gpf:'',ifhrms:'',designation:'',office:'',district:'',token:'',amount:SETTINGS.fee||120,months:[month],details:{'S.NO':String(n),'Amount of AISGIS deducted':String(SETTINGS.fee||120),'Month & year for which deducted':monthLabel(month)}}}
 function subsManual(){const f=$('subsFile').files[0],month=$('subsMonth').value;if(!f||!month)return notify('Select the salary month and the file first.');
   subsPrev={file:f.name,sheet:'typed manually',month,officers:[subsBlankOfficer(1,month)],isPdf:true,suggest:subsSuggest([],f.name)};subsRenderPreview()}
@@ -2513,6 +2522,7 @@ function subsSave(){
   if(ex>=0&&!confirm(d+' is already marked submitted for '+monthLabel(P.month)+'.\n\nReplace the earlier details with this Excel?'))return;
   P.officers=P.officers.filter(o=>String(o.name||'').trim());
   if(!P.officers.length)return notify('Enter at least one officer name.');
+  if(!amtOk(P.officers))return;
   const counts=subsCounts(P.officers);
   const rec={id:'DS'+Date.now()+'-'+Math.random().toString(36).slice(2,6),month:P.month,district:d,file:P.file,time:new Date().toISOString(),by:(currentUser&&currentUser.email)||'',rows:P.officers.length,counts,officers:P.officers};
   if(ex>=0)G.subs.splice(ex,1);
@@ -2553,13 +2563,16 @@ function renderSubs(){
     const svs=subsSv?[subsSv]:['IAS','IPS','IFS'];
     $('subsHead').innerHTML='<tr><th class="sno">S.NO</th><th>District / PAO</th><th>Status</th>'+svs.map(s=>'<th>'+s+'</th>').join('')+(subsSv?'':'<th>Total</th>')+'<th>Amount</th><th>Submitted on</th><th>Excel name</th><th>Action</th></tr>';
     const cs=svs.length+(subsSv?0:1)+4;let tot={IAS:0,IPS:0,IFS:0,total:0,amt:0};const fmtAmt=v=>Number(v).toLocaleString('en-IN',{minimumFractionDigits:2,maximumFractionDigits:2});
+    let bn=$('subsAmtWarn');if(!bn){bn=document.createElement('div');bn.id='subsAmtWarn';$('subsCards').after(bn)}
+    const bad=[];all.forEach(x=>{if(x.r)lowAmt(x.r.officers).concat(oddAmt(x.r.officers)).forEach(o=>bad.push(x.n+': '+o.name+' (₹'+amtNum(o.amount)+')'))});
+    bn.innerHTML=bad.length?'<div class="notice warn"><b>⚠ '+bad.length+' amount(s) to check ('+tc.total+' officers × ₹'+minFee()+' = '+inr(tc.total*minFee())+' minimum; total received '+inr(allOff.reduce((t,o)=>t+amtNum(o.amount),0))+')</b><br>'+bad.map(esc).join('<br>')+'</div>':'';
     $('subsRows').innerHTML=rows.map((x,i)=>{
       const r=x.r,c=r?r.counts||subsCounts(r.officers):null;
       if(x.na){return '<tr><td class="sno">'+(i+1)+'</td><td><b>'+esc(x.n)+'</b></td><td><span class="pill neutral">NA</span></td>'+svs.map(()=>'<td>NA</td>').join('')+(subsSv?'':'<td>NA</td>')+'<td>NA</td><td>NA</td><td>NA</td><td></td></tr>'}
       let amt=0;if(r)(r.officers||[]).forEach(o=>{if(!subsSv||o.service===subsSv||o.sv===subsSv||o.type===subsSv)amt+=Number(o.amount)||0});
       if(c){tot.IAS+=c.IAS;tot.IPS+=c.IPS;tot.IFS+=c.IFS;tot.total+=c.total;tot.amt+=amt}
       return '<tr><td class="sno">'+(i+1)+'</td><td><b>'+esc(x.n)+'</b></td><td>'+(r?'<span class="pill ok">Submitted</span>':'<span class="pill bad">Pending</span>')+'</td>'
-      +svs.map(s=>'<td>'+(c?c[s]:'—')+'</td>').join('')+(subsSv?'':'<td>'+(c?'<b>'+c.total+'</b>':'—')+'</td>')+'<td>'+(r?fmtAmt(amt):'—')+'</td>'
+      +svs.map(s=>'<td>'+(c?c[s]:'—')+'</td>').join('')+(subsSv?'':'<td>'+(c?'<b>'+c.total+'</b>':'—')+'</td>')+'<td>'+(r?fmtAmt(amt)+(lowAmt(r.officers).length+oddAmt(r.officers).length?' <b style="color:var(--red)" title="Check amounts">⚠</b>':''):'—')+'</td>'
       +'<td>'+(r?esc(new Date(r.time).toLocaleString('en-IN',{day:'2-digit',month:'short',year:'numeric',hour:'2-digit',minute:'2-digit'})):'—')+'</td><td>'+(r?esc(r.file):'—')+'</td>'
       +'<td>'+(r?'<button class="btn" type="button" onclick="subsView(\''+r.id+'\')">View</button> <button class="btn" type="button" onclick="subsDownloadOne(\''+r.id+'\')">↓</button>'+(locked?'':' <button class="btn danger edit-only" type="button" onclick="subsDelete(\''+r.id+'\')">Remove</button>')+'':'')+'</td></tr>'}).join('')
       +(rows.length?'<tr style="font-weight:800"><td></td><td>Total</td><td></td>'+svs.map(s=>'<td>'+tot[s]+'</td>').join('')+(subsSv?'':'<td>'+tot.total+'</td>')+'<td>'+fmtAmt(tot.amt)+'</td><td></td><td></td><td></td></tr>':'<tr><td colspan="'+(cs+3)+'" class="empty">No districts / PAOs to show.</td></tr>');
@@ -2578,7 +2591,7 @@ function subsView(id){
 function subsViewHead(){
   const r=subsDraft,c=subsCounts(r.officers);
   $('modalTitle').innerHTML=esc(r.district+' · '+monthLabel(r.month)+(subsSv?' · '+subsSv+' only':''))+' <span class="gold">Total '+inr(subsAmt(subsFilterOfficers(r)))+'</span>';
-  $('subsViewInfo').innerHTML=r.officers.length+' officers: IAS <b>'+c.IAS+'</b> · IPS <b>'+c.IPS+'</b> · IFS <b>'+c.IFS+'</b>'+(c.Unknown?' · Unknown <b>'+c.Unknown+'</b>':'')+' · Total amount <span class="gold">'+inr(subsAmt(r.officers))+'</span>'+(subsLocked(r.month)?' · <b style="color:var(--red)">🔒 Locked – view only</b>':'')+(subsDirty?' · <b style="color:var(--red)">Unsaved changes</b>':'')+'<br><span class="small">Excel name: '+esc(r.file)+' (file not stored)</span>';
+  $('subsViewInfo').innerHTML=r.officers.length+' officers: IAS <b>'+c.IAS+'</b> · IPS <b>'+c.IPS+'</b> · IFS <b>'+c.IFS+'</b>'+(c.Unknown?' · Unknown <b>'+c.Unknown+'</b>':'')+' · Total amount <span class="gold">'+inr(subsAmt(r.officers))+'</span>'+(subsLocked(r.month)?' · <b style="color:var(--red)">🔒 Locked – view only</b>':'')+(subsDirty?' · <b style="color:var(--red)">Unsaved changes</b>':'')+(lowAmt(r.officers).length?'<br><b style="color:var(--red)">⚠ Below ₹'+minFee()+': '+esc(lowAmt(r.officers).map(o=>o.name+' (₹'+amtNum(o.amount)+')').join(', '))+'</b>':'')+'<br><span class="small">Excel name: '+esc(r.file)+' (file not stored)</span>';
 }
 function subsDrawView(){
   const r=subsDraft,lk=subsLocked(r.month),ro=lk||document.body.classList.contains('viewer-mode')||!!document.querySelector('.viewer-mode');document.body.classList.toggle('subs-locked-view',lk);
@@ -2605,6 +2618,7 @@ function subsViewSave(){
   const G=gisState(),i=G.subs.findIndex(s=>s.id===subsDraft.id);if(i<0)return notify('This submission no longer exists.');
   const officers=subsDraft.officers.filter(o=>String(o.name||'').trim());
   if(!officers.length)return notify('Keep at least one officer, or use Remove to delete the whole submission.');
+  if(!amtOk(officers))return;
   officers.forEach((o,n)=>{if(o.details)o.details['S.NO']=String(n+1)});
   const counts=subsCounts(officers);
   G.subs[i]={...G.subs[i],officers,counts,rows:officers.length};save();renderSubs();
@@ -2716,6 +2730,7 @@ function subsDownloadStatus(){
   const month=$('subsViewMonth').value,G=gisState(),recs=subsMonthRecs(month),names=subsNames(G);
   const rows=names.map((n,i)=>{const r=recs[n],c=r?(r.counts||subsCounts(r.officers)):null,o={'S.NO':i+1,'District / PAO':n,'Status':r?'Submitted':'Pending'};
     if(subsSv)o[subsSv]=c?c[subsSv]:'';else{o.IAS=c?c.IAS:'';o.IPS=c?c.IPS:'';o.IFS=c?c.IFS:'';o.Total=c?c.total:''}
+    o['Amount (₹)']=r?r.officers.reduce((t,x)=>t+(!subsSv||x.service===subsSv?amtNum(x.amount):0),0):'';o['Amounts to check']=r?lowAmt(r.officers).concat(oddAmt(r.officers)).map(x=>x.name+' (₹'+amtNum(x.amount)+')').join(', '):'';
     o['Submitted on']=r?new Date(r.time).toLocaleString('en-IN'):'';o['Excel name']=r?r.file:'';return o});
   const wb=XLSX.utils.book_new();XLSX.utils.book_append_sheet(wb,XLSX.utils.json_to_sheet(rows),'Status');
   const pend=rows.filter(x=>x.Status==='Pending').map((x,i)=>({'S.NO':i+1,'District / PAO':x['District / PAO']}));
@@ -3130,7 +3145,7 @@ async function loadAudit(){
     db.events.forEach(function(e){var d=(e.district||'').trim();if(!d)return;var k=norm(d);known[k]=known[k]||{name:d,last:''};if(e.salaryMonth>known[k].last)known[k].last=e.salaryMonth;});
     ev.filter(function(e){return e.salaryMonth===month}).forEach(function(e){var d=(e.district||'').trim();if(d)seen[norm(d)]=1});
     var missing=Object.keys(known).filter(function(k){return !seen[k]}).map(function(k){return known[k]}).sort(function(a,b){return a.name.localeCompare(b.name)});
-    var odd=ev.filter(function(e){if(e.salaryMonth!==month)return false;var a=amt(e);return a!==null&&(a<=0||a%fee!==0)});
+    var odd=ev.filter(function(e){if(e.salaryMonth!==month)return false;var a=amt(e)||0;return a<fee||a%fee!==0});
     var cnt={};ev.filter(function(e){return e.status==='Confirmed'&&e.masterUid&&e.month}).forEach(function(e){var k=e.masterUid+'|'+e.month;(cnt[k]=cnt[k]||[]).push(e)});
     var dups=[];Object.keys(cnt).forEach(function(k){var a=cnt[k];if(a.length>1&&a.some(function(e){return e.salaryMonth===month}))dups.push(a)});
     return {fee:fee,missing:missing,odd:odd,dups:dups,known:Object.keys(known).length,seen:Object.keys(seen).length};

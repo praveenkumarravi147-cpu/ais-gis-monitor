@@ -453,7 +453,7 @@ html.dark-mode .subs-prem tfoot td{background:#2a2413;color:#f6e3b0;border-top-c
 <style id="freezeHead">
 .htabs{grid-template-columns:repeat(4,1fr)!important}
 @media(max-width:620px){.htabs{grid-template-columns:repeat(2,1fr)!important}}
-:is(#hOfficer,#hNim) .tablewrap{overflow:auto;max-height:calc(100vh - 170px);max-height:calc(100dvh - 170px);min-height:260px}
+:is(#hOfficer,#hNim) .tablewrap{overflow:auto;max-height:calc(100vh / var(--z,1) - 150px);max-height:calc(100dvh / var(--z,1) - 150px);min-height:260px}
 :is(#hOfficer,#hNim) .tablewrap thead th{position:sticky;top:0;z-index:3;box-shadow:0 1px 0 var(--line)}
 :is(#hOfficer,#hNim) .tablewrap thead th{background-color:#f7f9fc}
 html.dark-mode :is(#hOfficer,#hNim) .tablewrap thead th{background-color:#1c2a3f}
@@ -461,6 +461,15 @@ html.dark-mode :is(#hOfficer,#hNim) .tablewrap thead th{background-color:#1c2a3f
 :is(#hOfficer,#hNim) .tablewrap::-webkit-scrollbar-thumb{background:#7b8ba3;border-radius:8px}
 :is(#hOfficer,#hNim) .tablewrap::-webkit-scrollbar-track{background:#e8edf4}
 @media print{:is(#hOfficer,#hNim) .tablewrap{max-height:none;overflow:visible}:is(#hOfficer,#hNim) .tablewrap thead th{position:static}}
+</style>
+<style id="textSizeCss">
+#zoomBox{position:fixed;right:14px;bottom:14px;z-index:900;display:flex;gap:2px;padding:4px;background:#142b49;border:1px solid #ffffff40;border-radius:10px;box-shadow:0 4px 14px #0004}
+#zoomBox button{border:0;background:transparent;color:#fff;font:700 13px system-ui,sans-serif;min-width:38px;padding:7px 8px;border-radius:7px;cursor:pointer}
+#zoomBox button:hover{background:#ffffff22}
+#zoomBox button:focus-visible{outline:2px solid #fff}
+.main{padding-bottom:75px}
+.modalbox{max-height:calc(90vh / var(--z,1));overflow:auto}
+@media print{html{zoom:1!important}#zoomBox{display:none}}
 </style>
 </head>
 <body class="auth-pending"><script>try{if(localStorage.getItem("aisgis_signed_in")==="1")document.documentElement.classList.add("aisgis-cached-session");if(localStorage.getItem("aisgis_last_admin_nav")==="1")document.documentElement.classList.add("aisgis-cached-admin")}catch(e){}</script><div class="layout">
@@ -698,6 +707,7 @@ html.dark-mode :is(#hOfficer,#hNim) .tablewrap thead th{background-color:#1c2a3f
 
 <div class="stgroup"><h3>Display</h3>
 <div class="stsw"><div class="t"><b>Dark mode</b><small>Easier on the eyes in low light.</small></div><label class="switch"><input type="checkbox" data-st="darkMode" aria-label="Dark mode"><i></i></label></div>
+<div class="strow"><div class="t"><b>Page text size</b><small>Makes the whole portal bigger or smaller. Excel downloads are not changed.</small></div><select data-st="textSize" data-num="1"><option value="80">80%</option><option value="90">90%</option><option value="100">100%</option><option value="110">110%</option><option value="125">125% (default)</option><option value="140">140%</option><option value="150">150%</option><option value="175">175%</option></select></div>
 <div class="strow"><div class="t"><b>Table size</b><small>Row spacing and text size in all tables.</small></div><select data-st="tableSize"><option value="compact">Compact</option><option value="normal">Normal</option><option value="large">Large text</option></select></div>
 <div class="strow"><div class="t"><b>Default year – officer history</b><small>Year shown first in Officer History &amp; Reports.</small></div><select data-st="historyYear"><option value="auto">Current year (auto)</option><option>2025</option><option>2026</option><option>2027</option><option>2028</option></select></div>
 </div>
@@ -722,6 +732,7 @@ html.dark-mode :is(#hOfficer,#hNim) .tablewrap thead th{background-color:#1c2a3f
 <div class="stfoot"><span class="small">AISGIS Monitoring Portal</span><button class="btn danger" type="button" onclick="stReset()">Reset settings to default</button></div>
 </div></div>
 <div class="toast" id="toast"></div>
+<div id="zoomBox" role="group" aria-label="Page size"><button type="button" onclick="stZoom(-1)" aria-label="Decrease page size">A−</button><button type="button" id="zoomVal" onclick="stZoom(0)" title="Reset to 125%">125%</button><button type="button" onclick="stZoom(1)" aria-label="Increase page size">A+</button></div>
 <div id="bootScreen" aria-live="polite"><div class="bootbox"><img class="tnemb bootemb" alt="Tamil Nadu Government emblem"><div class="bootbrand"><b>T&amp;A</b></div><h2><b>Refreshing</b></h2><p>Securely syncing your workspace. Your dashboard is being restored…</p><div class="bootspinner"></div></div></div><div class="authscreen" id="authScreen"><div class="authcard"><section class="authvisual"><div class="brandchip"><b>T&amp;A</b> · TAMIL NADU</div><div><h1>GIS Subscription<br>Monitoring Portal</h1><p>Intelligent monitoring for the AIS Group Insurance Scheme. Track monthly subscriptions, reconcile treasury deductions, and review officer-wise records in one secure workspace.</p></div><div class="visualfoot">TREASURIES & ACCOUNTS · TAMIL NADU</div></section><section class="authform"><img class="tnemb authemb" alt="Tamil Nadu Government emblem"><div class="authbrandmark" style="font-size:17px;line-height:1.3;letter-spacing:.3px">TREASURIES &amp; ACCOUNTS DEPARTMENT MONITORING PORTAL</div><div class="eyebrow">SECURE DEPARTMENT ACCESS</div><h2>Welcome back</h2><p>Sign in with your department-approved Google account to continue to the monitoring dashboard.</p><div class="notice info" id="authMessage">Checking your saved sign-in…</div><button class="btn primary" onclick="signInGoogle()">Continue with Google</button><div class="authfoot">🔒 Authorized staff access only<br>Secure sign-in · AIS Group Insurance Scheme</div></section></div></div>
 <script>
 
@@ -1161,7 +1172,7 @@ const DB='ais_gis_monitor_v2';let db={master:[],uploads:[],events:[],reviews:[],
 const $=id=>document.getElementById(id);
 /* ===== Settings core (saved on this device) ===== */
 const SETTINGS_KEY='aisgis_settings_v1';
-const SETTINGS_DEFAULT={fee:120,matchThreshold:90,uploadMonthMode:'current',lastSalaryMonth:'',retireAge:60,retireAlertMonths:1,retireToast:true,historyYear:'auto',tableSize:'normal',darkMode:false};
+const SETTINGS_DEFAULT={fee:120,matchThreshold:90,uploadMonthMode:'current',lastSalaryMonth:'',retireAge:60,retireAlertMonths:1,retireToast:true,historyYear:'auto',tableSize:'normal',darkMode:false,textSize:125};
 let SETTINGS={...SETTINGS_DEFAULT};
 function sanitizeSettings(){
   const S=SETTINGS,D=SETTINGS_DEFAULT,n=(v,lo,hi,d)=>{v=Number(v);return isFinite(v)&&v>=lo&&v<=hi?Math.round(v):d};
@@ -1174,6 +1185,7 @@ function sanitizeSettings(){
   if(S.historyYear!=='auto'&&!/^\d{4}$/.test(String(S.historyYear)))S.historyYear='auto';
   if(!/^\d{4}-\d{2}$/.test(String(S.lastSalaryMonth||'')))S.lastSalaryMonth='';
 }
+function applyTextSize(){let v=Number(SETTINGS.textSize);if(!(v>=80&&v<=175))v=125;SETTINGS.textSize=Math.round(v);const d=document.documentElement;d.style.zoom=v/100;d.style.setProperty('--z',v/100);const l=document.getElementById('zoomVal');if(l)l.textContent=SETTINGS.textSize+'%'}
 function saveSettings(){try{localStorage.setItem(SETTINGS_KEY,JSON.stringify(SETTINGS))}catch(e){}}
 try{Object.assign(SETTINGS,JSON.parse(localStorage.getItem(SETTINGS_KEY)||'{}'))}catch(e){}
 sanitizeSettings();
@@ -3006,6 +3018,7 @@ const PRAVEEN_PAGES=[
   function applySettings(){
     const t=TABLE[SETTINGS.tableSize]||TABLE.normal,r=document.documentElement.style;
     r.setProperty('--tdpy',t[0]);r.setProperty('--tdpx',t[1]);r.setProperty('--tdfs',t[2]);
+    applyTextSize();
     document.documentElement.classList.toggle('dark-mode',SETTINGS.darkMode);
     document.querySelectorAll('.ageTxt').forEach(e=>e.textContent=SETTINGS.retireAge);
     if($('thrTxt'))$('thrTxt').textContent=SETTINGS.matchThreshold;
@@ -3037,6 +3050,11 @@ const PRAVEEN_PAGES=[
   $('salaryMonth').addEventListener('change',e=>{
     if(/^\d{4}-\d{2}$/.test(e.target.value)){SETTINGS.lastSalaryMonth=e.target.value;saveSettings()}
   });
+  window.stZoom=function(d){
+    const L=[80,90,100,110,125,140,150,175];let v=Number(SETTINGS.textSize)||125;
+    v=d===0?125:d>0?(L.find(x=>x>v)||175):([...L].reverse().find(x=>x<v)||80);
+    SETTINGS.textSize=v;saveSettings();applyTextSize();syncControls();
+  };
   window.openSettings=function(){
     lastFocus=document.activeElement;syncControls();renderAccount();
     modal.classList.add('show');document.body.style.overflow='hidden';

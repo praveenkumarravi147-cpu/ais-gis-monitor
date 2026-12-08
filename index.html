@@ -2941,7 +2941,7 @@ load();renderAll();
 /* ===== Menu toggle + Pages by PRAVEEN ===== */
 /* Add or edit your pages here: {name, url, note} */
 const PRAVEEN_PAGES=[
-  {name:"AISGIS Monitoring Portal",url:"./",note:""}
+  {name:"Monitoring Portal",url:"./",note:""}
   /* ,{name:"Your other page",url:"https://avi147-cpu.github.io/your-page/",note:"short note"} */
 ];
 (function(){
@@ -3741,5 +3741,35 @@ l.addEventListener('dragleave',function(e){if(!l.contains(e.relatedTarget))l.cla
 l.addEventListener('drop',function(e){e.preventDefault();l.classList.remove('dragover');var fs=[].slice.call((e.dataTransfer&&e.dataTransfer.files)||[]).filter(function(f){return ok(f,inp.accept)});if(!fs.length){alert('Unsupported file type. Allowed: '+(inp.accept||'any'));return}
 var dt=new DataTransfer();(inp.multiple?fs:[fs[0]]).forEach(function(f){dt.items.add(f)});inp.files=dt.files;inp.dispatchEvent(new Event('change',{bubbles:true}))})});
 ['dragover','drop'].forEach(function(t){window.addEventListener(t,function(e){if(!e.target.closest||!e.target.closest('label.drop'))e.preventDefault()})})})();
+</script>
+<script>
+/* ===== Easy month + year dropdowns for every month field ===== */
+(function(){
+  const NAMES=['January','February','March','April','May','June','July','August','September','October','November','December'];
+  const proto=Object.getOwnPropertyDescriptor(HTMLInputElement.prototype,'value');
+  document.querySelectorAll('input[type="month"]').forEach(inp=>{
+    const box=document.createElement('div'),ms=document.createElement('select'),ys=document.createElement('select');
+    box.style.cssText='display:flex;gap:10px;flex-wrap:wrap';
+    ms.style.cssText=ys.style.cssText='flex:1;min-width:130px;cursor:pointer';
+    ms.setAttribute('aria-label','Month');ys.setAttribute('aria-label','Year');
+    ms.add(new Option('Month',''));NAMES.forEach((n,i)=>ms.add(new Option(n,String(i+1).padStart(2,'0'))));
+    ys.add(new Option('Year',''));
+    const addYear=y=>{if(![...ys.options].some(o=>o.value===y))ys.add(new Option(y,y))};
+    const now=new Date().getFullYear();
+    for(let y=2020;y<=now+3;y++)addYear(String(y));
+    function sync(){const p=(proto.get.call(inp)||'').split('-');if(p[0])addYear(p[0]);ys.value=p[0]||'';ms.value=p[1]||'';}
+    /* keep dropdowns correct when the portal sets the month itself */
+    Object.defineProperty(inp,'value',{configurable:true,get(){return proto.get.call(this)},set(v){proto.set.call(this,v);sync()}});
+    function pick(){
+      if(ms.value&&!ys.value)ys.value=String(now);
+      proto.set.call(inp,ms.value&&ys.value?ys.value+'-'+ms.value:'');
+      inp.dispatchEvent(new Event('input',{bubbles:true}));
+      inp.dispatchEvent(new Event('change',{bubbles:true}));
+    }
+    ms.addEventListener('change',e=>{e.stopPropagation();pick()});
+    ys.addEventListener('change',e=>{e.stopPropagation();pick()});
+    box.append(ms,ys);inp.after(box);inp.style.display='none';sync();
+  });
+})();
 </script>
 </body></html>

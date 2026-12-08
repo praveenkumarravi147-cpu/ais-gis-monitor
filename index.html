@@ -450,6 +450,18 @@ html.dark-mode .subs-prem tbody input:focus,html.dark-mode .subs-prem tbody sele
 html.dark-mode .subs-prem tbody option{background:#162132;color:#f1f5fb}
 html.dark-mode .subs-prem tfoot td{background:#2a2413;color:#f6e3b0;border-top-color:#e6b93c}
 </style>
+<style id="freezeHead">
+.htabs{grid-template-columns:repeat(4,1fr)!important}
+@media(max-width:620px){.htabs{grid-template-columns:repeat(2,1fr)!important}}
+:is(#hOfficer,#hNim) .tablewrap{overflow:auto;max-height:calc(100vh - 170px);max-height:calc(100dvh - 170px);min-height:260px}
+:is(#hOfficer,#hNim) .tablewrap thead th{position:sticky;top:0;z-index:3;box-shadow:0 1px 0 var(--line)}
+:is(#hOfficer,#hNim) .tablewrap thead th{background-color:#f7f9fc}
+html.dark-mode :is(#hOfficer,#hNim) .tablewrap thead th{background-color:#1c2a3f}
+:is(#hOfficer,#hNim) .tablewrap::-webkit-scrollbar{width:12px;height:14px}
+:is(#hOfficer,#hNim) .tablewrap::-webkit-scrollbar-thumb{background:#7b8ba3;border-radius:8px}
+:is(#hOfficer,#hNim) .tablewrap::-webkit-scrollbar-track{background:#e8edf4}
+@media print{:is(#hOfficer,#hNim) .tablewrap{max-height:none;overflow:visible}:is(#hOfficer,#hNim) .tablewrap thead th{position:static}}
+</style>
 </head>
 <body class="auth-pending"><script>try{if(localStorage.getItem("aisgis_signed_in")==="1")document.documentElement.classList.add("aisgis-cached-session");if(localStorage.getItem("aisgis_last_admin_nav")==="1")document.documentElement.classList.add("aisgis-cached-admin")}catch(e){}</script><div class="layout">
 <aside class="side"><div class="brand"><img class="tnemb sbemb" alt="Tamil Nadu Government emblem"><span>MONITORING PORTAL<small>Treasuries & Accounts · Tamil Nadu</small></span></div><nav class="nav">
@@ -593,13 +605,15 @@ html.dark-mode .subs-prem tfoot td{background:#2a2413;color:#f6e3b0;border-top-c
 </section>
 <section class="view" id="audit"><div class="panel"><div class="panelhead"><h2>Audit log (latest 200)</h2><button class="btn" onclick="loadAudit()">Refresh</button></div><p class="small">Who uploaded, matched, deleted or changed access, and when. Visible to the Super Admin only.</p><div class="tablewrap"><table><thead><tr><th>Time</th><th>User</th><th>Action</th><th>Details</th></tr></thead><tbody id="auditBody"></tbody></table></div></div></section>
 <section class="view" id="history">
-<div class="htabs" id="histTabs"><button type="button" class="htab active" data-h="hOfficer">Officer-wise<small>Month history</small></button><button type="button" class="htab" data-h="hDistrict">District / PAO<small>Monthly position</small></button><button type="button" class="htab" data-h="hUpload">Upload log<small>Correction / deletion</small></button></div>
+<div class="htabs" id="histTabs"><button type="button" class="htab active" data-h="hOfficer">Officer-wise<small>Month history</small></button><button type="button" class="htab" data-h="hNim">Not in master<small>Deducted names</small></button><button type="button" class="htab" data-h="hDistrict">District / PAO<small>Monthly position</small></button><button type="button" class="htab" data-h="hUpload">Upload log<small>Correction / deletion</small></button></div>
 <div class="hpane active" id="hOfficer">
 <div class="panel"><div class="panelhead"><h2>Officer-wise month history</h2><button class="btn primary" onclick="downloadReport()">↓ Download Excel report</button></div>
 <div class="row"><div class="field"><label>Search officer / ID / district</label><input class="search" id="historySearch" placeholder="Search"></div><div class="field"><label>Service</label><select id="historyService"><option value="">All services</option><option>IAS</option><option>IPS</option><option>IFS</option></select></div><div class="field"><label>Year</label><select id="historyYear"><option value="2026">2026</option><option value="2027">2027</option><option value="2025">2025</option></select></div></div>
 <div class="tablewrap"><table><thead id="historyHead"><tr><th class="sno">S.NO</th><th>Officer</th><th>Service</th></tr></thead><tbody id="historyRows"><tr><td class="empty">No master data.</td></tr></tbody></table></div></div>
+</div>
+<div class="hpane" id="hNim">
 <div class="panel" id="nimPanel"><div class="panelhead"><h2>Not in master list – deducted names (all months)</h2><span class="pill review" id="nimCount">0</span></div>
-<div class="small" style="margin-bottom:8px">Names found in district / monthly submissions but not in the master list stay here month after month until you add them to master (Match Review) or reject them. Uses the Service, Year and Search filters above.</div>
+<div class="small" style="margin-bottom:8px">Names found in district / monthly submissions but not in the master list stay here month after month until you add them to master (Match Review) or reject them. Uses the Service, Year and Search filters from the Officer-wise tab.</div>
 <div class="row" style="margin-bottom:8px"><button class="btn" type="button" onclick="nimDownload()">↓ Download this list (Excel)</button><button class="btn" type="button" onclick="go('review')">Open Match Review</button></div>
 <div class="tablewrap"><table><thead id="nimHead"></thead><tbody id="nimRows"><tr><td class="empty">None.</td></tr></tbody></table></div></div>
 </div>

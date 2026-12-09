@@ -1239,7 +1239,7 @@ function save(){
   if(cloudReady&&canEditData()){clearTimeout(cloudWriteTimer);cloudWriteTimer=setTimeout(pushSharedData,500);}
 }
 function load(){try{db={...db,...JSON.parse(localStorage.getItem(DB)||'{}')}}catch(e){}}
-function go(v){if(!canEditData()&&['master','upload','review','backup','users'].includes(v))return;if((v==='users'||v==='audit')&&!isSuperAdminUser())return;document.querySelectorAll('.view').forEach(x=>x.classList.toggle('active',x.id===v));document.querySelectorAll('.nav button').forEach(x=>x.classList.toggle('active',x.dataset.view===v));let t={dashboard:['Dashboard overview','One permanent master register · cumulative monthly reconciliation'],master:['Master Data Management','Upload IAS / IPS / IFS once · replace only when the official list changes'],upload:['Monthly Upload & Reconciliation','Upload salary-month deduction details only'],subs:['District Submissions','District / PAO-wise monthly AISGIS status · IAS, IPS and IFS counts'],review:['Match Review','Manually confirm ambiguous officer-name matches'],history:['Officer History & Reports','Month-wise payment status, district reports, upload corrections and arrears remarks'],backup:['Backup & Restore','Download or restore the complete portal data'],audit:['Audit Log','Record of uploads, matches, deletions and access changes'],users:['User Access Management','Approve Google accounts and assign Admin / Viewer roles'],itfiling:['IT Filing Monitoring','Form 24G (monthly) and Form 24Q (quarterly) TDS filing status of PAOs / DTs'],personal:['Personal Register','Tapal entries of the K1 and K2 seats · read live from the Google Sheet']};$('title').textContent=t[v][0];$('subtitle').textContent=t[v][1];renderAll();if(v==='users')refreshUsers();if(v==='backup')renderBackup();if(window.itfAfterGo)window.itfAfterGo(v)}
+function go(v){if(!canEditData()&&['master','upload','review','backup','users'].includes(v))return;if((v==='users'||v==='audit')&&!isSuperAdminUser())return;document.querySelectorAll('.view').forEach(x=>x.classList.toggle('active',x.id===v));document.querySelectorAll('.nav button').forEach(x=>x.classList.toggle('active',x.dataset.view===v));let t={dashboard:['Dashboard overview','One permanent master register · cumulative monthly reconciliation'],master:['Master Data Management','Upload IAS / IPS / IFS once · replace only when the official list changes'],upload:['Monthly Upload & Reconciliation','Upload salary-month deduction details only'],subs:['District Submissions','District / PAO-wise monthly AISGIS status · IAS, IPS and IFS counts'],review:['Match Review','Manually confirm ambiguous officer-name matches'],history:['Officer History & Reports','Month-wise payment status, district reports, upload corrections and arrears remarks'],backup:['Backup & Restore','Download or restore the complete portal data'],audit:['Audit Log','Record of uploads, matches, deletions and access changes'],users:['User Access Management','Approve Google accounts and assign Admin / Viewer roles'],itfiling:['IT Filing Monitoring','Form 24G (monthly) and Form 24Q (quarterly) TDS filing status of PAOs / DTs'],personal:['Personal Register','Tapal entries of the K1 and K2 seats · entry, fetch from Excel and follow-up']};$('title').textContent=t[v][0];$('subtitle').textContent=t[v][1];renderAll();if(v==='users')refreshUsers();if(v==='backup')renderBackup();if(window.itfAfterGo)window.itfAfterGo(v)}
 document.querySelectorAll('.nav button').forEach(b=>{if(b.dataset.view)b.onclick=()=>{if(b.dataset.itab&&window.itfSetTab)window.itfSetTab(b.dataset.itab);go(b.dataset.view)}});
 function norm(s){return String(s??'').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/\([^)]*\)/g,' ').replace(/\b(dr|thiru|tmt|selvi|shri|sri|smt|mr|mrs|ms|miss|kumari)\b/g,' ').replace(/[^a-z0-9]/g,' ').replace(/\s+/g,' ').trim()}
 function core(s){return norm(s).split(' ').filter(t=>t.length>1).join(' ')}
@@ -3862,7 +3862,25 @@ var dt=new DataTransfer();(inp.multiple?fs:[fs[0]]).forEach(function(f){dt.items
 /* ---- Personal Register: K1 / K2 seats + Reminder ---- */
 (function(){
 var CATS=['PDL 137','PDL 275','AISGIS','SGSP RTI','SGSP COURT CASE','SGSP CM CELL','SGSP IP','OTHERS'];
-var S={seat:'K1',tab:'entry',mode:'manual',q:''};
+var S={seat:'K1',tab:'entry',mode:'manual',q:'',max:200};
+var TYPES=['FILE','LINK FILE','PDL'],STAT=['Active file','Closed file'];
+var HEAD=['S.NO','TAPAL RECEIVED DATE','TAPAL NUMBER','SUBJECT','CATEGORY','FILE / LINK FILE / PDL','SOURCE TAPAL NO. (IF LINKED)','ACTION DATE','NEXT ACTION DATE','STATUS'];
+function key(v){return String(v==null?'':v).toUpperCase().replace(/[^A-Z0-9]/g,'')}
+function pick(list,v){return list.filter(function(x){return key(x)===key(v)})[0]||''}
+function subj(v){var s=String(v==null?'':v).trim();return /^(137|275)(\.0)?$/.test(s)?'PDL '+parseInt(s,10):s}
+/* old-style sheet: loans are always left out; K1 keeps only AISGIS, SGSP, PDL 137, PDL 275 */
+function wanted(seat,s){var u=s.toUpperCase(),k=key(s);if(/\bLOANS?\b|\bHBA\b|TWO\s*WHEELER|HOUSE\s*BUILDING/.test(u))return false;return seat!=='K1'||/AISGIS|GISAIS|SGSP|^PDL(137|275)(?!\d)/.test(k)}
+function template(){var seat=S.seat,wb=new ExcelJS.Workbook(),ws=wb.addWorksheet(seat,{views:[{state:'frozen',ySplit:1}]}),ls=wb.addWorksheet('Lists'),C=cats();ls.state='hidden';
+ C.forEach(function(c,i){ls.getCell(i+1,1).value=c});
+ ws.columns=HEAD.map(function(h,i){return {header:h,width:[8,22,18,60,22,24,30,16,20,15][i]}});
+ ws.getRow(1).eachCell(function(c){c.font={name:'Arial',bold:true,color:{argb:'FFFFFFFF'}};c.fill={type:'pattern',pattern:'solid',fgColor:{argb:'FF1F4E78'}};c.alignment={vertical:'middle',wrapText:true}});
+ var dv=function(f){return {type:'list',allowBlank:true,formulae:[f],showErrorMessage:true}};
+ for(var r=2;r<=1001;r++){var row=ws.getRow(r);row.font={name:'Arial'};
+  row.getCell(1).value={formula:'IF(C'+r+'="","",ROW()-1)',result:''};
+  row.getCell(9).value={formula:'IF(H'+r+'="","",H'+r+'+30)',result:''};
+  [2,8,9].forEach(function(c){row.getCell(c).numFmt='dd-mm-yyyy'});row.getCell(3).numFmt='@';row.getCell(7).numFmt='@';
+  row.getCell(5).dataValidation=dv('Lists!$A$1:$A$'+C.length);row.getCell(6).dataValidation=dv('"'+TYPES.join(',')+'"');row.getCell(10).dataValidation=dv('"'+STAT.join(',')+'"')}
+ wb.xlsx.writeBuffer().then(function(b){var a=document.createElement('a');a.href=URL.createObjectURL(new Blob([b]));a.download=seat+'_Tapal_Entry_Template.xlsx';document.body.appendChild(a);a.click();a.remove()}).catch(function(e){note('Template download failed: '+e.message)})}
 function g(i){return document.getElementById(i)}
 function E(s){return String(s==null?'':s).replace(/[&<>"]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]})}
 function note(t){if(typeof notify==='function')notify(t)}
@@ -3885,27 +3903,47 @@ function table(h,body){return '<div class="tablewrap"><table><thead><tr>'+h.map(
 function wrap(t){return '<div style="white-space:normal;min-width:200px">'+E(t)+'</div>'}
 function opts(list,v){return list.map(function(c){return '<option'+(c===v?' selected':'')+'>'+E(c)+'</option>'}).join('')}
 function fileTable(list,seat){var h=['S.NO'].concat(seat?['SEAT']:[],['FILE / LINK FILE / PDL','FIRST RECEIVED','SUBJECT','CATEGORY','TAPALS','ACTION DATE','NEXT ACTION DATE']);return table(h,list.map(function(f,i){return [i+1].concat(seat?[f.seat]:[],[E(f.no),fd(f.date),wrap(f.subject),E(f.cat),f.count,fd(f.action),fd(f.next)])}))}
-function top(){var h='';if(S.tab==='entry'){if(!can())h='<div class="notice info">View only. Admins can add or change entries.</div>';else{h='<div class="panel"><div class="prbar"><button type="button" class="prchip'+(S.mode==='manual'?' on':'')+'" data-mode="manual">Manual entry</button><button type="button" class="prchip'+(S.mode==='excel'?' on':'')+'" data-mode="excel">Fetch from Excel</button></div>';
- h+=S.mode==='excel'?'<div class="prbar"><input type="file" id="prFile" accept=".xlsx,.xls,.csv"><button type="button" class="btn primary" data-fetch>Fetch data</button></div><p class="small">Excel headings: S.NO, TAPAL RECEIVED DATE, TAPAL NUMBER, SUBJECT, CATEGORY</p>':'<div class="prbar"><label>Received date <input type="date" id="prD"></label><input id="prN" placeholder="Tapal number"><input id="prS" placeholder="Subject" style="flex:1 1 240px"><select id="prC">'+opts(cats())+'</select><button type="button" class="btn" data-cat>＋ Add category</button><button type="button" class="btn primary" data-add>Save entry</button></div>';h+='</div>'}
+function top(){var h='';if(S.tab==='entry'){if(!can())h='<div class="notice info">View only. Admins can add or change entries.</div><div class="prbar"><button type="button" class="btn" data-tpl style="margin-left:auto">⬇ '+S.seat+' blank template</button></div>';else{h='<div class="panel"><div class="prbar"><button type="button" class="btn" data-tpl style="margin-left:auto;order:9">⬇ '+S.seat+' blank template</button><button type="button" class="prchip'+(S.mode==='manual'?' on':'')+'" data-mode="manual">Manual entry</button><button type="button" class="prchip'+(S.mode==='excel'?' on':'')+'" data-mode="excel">Fetch from Excel</button></div>';
+ h+=S.mode==='excel'?'<div class="prbar"><input type="file" id="prFile" accept=".xlsx,.xls,.csv"><button type="button" class="btn primary" data-fetch>Fetch data</button></div><p class="small">Reads the '+S.seat+' sheet. Upload your tapal register or the filled blank template.</p>':'<div class="prbar"><label>Received date <input type="date" id="prD"></label><input id="prN" placeholder="Tapal number"><input id="prS" placeholder="Subject" style="flex:1 1 240px"><select id="prC">'+opts(cats())+'</select><button type="button" class="btn" data-cat>＋ Add category</button><button type="button" class="btn primary" data-add>Save entry</button></div>';h+='</div>'}
  h+='<div class="prbar"><input type="search" id="prQ" placeholder="Search number or subject" value="'+E(S.q)+'" style="flex:1 1 220px"></div>'}
  g('prTop').innerHTML=h}
 function list(){var h='',k=S.seat;
  if(S.seat==='REM'){var today=ymd(new Date()),due=[];['K1','K2'].forEach(function(x){active(x).forEach(function(f){if(f.next&&f.next<=today){f.seat=x;due.push(f)}})});due.sort(function(a,b){return a.next.localeCompare(b.next)});h='<p class="small">Active files whose next action date is today or already over: '+due.length+'</p>'+fileTable(due,true)}
  else if(S.tab==='files'||S.tab==='arrear'){var L=active(k);if(S.tab==='arrear')L=L.filter(function(f){return older3(f.date)});h='<p class="small">'+(S.tab==='files'?'Active files: ':'Active files older than 3 months: ')+L.length+'</p>'+fileTable(L)}
  else if(S.tab==='abs'){var F=files(k),tot=[0,0,0,0],b=[];cats().forEach(function(c){var x=F.filter(function(f){return f.cat===c});if(!x.length)return;var op=x.filter(function(f){return f.status!=='Closed file'}),v=[x.length,op.length,x.length-op.length,op.filter(function(f){return older3(f.date)}).length];v.forEach(function(n,i){tot[i]+=n});b.push([E(c)].concat(v))});if(b.length)b.push(['<b>TOTAL</b>'].concat(tot));h=table(['CATEGORY','TOTAL FILES','ACTIVE','CLOSED','ARREAR'],b)}
- else{var R=rows(k),q=S.q.toLowerCase(),off=can()?'':' disabled',M=R.filter(function(r){return !q||(r.no+' '+r.subject+' '+r.link).toLowerCase().indexOf(q)>-1}).reverse();
+ else{var R=rows(k),q=S.q.toLowerCase(),off=can()?'':' disabled',M=R.filter(function(r){return !q||(r.no+' '+r.subject+' '+r.link+' '+r.cat).toLowerCase().indexOf(q)>-1}).reverse();
   var inp=function(r,f,type){return '<input type="'+type+'" data-id="'+r.id+'" data-f="'+f+'" value="'+E(r[f])+'"'+off+'>'},sel=function(r,f,l){return '<select data-id="'+r.id+'" data-f="'+f+'"'+off+'>'+opts(l,r[f])+'</select>'};
-  h='<p class="small">'+M.length+' entries'+(M.length>200?' · showing latest 200, use search':'')+'</p>'+table(['S.NO','TAPAL RECEIVED DATE','TAPAL NUMBER','SUBJECT','CATEGORY','FILE / LINK FILE / PDL','ACTION DATE','NEXT ACTION DATE','STATUS',''],M.slice(0,200).map(function(r,i){return [i+1,fd(r.date),E(r.no),wrap(r.subject),sel(r,'cat',cats()),inp(r,'link','text'),inp(r,'action','date'),fd(plus30(r.action)),sel(r,'status',['Active file','Closed file']),can()?'<button type="button" class="btn" data-del="'+r.id+'">✕</button>':'']}))}
+  h='<p class="small">'+M.length+' entries'+(M.length>S.max?' · showing latest '+S.max:'')+'</p>'+table(['S.NO','TAPAL RECEIVED DATE','TAPAL NUMBER','SUBJECT','CATEGORY','FILE / LINK FILE / PDL','SOURCE TAPAL NO. (IF LINKED)','ACTION DATE','NEXT ACTION DATE','STATUS',''],M.slice(0,S.max).map(function(r){return [R.indexOf(r)+1,fd(r.date),E(r.no),wrap(r.subject),sel(r,'cat',cats()),sel(r,'type',[''].concat(TYPES)),inp(r,'link','text'),inp(r,'action','date'),fd(plus30(r.action)),sel(r,'status',STAT),can()?'<button type="button" class="btn" data-del="'+r.id+'">✕</button>':'']}))+(M.length>S.max?'<div class="prbar"><button type="button" class="btn" data-more>Show more</button></div>':'')}
  g('prList').innerHTML=h}
 function draw(){var rem=S.seat==='REM';g('prSub').innerHTML=rem?'':[['entry','TAPAL ENTRY'],['files','FILES'],['arrear','ARREAR PR'],['abs','ABSTRACT']].map(function(t,i){return '<button type="button" data-sub="'+t[0]+'" class="'+(S.tab===t[0]?'active':'')+'">'+(i<2?S.seat+' ':'')+t[1]+'</button>'}).join('');if(rem)g('prTop').innerHTML='';else top();list();nav()}
 function nav(){var on=g('personal').classList.contains('active');document.querySelectorAll('.nav button[data-ptab]').forEach(function(b){b.classList.toggle('active',on&&b.dataset.ptab===S.seat)});var gr=g('grpPR'),a=gr.querySelector('button.active');gr.classList.toggle('hasactive',!!a);if(a)gr.classList.remove('collapsed')}
-function add(d,no,subject,cat){if(rows(S.seat).some(function(r){return r.no===no&&r.date===d}))return false;rows(S.seat).push({id:Date.now().toString(36)+Math.random().toString(36).slice(2,7),date:d,no:no,subject:subject,cat:addCat(cat)||'OTHERS',link:'',action:'',status:'Active file'});return true}
-function fetchXl(){var f=g('prFile').files[0],seat=S.seat;if(!f)return note('Choose an Excel file first.');f.arrayBuffer().then(function(buf){var wb=XLSX.read(buf,{type:'array',raw:true}),name=wb.SheetNames.filter(function(n){return n.trim().toUpperCase()===seat})[0]||wb.SheetNames[0],data=XLSX.utils.sheet_to_json(wb.Sheets[name],{header:1,defval:''}),ix,last='',n=0,skip=0;S.seat=seat;
- data.forEach(function(r){if(!ix){var h=Array.from(r,function(c){return String(c||'').toUpperCase().replace(/[^A-Z]/g,'')}),x={d:h.indexOf('TAPALRECEIVEDDATE'),n:h.indexOf('TAPALNUMBER'),s:h.indexOf('SUBJECT'),c:h.indexOf('CATEGORY')};if(x.d>-1&&x.n>-1&&x.s>-1)ix=x;return}var d=date(r[ix.d]),no=String(r[ix.n]).trim();if(String(r[ix.d]).trim())last=d;if(!no)return;if(!last||!add(last,no,String(r[ix.s]).trim(),r[ix.c]))skip++;else n++});
- if(!ix)return note('Headings not found. Need TAPAL RECEIVED DATE, TAPAL NUMBER, SUBJECT.');if(n)save();note(n+' entries added, '+skip+' skipped (duplicate or bad date).');draw()}).catch(function(e){note('Could not read file: '+e.message)})}
+function add(d,no,subject,cat){if(rows(S.seat).some(function(r){return r.no===no&&r.date===d}))return false;rows(S.seat).push({id:Date.now().toString(36)+Math.random().toString(36).slice(2,7),date:d,no:no,subject:subject,cat:addCat(cat)||'OTHERS',type:'',link:'',action:'',status:'Active file'});return true}
+function importRows(seat,data){var ix,last='',n=0,up=0,skip=0,out=0,bad=0,have={};
+ rows(seat).forEach(function(r){have[r.no+'|'+r.date]=r});
+ data.forEach(function(r){
+  if(!ix){var h=Array.from(r,key),col=function(){for(var i=0;i<arguments.length;i++){var j=h.indexOf(arguments[i]);if(j>-1)return j}return -1};
+   var x={d:col('TAPALRECEIVEDDATE','TAPALDATE','DATE'),n:col('TAPALNUMBER','TAPALNO','NUMBER'),s:col('SUBJECT','SUB'),c:col('CATEGORY'),t:col('FILELINKFILEPDL'),l:col('SOURCETAPALNOIFLINKED','SOURCETAPALNO'),a:col('ACTIONDATE'),st:col('STATUS')};
+   if(x.d>-1&&x.n>-1&&x.s>-1)ix=x;return}
+  var cell=function(i){return i<0||r[i]==null?'':String(r[i]).trim()},no=cell(ix.n),dt=cell(ix.d);
+  if(dt)last=date(r[ix.d]);if(!no)return;
+  var su=subj(cell(ix.s));if(ix.c<0&&!wanted(seat,su)){out++;return}
+  if(!last){bad++;return}
+  var v={cat:cell(ix.c)?addCat(cell(ix.c)):'',type:pick(TYPES,cell(ix.t)),link:cell(ix.l),action:ix.a<0?'':date(r[ix.a]),status:pick(STAT,cell(ix.st))},old=have[no+'|'+last];
+  if(old){var ch=false;if(su&&old.subject!==su){old.subject=su;ch=true}Object.keys(v).forEach(function(f){if(v[f]&&old[f]!==v[f]){old[f]=v[f];ch=true}});if(ch)up++;else skip++;return}
+  var e={id:Date.now().toString(36)+Math.random().toString(36).slice(2,7),date:last,no:no,subject:su,cat:v.cat||'OTHERS',type:v.type,link:v.link,action:v.action,status:v.status||'Active file'};
+  rows(seat).push(e);have[no+'|'+last]=e;n++});
+ return ix?{n:n,up:up,skip:skip,out:out,bad:bad}:null}
+function fetchXl(){var f=g('prFile').files[0],seat=S.seat;if(!f)return note('Choose an Excel file first.');f.arrayBuffer().then(function(buf){var wb=XLSX.read(buf,{type:'array',raw:true}),names=wb.SheetNames,name=names.filter(function(n){return n.trim().toUpperCase()===seat})[0];
+ if(!name&&names.length===1&&!/^K[12]$/i.test(names[0].trim()))name=names[0];
+ if(!name)return note('Sheet "'+seat+'" not found in this file.');
+ var x=importRows(seat,XLSX.utils.sheet_to_json(wb.Sheets[name],{header:1,defval:''}));
+ if(!x)return note('Headings not found. Need Date, Number and Sub (or use the template).');
+ if(x.n||x.up)save();S.max=200;note(x.n+' added, '+x.up+' updated, '+x.skip+' unchanged, '+x.out+' other subjects left out, '+x.bad+' bad date.');draw()}).catch(function(e){note('Could not read file: '+e.message)})}
 function init(){var sec=g('personal');
  sec.addEventListener('click',function(ev){var t=ev.target.closest('button');if(!t)return;var d=t.dataset;
   if(d.sub){S.tab=d.sub;S.q='';draw()}else if(d.mode){S.mode=d.mode;top()}
+  else if(t.hasAttribute('data-tpl'))template();
+  else if(t.hasAttribute('data-more')){S.max+=500;list()}
   else if(!can())return;
   else if(t.hasAttribute('data-fetch'))fetchXl();
   else if(t.hasAttribute('data-cat')){var c=addCat(prompt('New category name'));if(c){save();g('prC').innerHTML=opts(cats(),c);list()}}

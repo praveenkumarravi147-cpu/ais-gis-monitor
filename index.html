@@ -3863,6 +3863,7 @@ var dt=new DataTransfer();(inp.multiple?fs:[fs[0]]).forEach(function(f){dt.items
 (function(){
 var CATS=['PDL 137','PDL 275','AISGIS','SGSP RTI','SGSP COURT CASE','SGSP CM CELL','SGSP IP','OTHERS'];
 var S={seat:'K1',tab:'entry',mode:'manual',q:'',max:200};
+var GS={msg:{},busy:{}};
 var TYPES=['FILE','LINK FILE','PDL'],STAT=['Active file','Closed file'];
 var HEAD=['S.NO','TAPAL RECEIVED DATE','TAPAL NUMBER','SUBJECT','CATEGORY','FILE / LINK FILE / PDL','SOURCE TAPAL NO. (IF LINKED)','ACTION DATE','NEXT ACTION DATE','STATUS'];
 function key(v){return String(v==null?'':v).toUpperCase().replace(/[^A-Z0-9]/g,'')}
@@ -3906,8 +3907,8 @@ function table(h,body){return '<div class="tablewrap"><table><thead><tr>'+h.map(
 function wrap(t){return '<div style="white-space:normal;min-width:200px">'+E(t)+'</div>'}
 function opts(list,v){return list.map(function(c){return '<option'+(c===v?' selected':'')+'>'+E(c)+'</option>'}).join('')}
 function fileTable(list,seat){var h=['S.NO'].concat(seat?['SEAT']:[],['FILE / LINK FILE / PDL','FIRST RECEIVED','SUBJECT','CATEGORY','TAPALS','ACTION DATE','NEXT ACTION DATE']);return table(h,list.map(function(f,i){return [i+1].concat(seat?[f.seat]:[],[E(f.no),fd(f.date),wrap(f.subject),E(f.cat),f.count,fd(f.action),fd(f.next)])}))}
-function top(){var h='';if(S.tab==='entry'){if(!can())h='<div class="notice info">View only. Admins can add or change entries.</div><div class="prbar"><button type="button" class="btn" data-tpl style="margin-left:auto">⬇ '+S.seat+' blank template</button></div>';else{h='<div class="panel"><div class="prbar"><button type="button" class="btn" data-tpl style="margin-left:auto;order:9">⬇ '+S.seat+' blank template</button><button type="button" class="prchip'+(S.mode==='manual'?' on':'')+'" data-mode="manual">Manual entry</button><button type="button" class="prchip'+(S.mode==='excel'?' on':'')+'" data-mode="excel">Fetch from Excel</button></div>';
- h+=S.mode==='excel'?'<div class="prbar"><input type="file" id="prFile" accept=".xlsx,.xls,.csv"><button type="button" class="btn primary" data-fetch>Fetch data</button></div><p class="small">Reads the '+S.seat+' sheet. Upload your tapal register or the filled blank template.</p>':'<div class="prbar"><label>Received date <input type="date" id="prD"></label><input id="prN" placeholder="Tapal number"><input id="prS" placeholder="Subject" style="flex:1 1 240px"><select id="prC">'+opts(cats())+'</select><button type="button" class="btn" data-cat>＋ Add category</button><button type="button" class="btn primary" data-add>Save entry</button></div>';h+='</div>'}
+function top(){var h='';if(S.tab==='entry'){if(!can())h='<div class="notice info">View only. Admins can add or change entries.</div><div class="prbar"><button type="button" class="btn" data-tpl style="margin-left:auto">⬇ '+S.seat+' blank template</button></div>';else{h='<div class="panel"><div class="prbar"><button type="button" class="btn" data-tpl style="margin-left:auto;order:9">⬇ '+S.seat+' blank template</button><button type="button" class="prchip'+(S.mode==='manual'?' on':'')+'" data-mode="manual">Manual entry</button><button type="button" class="prchip'+(S.mode==='excel'?' on':'')+'" data-mode="excel">Fetch from Excel</button><button type="button" class="prchip'+(S.mode==='gsheet'?' on':'')+'" data-mode="gsheet">Fetch from Google Sheet</button><button type="button" class="btn" data-delall style="order:8;margin-left:auto">🗑 Delete all '+S.seat+' entries</button></div>';
+ h+=S.mode==='gsheet'?gsUI():S.mode==='excel'?'<div class="prbar"><input type="file" id="prFile" accept=".xlsx,.xls,.csv"><button type="button" class="btn primary" data-fetch>Fetch data</button></div><p class="small">Reads the '+S.seat+' sheet. Upload your tapal register or the filled blank template.</p>':'<div class="prbar"><label>Received date <input type="date" id="prD"></label><input id="prN" placeholder="Tapal number"><input id="prS" placeholder="Subject" style="flex:1 1 240px"><select id="prC">'+opts(cats())+'</select><button type="button" class="btn" data-cat>＋ Add category</button><button type="button" class="btn primary" data-add>Save entry</button></div>';h+='</div>'}
  h+='<div class="prbar"><input type="search" id="prQ" placeholder="Search number or subject" value="'+E(S.q)+'" style="flex:1 1 220px"></div>'}
  g('prTop').innerHTML=h}
 function list(){var h='',k=S.seat;
@@ -3921,27 +3922,67 @@ function list(){var h='',k=S.seat;
 function draw(){var rem=S.seat==='REM';g('prSub').innerHTML=rem?'':[['entry','TAPAL ENTRY'],['files','FILES'],['arrear','ARREAR PR'],['closed','CLOSED FILES'],['abs','ABSTRACT']].map(function(t,i){return '<button type="button" data-sub="'+t[0]+'" class="'+(S.tab===t[0]?'active':'')+'">'+(i<2||t[0]==='closed'?S.seat+' ':'')+t[1]+'</button>'}).join('');if(rem)g('prTop').innerHTML='';else top();list();nav()}
 function nav(){var on=g('personal').classList.contains('active');document.querySelectorAll('.nav button[data-ptab]').forEach(function(b){b.classList.toggle('active',on&&b.dataset.ptab===S.seat)});var gr=g('grpPR'),a=gr.querySelector('button.active');gr.classList.toggle('hasactive',!!a);if(a)gr.classList.remove('collapsed')}
 function add(d,no,subject,cat){if(rows(S.seat).some(function(r){return r.no===no&&r.date===d}))return false;rows(S.seat).push({id:Date.now().toString(36)+Math.random().toString(36).slice(2,7),date:d,no:no,subject:subject,cat:addCat(cat)||'OTHERS',type:'',link:'',action:'',status:'Active file'});return true}
-function importRows(seat,data){var ix,last='',n=0,up=0,skip=0,out=0,bad=0,have={};
- rows(seat).forEach(function(r){have[r.no+'|'+r.date]=r});
- data.forEach(function(r){
+function newId(){return Date.now().toString(36)+Math.random().toString(36).slice(2,7)}
+function exKeys(seat){var c={},m={};rows(seat).forEach(function(r){var k0=r.no+'|'+r.date;c[k0]=(c[k0]||0)+1;m[k0+'|'+c[k0]]=r});return m}
+/* reads sheet rows; every row with a tapal number is kept (same number+date twice = two entries, nothing silently merged) */
+function parseRows(seat,data){var ix,last='',list=[],occ={},st={nonum:[],filt:0,bad:[]};
+ data.forEach(function(r,ri){
   if(!ix){var h=Array.from(r,key),col=function(){for(var i=0;i<arguments.length;i++){var j=h.indexOf(arguments[i]);if(j>-1)return j}return -1};
    var x={d:col('TAPALRECEIVEDDATE','TAPALDATE','DATE'),n:col('TAPALNUMBER','TAPALNO','NUMBER'),s:col('SUBJECT','SUB'),c:col('CATEGORY'),t:col('FILELINKFILEPDL'),l:col('SOURCETAPALNOIFLINKED','SOURCETAPALNO'),a:col('ACTIONDATE'),st:col('STATUS')};
    if(x.d>-1&&x.n>-1&&x.s>-1)ix=x;return}
   var cell=function(i){return i<0||r[i]==null?'':String(r[i]).trim()},no=cell(ix.n),dt=cell(ix.d);
-  if(dt)last=date(r[ix.d]);if(!no)return;
-  var su=subj(cell(ix.s));if(ix.c<0&&!wanted(seat,su)){out++;return}
-  if(!last){bad++;return}
-  var v={cat:cell(ix.c)?addCat(cell(ix.c)):'',type:pick(TYPES,cell(ix.t)),link:cell(ix.l),action:ix.a<0?'':date(r[ix.a]),status:pick(STAT,cell(ix.st))},old=have[no+'|'+last];
-  if(old){var ch=false;if(su&&old.subject!==su){old.subject=su;ch=true}Object.keys(v).forEach(function(f){if((v[f]||(f==='status'&&cell(ix.st)))&&old[f]!==v[f]){old[f]=v[f];ch=true}});if(ch)up++;else skip++;return}
-  var e={id:Date.now().toString(36)+Math.random().toString(36).slice(2,7),date:last,no:no,subject:su,cat:v.cat||'OTHERS',type:v.type,link:v.link,action:v.action,status:v.status};
-  rows(seat).push(e);have[no+'|'+last]=e;n++});
- return ix?{n:n,up:up,skip:skip,out:out,bad:bad}:null}
+  if(dt)last=date(r[ix.d]);
+  if(!no){if(r.some(function(v){return String(v==null?'':v).trim()}))st.nonum.push(ri+1);return}
+  var su=subj(cell(ix.s));if(ix.c<0&&!wanted(seat,su)){st.filt++;return}
+  if(!last){st.bad.push(ri+1);return}
+  var k0=no+'|'+last;occ[k0]=(occ[k0]||0)+1;
+  list.push({key:k0+'|'+occ[k0],date:last,no:no,subject:su,cat:cell(ix.c)?addCat(cell(ix.c)):'',type:pick(TYPES,cell(ix.t)),link:cell(ix.l),action:ix.a<0?'':date(r[ix.a]),status:pick(STAT,cell(ix.st))})});
+ return ix?{list:list,st:st}:null}
+function report(x){var s=x.st,m=x.n+' added, '+x.up+' updated, '+x.skip+' unchanged';
+ if(s.nonum.length)m+=' | '+s.nonum.length+' rows had NO tapal number, not imported (sheet rows '+s.nonum.slice(0,8).join(', ')+(s.nonum.length>8?' …':'')+')';
+ if(s.filt)m+=' | '+s.filt+' other-subject rows left out';
+ if(s.bad.length)m+=' | '+s.bad.length+' rows with unreadable date (rows '+s.bad.slice(0,8).join(', ')+(s.bad.length>8?' …':'')+')';
+ return m+'.'}
+function importRows(seat,data){var P=parseRows(seat,data);if(!P)return null;var ek=exKeys(seat),n=0,up=0,skip=0;
+ P.list.forEach(function(e){var old=ek[e.key];
+  if(old){var ch=false;if(e.subject&&old.subject!==e.subject){old.subject=e.subject;ch=true}
+   ['cat','type','link','action','status'].forEach(function(f){if(e[f]&&old[f]!==e[f]){old[f]=e[f];ch=true}});if(ch)up++;else skip++;return}
+  var o={id:newId(),date:e.date,no:e.no,subject:e.subject,cat:e.cat||'OTHERS',type:e.type,link:e.link,action:e.action,status:e.status};
+  rows(seat).push(o);ek[e.key]=o;n++});
+ return {n:n,up:up,skip:skip,st:P.st}}
+/* Google Sheet = master: the seat's entries are replaced by the sheet rows (ids kept for unchanged rows) */
+function mirror(seat,data){var P=parseRows(seat,data);if(!P)return {err:'Headings not found. The sheet needs Date, Number and Sub columns.'};
+ if(!P.list.length&&rows(seat).length)return {err:'Sheet gave 0 entries, so existing data was kept.'};
+ var ek=exKeys(seat),before=JSON.stringify(rows(seat)),nr=P.list.map(function(e){var old=ek[e.key];return {id:old?old.id:newId(),date:e.date,no:e.no,subject:e.subject,cat:e.cat||'OTHERS',type:e.type,link:e.link,action:e.action,status:e.status}});
+ var ch=JSON.stringify(nr)!==before;if(ch)T()[seat]=nr;return {changed:ch,count:nr.length,st:P.st}}
+function csv(t){var R=[],r=[],f='',q=false,i=0,c;t=t.replace(/^\uFEFF/,'');
+ for(;i<t.length;i++){c=t[i];if(q){if(c==='"'){if(t[i+1]==='"'){f+='"';i++}else q=false}else f+=c}
+  else if(c==='"')q=true;else if(c===','){r.push(f);f=''}
+  else if(c==='\n'||c==='\r'){if(c==='\r'&&t[i+1]==='\n')i++;r.push(f);R.push(r);r=[];f=''}else f+=c}
+ if(f!==''||r.length){r.push(f);R.push(r)}return R}
+function gsUrl(link,seat){var m=/\/spreadsheets\/d\/([\w-]+)/.exec(link||'');return m?'https://docs.google.com/spreadsheets/d/'+m[1]+'/gviz/tq?tqx=out:csv&sheet='+encodeURIComponent(seat)+'&_='+Date.now():''}
+function gsStatus(){var el=g('prGSt');if(el)el.textContent=GS.msg[S.seat]||''}
+function gsSync(seat,link,silent){var url=gsUrl(link,seat);if(!url){if(!silent)note('This is not a valid Google Sheet link.');return Promise.resolve()}
+ if(GS.busy[seat])return Promise.resolve();GS.busy[seat]=true;
+ return fetch(url,{cache:'no-store'}).then(function(r){if(!r.ok)throw new Error('Could not open the sheet (HTTP '+r.status+'). Check sharing is "Anyone with the link" and a sheet named '+seat+' exists.');return r.text()})
+ .then(function(txt){if(/^\s*<(!doctype|html)/i.test(txt))throw new Error('Sheet is not public. Set sharing to "Anyone with the link – Viewer".');
+  var x=mirror(seat,csv(txt));if(x.err)throw new Error(x.err);if(x.changed)save();
+  var s=x.st;GS.msg[seat]=new Date().toLocaleTimeString()+' · '+x.count+' entries synced'+(s.nonum.length?' · '+s.nonum.length+' rows without tapal number skipped (rows '+s.nonum.slice(0,6).join(', ')+')':'')+(s.bad.length?' · '+s.bad.length+' rows with bad date (rows '+s.bad.slice(0,6).join(', ')+')':'')+(s.filt?' · '+s.filt+' other-subject rows left out':'');
+  if(x.changed)list();gsStatus();if(!silent)note(GS.msg[seat])})
+ .catch(function(e){GS.msg[seat]='⚠ '+e.message;gsStatus();if(!silent)note(e.message)})
+ .then(function(){GS.busy[seat]=false})}
+function gsTick(){if(document.hidden||!can()||!g('personal').classList.contains('active'))return;
+ (S.seat==='REM'?['K1','K2']:[S.seat]).forEach(function(k){var c=(T().gs||{})[k];if(c&&c.auto&&c.link)gsSync(k,c.link,true)})}
+function gsUI(){var c=(T().gs||{})[S.seat]||{};
+ return '<div class="prbar"><input id="prGL" type="url" placeholder="Paste Google Sheet link (Anyone with the link – Viewer)" value="'+E(c.link||'')+'" style="flex:1 1 320px"><button type="button" class="btn primary" data-gfetch>Fetch from Google Sheet</button>'+(c.link?'<button type="button" class="btn" data-gstop>Remove saved link</button>':'')+'</div>'
+ +'<div class="prbar"><label><input type="checkbox" id="prGA"'+(c.auto!==false?' checked':'')+'> Save this link and auto-fetch every 20 seconds (changes in the sheet show here)</label></div>'
+ +'<p class="small">Reads the sheet named "'+S.seat+'" inside your Google Sheet. The sheet is the master: this page shows exactly the sheet rows.</p><p class="small" id="prGSt">'+E(GS.msg[S.seat]||'')+'</p>'}
 function fetchXl(){var f=g('prFile').files[0],seat=S.seat;if(!f)return note('Choose an Excel file first.');f.arrayBuffer().then(function(buf){var wb=XLSX.read(buf,{type:'array',raw:true}),names=wb.SheetNames,name=names.filter(function(n){return n.trim().toUpperCase()===seat})[0];
  if(!name&&names.length===1&&!/^K[12]$/i.test(names[0].trim()))name=names[0];
  if(!name)return note('Sheet "'+seat+'" not found in this file.');
  var x=importRows(seat,XLSX.utils.sheet_to_json(wb.Sheets[name],{header:1,defval:''}));
  if(!x)return note('Headings not found. Need Date, Number and Sub (or use the template).');
- if(x.n||x.up)save();S.max=200;note(x.n+' added, '+x.up+' updated, '+x.skip+' unchanged, '+x.out+' other subjects left out, '+x.bad+' bad date.');draw()}).catch(function(e){note('Could not read file: '+e.message)})}
+ if(x.n||x.up)save();S.max=200;note(report(x));draw()}).catch(function(e){note('Could not read file: '+e.message)})}
 function init(){var sec=g('personal');
  sec.addEventListener('click',function(ev){var t=ev.target.closest('button');if(!t)return;var d=t.dataset;
   if(d.sub){S.tab=d.sub;S.q='';draw()}else if(d.mode){S.mode=d.mode;top()}
@@ -3949,13 +3990,17 @@ function init(){var sec=g('personal');
   else if(t.hasAttribute('data-more')){S.max+=500;list()}
   else if(!can())return;
   else if(t.hasAttribute('data-fetch'))fetchXl();
+  else if(t.hasAttribute('data-gfetch')){var gl=g('prGL').value.trim(),seat=S.seat;if(!gsUrl(gl,seat))return note('Paste a valid Google Sheet link.');var T0=T();if(!T0.gs)T0.gs={};if(g('prGA').checked)T0.gs[seat]={link:gl,auto:true};else delete T0.gs[seat];save();gsSync(seat,gl,false)}
+  else if(t.hasAttribute('data-gstop')){if(T().gs)delete T().gs[S.seat];save();GS.msg[S.seat]='';top();note('Saved link removed. Auto-fetch stopped.')}
+  else if(t.hasAttribute('data-delall')){var cnt=rows(S.seat).length,on=((T().gs||{})[S.seat]||{}).auto;if(!cnt)return note('No entries to delete.');if(!confirm('Delete ALL '+cnt+' '+S.seat+' tapal entries? This cannot be undone.'+(on?'\n\nGoogle Sheet auto-fetch is ON for this seat and will be turned off.':'')))return;if((prompt('Type DELETE to confirm')||'').trim().toUpperCase()!=='DELETE')return note('Cancelled. Nothing deleted.');T()[S.seat]=[];if(on)T().gs[S.seat].auto=false;save();S.max=200;draw();note('All '+S.seat+' entries deleted.')}
   else if(t.hasAttribute('data-cat')){var c=addCat(prompt('New category name'));if(c){save();g('prC').innerHTML=opts(cats(),c);list()}}
   else if(t.hasAttribute('data-add')){var dt=g('prD').value,no=g('prN').value.trim(),su=g('prS').value.trim();if(!dt||!no||!su)return note('Enter date, tapal number and subject.');if(!add(dt,no,su,g('prC').value))return note('This tapal is already entered.');save();top();list()}
   else if(d.del&&confirm('Delete this tapal entry?')){T()[S.seat]=rows(S.seat).filter(function(r){return r.id!==d.del});save();list()}});
  sec.addEventListener('input',function(ev){if(ev.target.id==='prQ'){S.q=ev.target.value.trim();list()}});
  sec.addEventListener('change',function(ev){var t=ev.target;if(!t.dataset.id||!can())return;var r=rows(S.seat).filter(function(x){return x.id===t.dataset.id})[0];if(!r)return;r[t.dataset.f]=t.value.trim();save();if(t.dataset.f==='action')list()});
  document.querySelectorAll('.nav button[data-ptab]').forEach(function(b){b.onclick=function(){S.seat=b.dataset.ptab;S.tab='entry';S.q='';go('personal');draw()}});
- var prev=window.itfAfterGo;window.itfAfterGo=function(v){if(prev)prev.apply(this,arguments);if(v==='personal')draw();else nav()};
+ setInterval(gsTick,20000);window.addEventListener('focus',gsTick);
+ var prev=window.itfAfterGo;window.itfAfterGo=function(v){if(prev)prev.apply(this,arguments);if(v==='personal'){draw();gsTick()}else nav()};
  var all=window.renderAll;window.renderAll=function(){all.apply(this,arguments);if(sec.classList.contains('active'))draw()}}
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',init);else init();
 })();

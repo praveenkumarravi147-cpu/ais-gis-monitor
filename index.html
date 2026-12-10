@@ -565,6 +565,7 @@ html.dark-mode #personal .btn.mon.primary{background:#3a4558;color:#fff}
 #personal .btn.dl-f{background:#4b6b57;border-color:#3a5545}
 #personal .btn.dl-a{background:#9a7552;border-color:#7d5d40}
 #personal .btn.dl-m{background:#675c85;border-color:#51476b}
+#personal .pra th:first-child,html.dark-mode #personal .pra th:first-child{background:transparent;color:var(--ink)}
 #personal .btn.dl-f:hover,#personal .btn.dl-a:hover,#personal .btn.dl-m:hover{filter:brightness(1.07)}
 /* PR abstract */
 #personal .pra{border:1px solid var(--gsb);border-radius:0}
@@ -572,11 +573,11 @@ html.dark-mode #personal .btn.mon.primary{background:#3a4558;color:#fff}
 #personal .pra th{position:sticky;top:0;font-size:calc(17px*var(--fs,1));font-weight:900;padding:10px 8px;text-align:center!important}
 #personal .pra th{background:#2f4660}#personal .pra th.h1{background:#7d4a4a}#personal .pra th.h2{background:#8a6446}#personal .pra th.h3{background:#7c6f43}#personal .pra th.h4{background:#4a6e55}#personal .pra th.ht{background:#2f4a66}#personal .pra th.hr{background:#62567c}
 #personal .pra td{font-size:calc(18px*var(--fs,1));font-weight:700;padding:6px 8px}
-#personal .pra td:first-child{font-size:calc(29px*var(--fs,1));font-weight:900;text-align:center;white-space:nowrap;padding:8px 14px}
+#personal .pra td:first-child{font-size:calc(17px*var(--fs,1));font-weight:900;text-align:center;white-space:nowrap;padding:6px 10px}
 #personal .pra .pn{font-size:calc(18px*var(--fs,1));min-width:52px;padding:3px 12px}
 /* category abstract: double size */
-#personal .catabs table th{font-size:calc(29px*var(--fs,1));font-weight:800;padding:10px 12px}
-#personal .catabs table td{font-size:calc(29px*var(--fs,1));font-weight:800;padding:8px 12px}
+#personal .catabs table th{font-size:calc(14.5px*var(--fs,1));font-weight:800;padding:6px 8px}
+#personal .catabs table td{font-size:calc(14.5px*var(--fs,1));font-weight:800;padding:4px 8px}
 #personal .catabs table td:first-child{text-align:left;font-weight:800}
 #personal .catabs table tr:last-child td{background:rgba(31,78,120,.16);font-weight:900}
 
@@ -4366,6 +4367,7 @@ function init(){var sec=g('personal');
   else if(d.xl){var X0=d.xl;if(X0==='entry')xlEntry(false);else if(X0==='entryall')xlEntry(true);else if(X0==='pra')xlAbs(false);else if(X0==='praall')xlAbs(true);else if(X0==='arr')xlArr(false);else if(X0==='arrall')xlArr(true);else xlDom(X0)}
   else if(d.bkd){var be=(T().backups||[]).filter(function(x){return x.id===d.bkd})[0];if(be)downloadFirestoreFile(be.meta,be.name)}
   else if(t.hasAttribute('data-more')){S.max+=500;list()}
+  else if(d.abs!==undefined||d.ps||d.am||d.fcat!==undefined||['data-absx','data-fclear','data-fadv','data-grp','data-pmx'].some(function(x){return t.hasAttribute(x)}))return;
   else if(!can())return;
   else if(locked(S.seat)&&!(t.hasAttribute('data-gfetch')||t.hasAttribute('data-gstop')||t.hasAttribute('data-hedit')||t.hasAttribute('data-hsave')||t.hasAttribute('data-hreset')||t.hasAttribute('data-bknow')))return note('This seat is fed from Google Sheet, so it cannot be edited here. Change it in the Google Sheet.');
   else if(t.hasAttribute('data-bknow'))bkRun(false)

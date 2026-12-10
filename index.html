@@ -733,11 +733,11 @@ html.dark-mode #personal #prSub button.active,html.dark-mode #personal #prMenu .
 
 <section class="view edit-only" id="backup">
 <div class="panel"><div class="panelhead"><h2>Data backup &amp; restore</h2><span class="pill neutral" id="bkLast">No backup taken on this device</span></div>
-<div class="notice info">Backup saves the <b>entire portal data</b> in one JSON file: master officer register (IAS / IPS / IFS) <b>with the original master Excel files</b>, all monthly uploads, payment records, match reviews, remarks, cross-check notes and the <b>IT FILING records (Form 24G / 24Q)</b>. Keep the file safe (e.g. email to yourself / pen-drive / Drive).</div>
+<div class="notice info">Backup saves the <b>complete portal data</b> of every page in one file, including original master Excel files and settings. Keep the file safe (pen-drive / Drive).</div>
 <div class="cards3" id="bkSummary"></div>
 <div class="grid2">
-<div><h3>1. Download backup</h3><p class="small">Creates a file like <b>AISGIS_Backup_2026-12-05_1030.json</b>.</p><button class="btn primary" onclick="backupData()">↓ Download full backup</button></div>
-<div><h3>2. Restore from backup</h3><p class="small">Select a backup file. Current data will be <b>replaced</b> (a safety copy of current data is downloaded automatically first).</p><label class="drop"><span><strong>Select backup file</strong><small>AISGIS_Backup_….json</small></span><input type="file" id="restoreFile" accept=".json,application/json"></label><div class="small" id="restoreName">No file selected</div><button class="btn dark" onclick="restoreData()">↑ Restore selected backup</button></div>
+<div><h3>1. Download backup</h3><p class="small">Creates a file like <b>Portal_Full_Backup_2026-12-05_1030.json</b>.</p><button class="btn primary" onclick="backupData()">↓ Download full backup</button></div>
+<div><h3>2. Restore from backup</h3><p class="small">Select a backup file. Current data will be <b>replaced</b> (a safety copy of current data is downloaded automatically first).</p><label class="drop"><span><strong>Select backup file</strong><small>Portal_Full_Backup_….json</small></span><input type="file" id="restoreFile" accept=".json,application/json"></label><div class="small" id="restoreName">No file selected</div><button class="btn dark" onclick="restoreData()">↑ Restore selected backup</button></div>
 </div>
 <div class="notice warn"><b>Note:</b> Original monthly-upload Excel files stay in Firebase Storage (their cloud paths are kept in the backup). User Access list (Google accounts / roles) is managed separately and is not part of this backup. The backup file can be large because master Excel files are embedded in it.</div>
 </div></section>
@@ -881,7 +881,7 @@ html.dark-mode #personal #prSub button.active,html.dark-mode #personal #prMenu .
 </div></div>
 <div class="toast" id="toast"></div>
 <div id="zoomBox" role="group" aria-label="Text size"><button type="button" onclick="stZoom(-1)" aria-label="Decrease text size">A−</button><button type="button" id="zoomVal" onclick="stZoom(0)" title="Reset to 115%">115%</button><button type="button" onclick="stZoom(1)" aria-label="Increase text size">A+</button></div>
-<div id="bootScreen" aria-live="polite"><div class="bootbox"><img class="tnemb bootemb" alt="Tamil Nadu Government emblem"><div class="bootbrand"><b>T&amp;A</b></div><h2><b>Refreshing</b></h2><p>Securely syncing your workspace. Your dashboard is being restored…</p><div class="bootspinner"></div></div></div><div class="authscreen" id="authScreen"><div class="authcard"><section class="authvisual"><div class="brandchip"><b>T&amp;A</b> · TAMIL NADU</div><div><h1>GIS Subscription<br>Monitoring Portal</h1><p>Intelligent monitoring for the AIS Group Insurance Scheme. Track monthly subscriptions, reconcile treasury deductions, and review officer-wise records in one secure workspace.</p></div><div class="visualfoot">TREASURIES & ACCOUNTS · TAMIL NADU</div></section><section class="authform"><img class="tnemb authemb" alt="Tamil Nadu Government emblem"><div class="authbrandmark" style="font-size:calc(17px*var(--fs,1));line-height:1.3;letter-spacing:.3px">TREASURIES &amp; ACCOUNTS DEPARTMENT MONITORING PORTAL</div><div class="eyebrow">SECURE DEPARTMENT ACCESS</div><h2>Welcome back</h2><p>Sign in with your department-approved Google account to continue to the monitoring dashboard.</p><div class="notice info" id="authMessage">Checking your saved sign-in…</div><button class="btn primary" onclick="signInGoogle()">Continue with Google</button><div class="authfoot">🔒 Authorized staff access only<br>Secure sign-in · AIS Group Insurance Scheme</div></section></div></div>
+<div id="bootScreen" aria-live="polite"><div class="bootbox"><img class="tnemb bootemb" alt="Tamil Nadu Government emblem"><div class="bootbrand"><b>T&amp;A</b></div><h2><b>Refreshing</b></h2><p>Securely syncing your workspace. Your dashboard is being restored…</p><div class="bootspinner"></div></div></div><div class="authscreen" id="authScreen"><div class="authcard"><section class="authvisual"><div class="brandchip"><b>T&amp;A</b> · TAMIL NADU</div><div><h1>GIS Subscription<br>Monitoring Portal</h1><p>Intelligent department monitoring. Track monthly subscriptions, reconcile treasury deductions, and review officer-wise records in one secure workspace.</p></div><div class="visualfoot">TREASURIES & ACCOUNTS · TAMIL NADU</div></section><section class="authform"><img class="tnemb authemb" alt="Tamil Nadu Government emblem"><div class="authbrandmark" style="font-size:calc(17px*var(--fs,1));line-height:1.3;letter-spacing:.3px">TREASURIES &amp; ACCOUNTS DEPARTMENT MONITORING PORTAL</div><div class="eyebrow">SECURE DEPARTMENT ACCESS</div><h2>Welcome back</h2><p>Sign in with your department-approved Google account to continue to the monitoring dashboard.</p><div class="notice info" id="authMessage">Checking your saved sign-in…</div><button class="btn primary" onclick="signInGoogle()">Continue with Google</button><div class="authfoot">🔒 Authorized staff access only<br>Secure sign-in</div></section></div></div>
 <script>
 
 const firebaseConfig = {
@@ -3036,10 +3036,10 @@ $('masterSearch').oninput=renderMaster;if($('masterStatusFilter'))$('masterStatu
 const BACKUP_KEY='aisgis_last_backup';
 function bkStamp(){const d=new Date(),p=n=>String(n).padStart(2,'0');return d.getFullYear()+'-'+p(d.getMonth()+1)+'-'+p(d.getDate())+'_'+p(d.getHours())+p(d.getMinutes())}
 function bkDownload(obj,name){const blob=new Blob([JSON.stringify(obj)],{type:'application/json'});const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),2000)}
-function bkPackage(){return {app:'AISGIS',version:2,createdAt:new Date().toISOString(),createdBy:(currentUser&&currentUser.email)||'',data:db}}
+function bkPackage(){return {app:'TA_PORTAL',version:3,settings:SETTINGS,createdAt:new Date().toISOString(),createdBy:(currentUser&&currentUser.email)||'',data:db}}
 function renderBackup(){
   const c=(l,v)=>'<div class="metric"><small>'+l+'</small><strong>'+v+'</strong></div>';
-  if($('bkSummary'))$('bkSummary').innerHTML=c('Master officers',(db.master||[]).length)+c('Monthly uploads',(db.uploads||[]).length)+c('Payment records',(db.events||[]).length);
+  if($('bkSummary'))$('bkSummary').innerHTML=c('Master officers',(db.master||[]).length)+c('Monthly uploads',(db.uploads||[]).length)+c('Payment records',(db.events||[]).length)+c('Tapal entries',(((db.tapal||{}).K1)||[]).length+(((db.tapal||{}).K2)||[]).length);
   let t='';try{t=localStorage.getItem(BACKUP_KEY)||''}catch(e){}
   if($('bkLast'))$('bkLast').textContent=t?'Last backup: '+new Date(t).toLocaleString():'No backup taken on this device';
 }
@@ -3061,7 +3061,7 @@ async function backupData(){
       try{const b=await fetchArchivedBlob(m.storagePath);pkg.masterWorkbooks[svc]={file:m.file||svc+'_Master.xlsx',type:b.type||'application/octet-stream',base64:await blobToBase64(b)}}
       catch(e){failed.push(svc)}
     }
-    bkDownload(pkg,'AISGIS_Backup_'+bkStamp()+'.json');
+    bkDownload(pkg,'Portal_Full_Backup_'+bkStamp()+'.json');
     try{localStorage.setItem(BACKUP_KEY,new Date().toISOString())}catch(e){}
     renderBackup();
     notify(failed.length?'Backup downloaded, but original '+failed.join(', ')+' master Excel could not be read from cloud storage (register data is saved).':'Backup downloaded (includes master Excel files)');
@@ -3074,13 +3074,14 @@ async function restoreData(){
   if(!f)return notify('Select a backup file first.');
   let pkg;
   try{pkg=JSON.parse(await f.text())}catch(e){return notify('Invalid file: not a readable JSON backup.')}
-  const d=pkg&&pkg.app==='AISGIS'?pkg.data:null;
-  if(!d||typeof d!=='object'||!Array.isArray(d.master)||!Array.isArray(d.uploads)||!Array.isArray(d.events))return notify('This is not a valid AISGIS backup file.');
+  const d=pkg&&['TA_PORTAL','AISGIS'].includes(pkg.app)?pkg.data:null;
+  if(!d||typeof d!=='object'||!Array.isArray(d.master)||!Array.isArray(d.uploads)||!Array.isArray(d.events))return notify('This is not a valid portal backup file.');
   const when=pkg.createdAt?new Date(pkg.createdAt).toLocaleString():'unknown date';
   if(!confirm('Restore backup taken on '+when+'?\n\nOfficers: '+d.master.length+'\nUploads: '+d.uploads.length+'\nPayment records: '+d.events.length+'\n\nThis REPLACES all current portal data for every user. A safety copy of the current data will be downloaded first.'))return;
   try{
-    bkDownload(bkPackage(),'AISGIS_BeforeRestore_'+bkStamp()+'.json');
+    bkDownload(bkPackage(),'Portal_BeforeRestore_'+bkStamp()+'.json');
     db={master:[],uploads:[],events:[],reviews:[],masterFiles:{},...d};
+    if(pkg.settings){Object.assign(SETTINGS,pkg.settings);saveSettings();}
     let reup=0,reupFail=[];
     for(const [svc,w] of Object.entries(pkg.masterWorkbooks||{})){
       try{
@@ -4091,7 +4092,7 @@ function fbar(){var R=rows(S.seat),cn={};R.forEach(function(r){cn[r.cat]=(cn[r.c
  co='<option value="">Category: All ('+R.length+')</option>'+cats().filter(function(c){return cn[c]}).map(function(c){return '<option value="'+E(c)+'"'+(F.cat===c?' selected':'')+'>'+E(c)+' ('+cn[c]+')</option>'}).join(''),
  n=nfl(),any=n||F.cat||S.q;
  return '<div class="panel"><div class="prf"><input type="search" id="prQ" placeholder="🔍 Search number, subject, file no." value="'+E(S.q)+'" style="flex:1 1 200px;min-width:150px"><select data-flt="cat" title="Category">'+co+'</select>'+s('type','Type',pr(TYPES).concat([['NONE','Not marked']]))+s('status','Status',pr(STAT).concat([['NONE','No status']]))
- +'<button type="button" class="btn mon'+(S.grp===false?'':' primary')+'" data-grp title="Group entries month-wise">📅 Month-wise</button><button type="button" class="btn'+(S.fadv?' primary':'')+'" data-fadv>⚙ More'+(n?' ('+n+')':'')+'</button>'+(any?'<button type="button" class="btn" data-fclear>✕ Clear</button>':'')
+ +'<button type="button" class="btn mon'+(S.grp===false?'':' primary')+'" data-grp title="Group entries month-wise">📅 Month-wise</button><button type="button" class="btn'+(S.fadv?' primary':'')+'" data-fadv>⚙ More'+(n?' ('+n+')':'')+'</button>'+'<button type="button" class="btn" data-fclear title="Reset search and all filters">✕ Clear filters</button>'
  +'<span class="sp"></span><select id="prXs" title="Download scope"><option value="seat">'+S.seat+' only</option><option value="both"'+(S.xs==='both'?' selected':'')+'>K1 + K2</option></select><button type="button" class="btn dl-f" data-xl="entry" title="Download the list with the filters applied">⬇ Filtered Excel</button><button type="button" class="btn dl-a" data-xl="entryall" title="Download all entries">⬇ All Excel</button></div>'
  +(S.fadv?'<div class="prf pradv">'+di('from','From','date')+di('to','To','date')+di('month','Month','month')+s('due','Action',[['over','Next action overdue'],['week','Due in 7 days'],['none','No action date']])+s('link','Link',[['Y','Linked to a source'],['N','Not linked']])+'<label class="fn"><input type="checkbox" data-flt="dup"'+(F.dup?' checked':'')+'> Double entries only</label><select data-flt="sort" title="Sort">'+[['new','Latest entered first'],['dnew','Received: newest'],['dold','Received: oldest'],['no','Tapal number']].map(function(x){return '<option value="'+x[0]+'"'+(F.sort===x[0]?' selected':'')+'>'+x[1]+'</option>'}).join('')+'</select></div>':'')+'</div>'}
 
@@ -4130,10 +4131,10 @@ function praHTML(k){var both=S.ps==='both',ks=both?['K1','K2']:[k],all=months(ks
  if(!all.length)return tb+'<div class="notice info">No tapal is marked FILE yet. Mark entries as FILE with status Active file in TAPAL ENTRY to build the abstract.</div>';
  var ms=pmonths(ks),BL={y1:'ABOVE 1 YEAR',m6:'ABOVE 6 MONTH',m3:'ABOVE 3 MONTH',b3:'BELOW 3 MONTH',all:'TOTAL',arr:'ARREAR PR (above 3 months)'},
  c=function(m,b,n,cl){return n?'<button type="button" class="pn '+cl+'" data-abs="'+m+'|'+b+'">'+n+'</button>':'<span class="z">–</span>'},
- body=ms.map(function(m){var o=absData(ks,m),a=o.y1.length+o.m6.length+o.m3.length;return '<tr><td>'+mlabel(m)+'</td><td>'+c(m,'y1',o.y1.length,'c1')+'</td><td>'+c(m,'m6',o.m6.length,'c2')+'</td><td>'+c(m,'m3',o.m3.length,'c3')+'</td><td>'+c(m,'b3',o.b3.length,'c4')+'</td><td>'+c(m,'all',a+o.b3.length,'ct')+'</td><td>'+c(m,'arr',a,'cr')+'</td></tr>'}).join(''),
+ body=ms.map(function(m){var o=absData(ks,m),a=o.y1.length+o.m6.length+o.m3.length;return [mlabel(m),c(m,'y1',o.y1.length,'c1'),c(m,'m6',o.m6.length,'c2'),c(m,'m3',o.m3.length,'c3'),c(m,'b3',o.b3.length,'c4'),c(m,'all',a+o.b3.length,'ct'),c(m,'arr',a,'cr')]}),
  nc=ks.reduce(function(a,x){return a+rows(x).filter(function(r){return r.type==='FILE'&&r.status==='Closed file'&&!r.closed}).length},0),
  h=tb+'<details class="small" style="margin:0 0 8px"><summary style="cursor:pointer">ⓘ How files are grouped</summary><p>Active FILE entries as on the last date of each month, grouped by file date (month-end rule). Sep-26: till 30-09-2025 = above 1 year · 01-10-2025 to 31-03-2026 = above 6 months · 01-04-2026 to 30-06-2026 = above 3 months · 01-07-2026 to 30-09-2026 = below 3 months. Tap a number to see the files.'+(nc?' '+nc+' closed files have no CLOSED DATE and are left out; fill CLOSED DATE to count them in earlier months.':'')+'</p></details>'
- +'<div class="pra"><table><thead><tr><th style="text-align:left">MONTH</th><th class="h1">ABOVE<br>1 YEAR</th><th class="h2">ABOVE<br>6 MONTHS</th><th class="h3">ABOVE<br>3 MONTHS</th><th class="h4">BELOW<br>3 MONTHS</th><th class="ht">TOTAL</th><th class="hr">ARREAR PR<br>(above 3 m)</th></tr></thead><tbody>'+(body||'<tr><td colspan="7" class="empty">No months in this range.</td></tr>')+'</tbody></table></div>';
+ +'<div class="grid catabs prcat">'+table(['MONTH','ABOVE 1 YEAR','ABOVE 6 MONTHS','ABOVE 3 MONTHS','BELOW 3 MONTHS','TOTAL','ARREAR PR (above 3 m)'],body)+'</div>';
  if(S.abs){var o=absData(ks,S.abs.m),b=S.abs.b,R=absRange(S.abs.m),L=(b==='all'?o.y1.concat(o.m6,o.m3,o.b3):b==='arr'?o.y1.concat(o.m6,o.m3):o[b]||[]).slice().sort(function(x,y){return x.date.localeCompare(y.date)}),
   rg=b==='all'?'ABOVE 1 YEAR: '+R.y1+' | ABOVE 6 MONTH: '+R.m6+' | ABOVE 3 MONTH: '+R.m3+' | BELOW 3 MONTH: '+R.b3:'File dates: '+R[b];
   h+='<div id="prAbsBg" class="prbg"><div id="prAbsL" class="panel prmodal"><div class="prbar"><b>'+(both?'K1 + K2 · ':k+' · ')+mlabel(S.abs.m)+' · '+(BL[b]||'')+' · '+L.length+' files</b><button type="button" class="btn dl-f" data-xl="abl" style="margin-left:auto">⬇ Download Excel</button><button type="button" class="btn" data-absx>✕ Close</button></div><p class="small">'+E(rg)+'</p>'+table(['S.NO'].concat(both?['SEAT']:[],['FILE DATE','FILE NUMBER','SUBJECT','CATEGORY','STATUS NOW']),L.map(function(r,i){return [i+1].concat(both?[r.sk]:[],[fd(r.date),E(fileNo(r,r.sk)),wrap(r.subject),E(r.cat),E(r.status)+(r.closed?' · '+fd(r.closed):'')])}))+'</div></div>'}
@@ -4208,10 +4209,13 @@ function glogAdd(seat,oldR,nr){var G=T().glog||(T().glog={}),L=G[seat]||(G[seat]
   oldR.forEach(function(o){if(!nm[o.id])out.push({t:t,op:'REMOVED',no:o.no,d:o.date,f:'ENTRY REMOVED',o:o.subject})})}
  if(out.length>300){var ex=out.length-300;out=out.slice(0,300);out.push({t:t,op:'MORE',n:ex+' more changes in this fetch are not listed'})}
  L.unshift.apply(L,out);if(L.length>3000)L.length=3000}
-function glogHTML(k){var L=((T().glog||{})[k]||[]).filter(function(e){return e.op!=='INITIAL'}),lab={ADDED:'➕ ADDED',CHANGED:'✎ CHANGED',REMOVED:'✕ REMOVED',INITIAL:'⬇ FIRST FETCH',MORE:'… MORE'},
+function mainLog(k){var all=(T().glog||{})[k]||[],sub=H()[3],n=function(x){return String(x||'').toUpperCase().replace(/[^A-Z0-9]/g,'')},key=function(e){return e.t+'|'+e.no+'|'+e.d},add={},rem={};
+ all.forEach(function(e){if(e.op==='ADDED')add[key(e)]=1;if(e.op==='REMOVED')rem[key(e)]=1});
+ return all.filter(function(e){if(e.op==='INITIAL'||e.op==='MORE')return false;if(e.op==='CHANGED')return e.f!==sub&&n(e.o)!==n(e.n);return !(add[key(e)]&&rem[key(e)])})}
+function glogHTML(k){var L=mainLog(k),lab={ADDED:'➕ ADDED',CHANGED:'✎ CHANGED',REMOVED:'✕ REMOVED',INITIAL:'⬇ FIRST FETCH',MORE:'… MORE'},
  dd=function(t){var d=new Date(t);return fd(ymd(d))+' '+p2(d.getHours())+':'+p2(d.getMinutes())+':'+p2(d.getSeconds())},
  v=function(e,x){return x?(e.dt?fd(x):x):(e.op==='CHANGED'?'(blank)':'')};
- return '<p class="small">Every change found in the Google Sheet of '+k+': what changed, when, and old → new value. Time = when this portal fetched the sheet and found the change (auto-fetch runs every 20 seconds while this page is open). '+L.length+' log lines.</p>'+table(['S.NO','DATE & TIME','CHANGE','TAPAL NUMBER','TAPAL DATE','FIELD','OLD VALUE','NEW VALUE'],L.slice(0,1000).map(function(e,i){return [i+1,dd(e.t),lab[e.op]||e.op,E(e.no||''),fd(e.d||''),E(e.f||''),wrap(v(e,e.o)),wrap(e.op==='CHANGED'?v(e,e.n):(e.n||''))]}))}
+ return '<p class="small">Main changes in the Google Sheet of '+k+': entries added or removed, and changes to status, dates, file type, file number or category. Time = when this portal fetched the sheet and found the change (auto-fetch runs every 20 seconds while this page is open). '+L.length+' log lines.</p>'+table(['S.NO','DATE & TIME','CHANGE','TAPAL NUMBER','TAPAL DATE','FIELD','OLD VALUE','NEW VALUE'],L.slice(0,1000).map(function(e,i){return [i+1,dd(e.t),lab[e.op]||e.op,E(e.no||''),fd(e.d||''),E(e.f||''),wrap(v(e,e.o)),wrap(e.op==='CHANGED'?v(e,e.n):(e.n||''))]}))}
 function hedUI(){var o=T().heads||{};return '<div class="panel"><b>Edit headings</b><p class="small">Change a heading here: it changes in the TAPAL ENTRY table and in the blank template Excel and entry downloads. Excel files with the new headings are also read correctly when fetched.</p><div class="prbar" style="flex-wrap:wrap">'+HEAD.map(function(h,i){return '<label style="flex:1 1 200px">'+E(h)+'<input data-hd="'+i+'" value="'+E(o[i]||h)+'" style="width:100%"></label>'}).join('')+'</div><div class="prbar"><button type="button" class="btn primary" data-hsave>Save headings</button><button type="button" class="btn" data-hreset>Reset to original</button><button type="button" class="btn" data-hedit>Close</button></div></div>'}
 function dropBind(sec){var L=function(ev){return ev.target.closest&&ev.target.closest('label.drop')};
  ['dragenter','dragover'].forEach(function(t){sec.addEventListener(t,function(ev){var l=L(ev);if(!l)return;ev.preventDefault();l.classList.add('dragover')})});
@@ -4245,7 +4249,7 @@ async function bkRun(auto){
 function bkCheck(){var ym=bkYM(new Date());if(bkTried===ym)return;if(typeof cloudReady==='undefined'||!cloudReady||!can())return;bkTried=ym;bkRun(true)}
 function bkHTML(){var B=(T().backups||[]).slice().sort(function(a,b){return b.t-a.t}),dd=function(t){var d=new Date(t);return fd(ymd(d))+' '+p2(d.getHours())+':'+p2(d.getMinutes())};
  return '<p class="small">K1 and K2 tapal entries are backed up automatically once every month: the first time the portal is opened or refreshed on or after day 1, that device also downloads the Excel automatically. Every backup stays here for download. '+B.length+' backups.</p>'+(can()?'<div class="prbar"><button type="button" class="btn primary" data-bknow>＋ Take backup now</button></div>':'')+table(['S.NO','MONTH','TYPE','TAKEN ON','TAKEN BY','K1 ENTRIES','K2 ENTRIES','SIZE','DOWNLOAD'],B.map(function(b,i){return [i+1,mlabel(b.ym),b.man?'Manual':'Automatic',dd(b.t),E(b.by),b.k1,b.k2,Math.max(1,Math.round(((b.meta&&b.meta.size)||0)/1024))+' KB','<button type="button" class="btn" data-bkd="'+E(b.id)+'">⬇ Download Excel</button>']}))}
-function glen(k){return ((T().glog||{})[k]||[]).filter(function(e){return e.op!=='INITIAL'}).length}
+function glen(k){return mainLog(k).length}
 /* ARREAR PR: ALL or a month; arrear date = file date + 3 months (exact date) */
 function arrFrom(r){return ymd(addM(fromS(r.date),3))}
 function mfull(m){return ['JAN','FEB','MAR','APR','MAY','JUN','JUL','AUG','SEP','OCT','NOV','DEC'][+m.slice(5)-1]+' '+m.slice(0,4)}
@@ -4276,7 +4280,7 @@ function catRows(k){var F0=files(k),b=[],tot=[0,0,0,0,0];
  cats().forEach(function(c){var x=F0.filter(function(f){return f.cat===c});if(!x.length)return;var cl=x.filter(function(f){return f.status==='Closed file'}),na=x.filter(function(f){return f.status==='NA'}),op=x.filter(function(f){return f.status!=='Closed file'&&f.status!=='NA'}),v=[x.length,op.length,cl.length,na.length,op.filter(function(f){return older3(f.date)}).length];v.forEach(function(n,i){tot[i]+=n});b.push([c].concat(v))});
  if(b.length)b.push(['TOTAL'].concat(tot));return {head:['CATEGORY','TOTAL FILES','ACTIVE','CLOSED','NA','ARREAR'],body:b}}
 function crossData(k){var X=xlist(k),b=[];X.forEach(function(a,i){a.forEach(function(r){b.push([i+1,fd(r.date),r.no,r.subject,r.cat,r.type,r.status])})});return {head:['GROUP','RECEIVED DATE','TAPAL NUMBER','SUBJECT','CATEGORY','FILE TYPE','STATUS'],body:b}}
-function glogData(k){var L=((T().glog||{})[k]||[]).filter(function(e){return e.op!=='INITIAL'}),lab={ADDED:'ADDED',CHANGED:'CHANGED',REMOVED:'REMOVED',MORE:'MORE'},dd=function(t){var d=new Date(t);return fd(ymd(d))+' '+p2(d.getHours())+':'+p2(d.getMinutes())+':'+p2(d.getSeconds())},
+function glogData(k){var L=mainLog(k),lab={ADDED:'ADDED',CHANGED:'CHANGED',REMOVED:'REMOVED',MORE:'MORE'},dd=function(t){var d=new Date(t);return fd(ymd(d))+' '+p2(d.getHours())+':'+p2(d.getMinutes())+':'+p2(d.getSeconds())},
  v=function(e,x){return x?(e.dt?fd(x):x):(e.op==='CHANGED'?'(blank)':'')};
  return {head:['S.NO','DATE & TIME','CHANGE','TAPAL NUMBER','TAPAL DATE','FIELD','OLD VALUE','NEW VALUE'],body:L.map(function(e,i){return [i+1,dd(e.t),lab[e.op]||e.op,e.no||'',fd(e.d||''),e.f||'',v(e,e.o),e.op==='CHANGED'?v(e,e.n):(e.n||'')]})}}
 function bkData(){var B=(T().backups||[]).slice().sort(function(a,b){return b.t-a.t});return {head:['S.NO','MONTH','TYPE','TAKEN ON','TAKEN BY','K1 ENTRIES','K2 ENTRIES','SIZE'],body:B.map(function(b,i){var d=new Date(b.t);return [i+1,mlabel(b.ym),b.man?'Manual':'Automatic',fd(ymd(d))+' '+p2(d.getHours())+':'+p2(d.getMinutes()),b.by,b.k1,b.k2,Math.max(1,Math.round(((b.meta&&b.meta.size)||0)/1024))+' KB']})}}
@@ -4410,6 +4414,28 @@ function init(){var sec=g('personal');
  var prev=window.itfAfterGo;window.itfAfterGo=function(v){if(prev)prev.apply(this,arguments);if(v==='personal'){draw();gsTick()}else nav()};
  var all=window.renderAll;window.renderAll=function(){all.apply(this,arguments);if(sec.classList.contains('active'))draw()}}
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',init);else init();
+})();
+</script>
+<style>
+#personal .prcat .tablewrap{max-height:none;overflow-x:auto;overflow-y:visible}
+#personal .catabs.prcat table tr:last-child td{background:transparent;font-weight:800}
+#personal .catabs.prcat table td:first-child{text-align:left}
+#personal .prcat .pn{border:1px solid var(--gsb);border-radius:999px;background:rgba(37,99,235,.06);color:inherit;font:inherit;min-width:34px;padding:0 10px;cursor:pointer}
+#personal .prcat .pn:hover{background:rgba(37,99,235,.2)}
+</style>
+<script>
+/* Clear filters buttons */
+(function(){
+ [['masterSearch','masterStatusFilter'],['retireFilter','retireService'],['rvSearch','rvStatus','rvService','rvDistrict'],['subsSearch','subsStatus'],['historySearch','historyService'],['districtService'],['g24Search','g24Filter'],['q24Search','q24Filter'],['userSearch','userStatusFilter']].forEach(function(ids){
+  var els=ids.map(function(i){return document.getElementById(i)}).filter(Boolean);if(!els.length)return;
+  var last=els[els.length-1],host=last.closest('.field')||last,b=document.createElement('button');
+  b.type='button';b.className='btn';b.textContent='✕ Clear filters';b.style.cssText='flex:0 0 auto;align-self:flex-end';
+  b.onclick=function(){els.forEach(function(e){
+    if(e.tagName==='SELECT'){var i=[].findIndex.call(e.options,function(o){return o.defaultSelected});e.selectedIndex=i<0?0:i}else e.value='';
+    e.dispatchEvent(new Event('input',{bubbles:true}));e.dispatchEvent(new Event('change',{bubbles:true}))});
+   if(ids[0]==='subsSearch'){var all=document.querySelector('#subsSvBtns [data-sv=""]');if(all)all.click()}};
+  host.parentNode.insertBefore(b,host.nextSibling);
+ });
 })();
 </script>
 </body></html>

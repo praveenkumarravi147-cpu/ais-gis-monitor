@@ -595,6 +595,13 @@ html.dark-mode #personal .btn.mon.primary{background:#3a4558;color:#fff}
 #personal .pra .pn:hover{background:rgba(37,99,235,.2);border-color:#2563eb}
 #personal .pra td:has(.pn){cursor:pointer;min-width:62px}
 #personal .pra td:has(.pn):hover{background:rgba(37,99,235,.1)}
+/* PR abstract: slightly bigger, centred */
+#personal .pra{display:block;width:max-content;max-width:100%;margin:0 auto}
+#personal .pra th{font-size:calc(16px*var(--fs,1));padding:8px 18px}
+#personal .pra td{font-size:calc(16px*var(--fs,1));padding:6px 16px}
+#personal .pra td:first-child{font-size:calc(16px*var(--fs,1));min-width:100px;padding:6px 16px}
+#personal .pra .pn{font-size:calc(16px*var(--fs,1));min-width:42px;padding:1px 12px}
+#personal .pra td:has(.pn){min-width:92px}
 /* abstract file list opens as a pop-up */
 #personal .prbg{position:fixed;inset:0;z-index:80;background:rgba(10,20,35,.55);display:flex;align-items:center;justify-content:center;padding:18px}
 #personal .prmodal{width:min(1100px,100%);max-height:88vh;overflow:auto;margin:0;box-shadow:0 20px 60px rgba(0,0,0,.4)}

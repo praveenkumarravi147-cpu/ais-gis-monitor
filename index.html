@@ -586,8 +586,15 @@ html.dark-mode #personal .btn.mon.primary{background:#3a4558;color:#fff}
 #personal .pra th{background:var(--gsh)!important;color:#fff!important;font-size:calc(14.5px*var(--fs,1));font-weight:800;padding:6px 8px}
 #personal .pra td{font-size:calc(14.5px*var(--fs,1));font-weight:800;padding:4px 8px}
 #personal .pra td:first-child{font-size:calc(14.5px*var(--fs,1));font-weight:800;text-align:left;padding:4px 8px}
-#personal .pra .pn{border:0;background:transparent;font-size:calc(14.5px*var(--fs,1));font-weight:800;min-width:0;padding:0 8px;border-radius:0;cursor:pointer}
-#personal .pra .pn:hover{text-decoration:underline;color:#2563eb}
+#personal .pra{display:inline-block;max-width:100%;border:1px solid var(--gsb)}
+#personal .pra table{width:max-content;min-width:0}
+#personal .pra th{padding:5px 10px;white-space:nowrap}
+#personal .pra td{padding:3px 8px}
+#personal .pra td:first-child{min-width:78px;padding:3px 10px}
+#personal .pra .pn{border:1px solid var(--gsb);background:rgba(37,99,235,.06);font-size:calc(14.5px*var(--fs,1));font-weight:800;min-width:34px;padding:0 9px;border-radius:999px;cursor:pointer;text-decoration:none}
+#personal .pra .pn:hover{background:rgba(37,99,235,.2);border-color:#2563eb}
+#personal .pra td:has(.pn){cursor:pointer;min-width:62px}
+#personal .pra td:has(.pn):hover{background:rgba(37,99,235,.1)}
 /* abstract file list opens as a pop-up */
 #personal .prbg{position:fixed;inset:0;z-index:80;background:rgba(10,20,35,.55);display:flex;align-items:center;justify-content:center;padding:18px}
 #personal .prmodal{width:min(1100px,100%);max-height:88vh;overflow:auto;margin:0;box-shadow:0 20px 60px rgba(0,0,0,.4)}
@@ -4292,7 +4299,8 @@ function xlMaster(){var k=S.seat;if(k==='REM')return;var wb=new ExcelJS.Workbook
  wb.xlsx.writeBuffer().then(function(b){var a=document.createElement('a');a.href=URL.createObjectURL(new Blob([b]));a.download=k+'_Master_Excel_'+ymd(new Date())+'.xlsx';document.body.appendChild(a);a.click();a.remove()}).catch(function(er){note('Master Excel failed: '+er.message)})}
 function keepPra(fn){var p=document.querySelector('#personal .pra'),y=p?p.scrollTop:0;fn();p=document.querySelector('#personal .pra');if(p)p.scrollTop=y}
 function bind(sec){
- sec.addEventListener('click',function(ev){if(ev.target&&ev.target.id==='prAbsBg'){S.abs=null;keepPra(list)}});
+ sec.addEventListener('click',function(ev){if(ev.target&&ev.target.id==='prAbsBg'){S.abs=null;keepPra(list)}
+  var td=ev.target.closest&&ev.target.closest('.pra td');if(td){var bt=td.querySelector('[data-abs]');if(bt&&!bt.contains(ev.target))bt.click()}});
  document.addEventListener('keydown',function(ev){if(ev.key==='Escape'&&S.abs&&g('prAbsBg')){S.abs=null;keepPra(list)}});
  sec.addEventListener('click',function(ev){var t=ev.target.closest('button');if(!t)return;var d=t.dataset;
   if(d.fcat!==undefined){F.cat=d.fcat;top();list()}

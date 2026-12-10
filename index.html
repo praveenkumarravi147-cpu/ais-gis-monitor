@@ -561,24 +561,38 @@ html.dark-mode #personal .tapt tr.mh td span{color:#cbd5e1}
 #personal .btn.mon.primary{background:#e5e7eb;border-color:#6b7280;color:#111;font-weight:800;box-shadow:none}
 html.dark-mode #personal .btn.mon.primary{background:#3a4558;color:#fff}
 /* three download types, easy to tell apart */
-#personal .btn.dl-f,#personal .btn.dl-a,#personal .btn.dl-m{color:#fff;font-weight:800;border-width:2px;box-shadow:0 2px 6px rgba(0,0,0,.25)}
-#personal .btn.dl-f{background:#15803d;border-color:#14532d}
-#personal .btn.dl-a{background:#ea580c;border-color:#9a3412}
-#personal .btn.dl-m{background:#6d28d9;border-color:#4c1d95}
-#personal .btn.dl-f:hover,#personal .btn.dl-a:hover,#personal .btn.dl-m:hover{filter:brightness(1.12)}
+#personal .btn.dl-f,#personal .btn.dl-a,#personal .btn.dl-m{color:#fff;font-weight:700;border-width:1px;box-shadow:none}
+#personal .btn.dl-f{background:#4b6b57;border-color:#3a5545}
+#personal .btn.dl-a{background:#9a7552;border-color:#7d5d40}
+#personal .btn.dl-m{background:#675c85;border-color:#51476b}
+#personal .btn.dl-f:hover,#personal .btn.dl-a:hover,#personal .btn.dl-m:hover{filter:brightness(1.07)}
 /* PR abstract */
 #personal .pra{border:1px solid var(--gsb);border-radius:0}
 #personal .pra table{border:0}
 #personal .pra th{position:sticky;top:0;font-size:calc(17px*var(--fs,1));font-weight:900;padding:10px 8px;text-align:center!important}
-#personal .pra th.h1{background:#b91c1c}#personal .pra th.h2{background:#c2410c}#personal .pra th.h3{background:#a16207}#personal .pra th.h4{background:#15803d}#personal .pra th.ht{background:#1F4E78}#personal .pra th.hr{background:#6d28d9}
+#personal .pra th{background:#2f4660}#personal .pra th.h1{background:#7d4a4a}#personal .pra th.h2{background:#8a6446}#personal .pra th.h3{background:#7c6f43}#personal .pra th.h4{background:#4a6e55}#personal .pra th.ht{background:#2f4a66}#personal .pra th.hr{background:#62567c}
 #personal .pra td{font-size:calc(18px*var(--fs,1));font-weight:700;padding:6px 8px}
 #personal .pra td:first-child{font-size:calc(29px*var(--fs,1));font-weight:900;text-align:center;white-space:nowrap;padding:8px 14px}
 #personal .pra .pn{font-size:calc(18px*var(--fs,1));min-width:52px;padding:3px 12px}
 /* category abstract: double size */
-#personal .catabs table th{font-size:calc(24px*var(--fs,1));font-weight:900;padding:10px 12px}
-#personal .catabs table td{font-size:calc(29px*var(--fs,1));padding:8px 12px}
+#personal .catabs table th{font-size:calc(29px*var(--fs,1));font-weight:800;padding:10px 12px}
+#personal .catabs table td{font-size:calc(29px*var(--fs,1));font-weight:800;padding:8px 12px}
 #personal .catabs table td:first-child{text-align:left;font-weight:800}
 #personal .catabs table tr:last-child td{background:rgba(31,78,120,.16);font-weight:900}
+
+/* abstract file list opens as a pop-up */
+#personal .prbg{position:fixed;inset:0;z-index:80;background:rgba(10,20,35,.55);display:flex;align-items:center;justify-content:center;padding:18px}
+#personal .prmodal{width:min(1100px,100%);max-height:88vh;overflow:auto;margin:0;box-shadow:0 20px 60px rgba(0,0,0,.4)}
+#personal .prmodal .prbar{position:sticky;top:0;background:inherit;z-index:5;padding-bottom:6px}
+/* premium tab bar */
+#personal #prSub,#personal #prMenu .prtabs{background:linear-gradient(180deg,#fff,#eff3f9);border:1px solid #d3dbe8;border-radius:14px;padding:6px;gap:4px;box-shadow:0 4px 14px rgba(20,43,73,.08),inset 0 1px 0 #fff}
+#personal #prSub button,#personal #prMenu .prtabs button{border:0;border-bottom:0;border-radius:10px;padding:10px 17px;font-weight:700;letter-spacing:.05em;color:#52617a;transition:background .18s,color .18s,box-shadow .18s}
+#personal #prSub button:hover,#personal #prMenu .prtabs button:hover{background:rgba(31,78,120,.09);color:#17325c}
+#personal #prSub button.active,#personal #prMenu .prtabs button.active{background:linear-gradient(135deg,#1b3354,#2e4a74);color:#fff;border:0;box-shadow:0 4px 12px rgba(27,51,84,.35),inset 0 -3px 0 #c9a45c}
+html.dark-mode #personal #prSub,html.dark-mode #personal #prMenu .prtabs{background:linear-gradient(180deg,#18253b,#121c2e);border-color:#2b3b57;box-shadow:0 4px 14px rgba(0,0,0,.35)}
+html.dark-mode #personal #prSub button,html.dark-mode #personal #prMenu .prtabs button{color:#b6c3d8}
+html.dark-mode #personal #prSub button:hover,html.dark-mode #personal #prMenu .prtabs button:hover{background:rgba(255,255,255,.08);color:#fff}
+html.dark-mode #personal #prSub button.active,html.dark-mode #personal #prMenu .prtabs button.active{background:linear-gradient(135deg,#2a4a7a,#3b5f95);color:#fff}
 </style>
 </head>
 <body class="auth-pending"><script>try{if(localStorage.getItem("aisgis_signed_in")==="1")document.documentElement.classList.add("aisgis-cached-session");if(localStorage.getItem("aisgis_last_admin_nav")==="1")document.documentElement.classList.add("aisgis-cached-admin")}catch(e){}</script><div class="layout">
@@ -4100,7 +4114,7 @@ function praHTML(k){var both=S.ps==='both',ks=both?['K1','K2']:[k],all=months(ks
  +'<div class="pra"><table><thead><tr><th style="text-align:left">MONTH</th><th class="h1">ABOVE<br>1 YEAR</th><th class="h2">ABOVE<br>6 MONTHS</th><th class="h3">ABOVE<br>3 MONTHS</th><th class="h4">BELOW<br>3 MONTHS</th><th class="ht">TOTAL</th><th class="hr">ARREAR PR<br>(above 3 m)</th></tr></thead><tbody>'+(body||'<tr><td colspan="7" class="empty">No months in this range.</td></tr>')+'</tbody></table></div>';
  if(S.abs){var o=absData(ks,S.abs.m),b=S.abs.b,R=absRange(S.abs.m),L=(b==='all'?o.y1.concat(o.m6,o.m3,o.b3):b==='arr'?o.y1.concat(o.m6,o.m3):o[b]||[]).slice().sort(function(x,y){return x.date.localeCompare(y.date)}),
   rg=b==='all'?'ABOVE 1 YEAR: '+R.y1+' | ABOVE 6 MONTH: '+R.m6+' | ABOVE 3 MONTH: '+R.m3+' | BELOW 3 MONTH: '+R.b3:'File dates: '+R[b];
-  h+='<div id="prAbsL" class="panel" style="margin-top:12px"><div class="prbar"><b>'+(both?'K1 + K2 · ':k+' · ')+mlabel(S.abs.m)+' · '+(BL[b]||'')+' · '+L.length+' files</b><button type="button" class="btn dl-f" data-xl="abl" style="margin-left:auto">⬇ Download Excel</button><button type="button" class="btn" data-absx>Close list</button></div><p class="small">'+E(rg)+'</p>'+table(['S.NO'].concat(both?['SEAT']:[],['FILE DATE','FILE NUMBER','SUBJECT','CATEGORY','STATUS NOW']),L.map(function(r,i){return [i+1].concat(both?[r.sk]:[],[fd(r.date),E(fileNo(r,r.sk)),wrap(r.subject),E(r.cat),E(r.status)+(r.closed?' · '+fd(r.closed):'')])}))+'</div>'}
+  h+='<div id="prAbsBg" class="prbg"><div id="prAbsL" class="panel prmodal"><div class="prbar"><b>'+(both?'K1 + K2 · ':k+' · ')+mlabel(S.abs.m)+' · '+(BL[b]||'')+' · '+L.length+' files</b><button type="button" class="btn dl-f" data-xl="abl" style="margin-left:auto">⬇ Download Excel</button><button type="button" class="btn" data-absx>✕ Close</button></div><p class="small">'+E(rg)+'</p>'+table(['S.NO'].concat(both?['SEAT']:[],['FILE DATE','FILE NUMBER','SUBJECT','CATEGORY','STATUS NOW']),L.map(function(r,i){return [i+1].concat(both?[r.sk]:[],[fd(r.date),E(fileNo(r,r.sk)),wrap(r.subject),E(r.cat),E(r.status)+(r.closed?' · '+fd(r.closed):'')])}))+'</div></div>'}
  return h}
 /* PR ABSTRACT Excel: ABSTRACT sheet, 3 month blocks per row, Verdana 12, all borders, centred */
 function absFill(wb,ks,ms,label){var ws=wb.addWorksheet('ABSTRACT'),BD={style:'thin',color:{argb:'FF000000'}},BX={top:BD,left:BD,bottom:BD,right:BD},AL={vertical:'middle',horizontal:'center',wrapText:true},
@@ -4268,12 +4282,15 @@ function xlMaster(){var k=S.seat;if(k==='REM')return;var wb=new ExcelJS.Workbook
  if(glen(k)){var g1=glogData(k);sh('SHEET LOG','GOOGLE SHEET CHANGE LOG',['Log lines: '+g1.body.length],g1)}
  var bk=bkData();sh('MONTHLY BACKUP','MONTHLY BACKUPS',['Backups: '+bk.body.length],bk);
  wb.xlsx.writeBuffer().then(function(b){var a=document.createElement('a');a.href=URL.createObjectURL(new Blob([b]));a.download=k+'_Master_Excel_'+ymd(new Date())+'.xlsx';document.body.appendChild(a);a.click();a.remove()}).catch(function(er){note('Master Excel failed: '+er.message)})}
+function keepPra(fn){var p=document.querySelector('#personal .pra'),y=p?p.scrollTop:0;fn();p=document.querySelector('#personal .pra');if(p)p.scrollTop=y}
 function bind(sec){
+ sec.addEventListener('click',function(ev){if(ev.target&&ev.target.id==='prAbsBg'){S.abs=null;keepPra(list)}});
+ document.addEventListener('keydown',function(ev){if(ev.key==='Escape'&&S.abs&&g('prAbsBg')){S.abs=null;keepPra(list)}});
  sec.addEventListener('click',function(ev){var t=ev.target.closest('button');if(!t)return;var d=t.dataset;
   if(d.fcat!==undefined){F.cat=d.fcat;top();list()}
   else if(t.hasAttribute('data-fclear')){F=nf();S.q='';top();list()}
-  else if(d.abs!==undefined){var a=d.abs.split('|');S.abs={m:a[0],b:a[1]};list();var e=g('prAbsL');if(e)e.scrollIntoView({block:'nearest'})}
-  else if(t.hasAttribute('data-absx')){S.abs=null;list()}
+  else if(d.abs!==undefined){var a=d.abs.split('|');S.abs={m:a[0],b:a[1]};keepPra(list)}
+  else if(t.hasAttribute('data-absx')){S.abs=null;keepPra(list)}
   else if(d.ps){S.ps=d.ps;S.abs=null;list()}
   else if(t.hasAttribute('data-fadv')){S.fadv=!S.fadv;top()}
   else if(t.hasAttribute('data-grp')){S.grp=(S.grp===false);top();list()}

@@ -495,13 +495,11 @@ html.dark-mode :is(#hOfficer,#hNim) .tablewrap thead th{background-color:#1c2a3f
 #personal #prMenu .prmore{display:flex;gap:6px;justify-content:flex-end;flex-wrap:wrap;margin:-8px 0 12px}
 #personal .pra{max-height:62vh;overflow:auto;border:1px solid var(--line);border-radius:12px}
 #personal .pra table{width:100%;border-collapse:separate;border-spacing:0;font-size:calc(13px*var(--fs,1))}
-#personal .pra th{position:sticky;top:0;z-index:1;padding:7px 8px;font-size:calc(10.5px*var(--fs,1));letter-spacing:.04em;font-weight:800;text-align:center;line-height:1.25;background:#f1f5fb;color:var(--muted);border-bottom:3px solid var(--line)}
-#personal .pra th.h1{color:#b42318;border-bottom-color:#b42318}#personal .pra th.h2{color:#c2620a;border-bottom-color:#d9730d}#personal .pra th.h3{color:#9a7b0a;border-bottom-color:#b7950b}#personal .pra th.h4{color:#13845b;border-bottom-color:#13845b}#personal .pra th.ht{color:#1d4ed8;border-bottom-color:#1d4ed8}#personal .pra th.hr{color:#7f1d1d;border-bottom-color:#7f1d1d}
+#personal .pra th{position:sticky;top:0;z-index:1;padding:7px 8px;font-size:calc(10.5px*var(--fs,1));letter-spacing:.04em;font-weight:800;text-align:center;line-height:1.25;background:#f3f4f6;color:var(--ink);border-bottom:2px solid var(--line)}
 #personal .pra td{padding:4px 8px;text-align:center;border-bottom:1px solid var(--line)}
 #personal .pra td:first-child{text-align:left;font-weight:800;white-space:nowrap}
-#personal .pra tbody tr:hover td{background:#2563eb0f}
-#personal .pn{min-width:34px;padding:2px 10px;border-radius:999px;border:0;font:800 calc(12.5px*var(--fs,1)) 'DM Sans',sans-serif;cursor:pointer;color:#fff}
-#personal .pn.c1{background:#b42318}#personal .pn.c2{background:#d9730d}#personal .pn.c3{background:#b7950b}#personal .pn.c4{background:#13845b}#personal .pn.ct{background:#1d4ed8}#personal .pn.cr{background:#7f1d1d}
+#personal .pra tbody tr:hover td{background:rgba(128,128,128,.09)}
+#personal .pn{min-width:34px;padding:2px 10px;border-radius:999px;border:1px solid var(--line);background:transparent;font:800 calc(12.5px*var(--fs,1)) 'DM Sans',sans-serif;cursor:pointer;color:var(--ink)}
 #personal .pra .z{color:var(--muted)}
 html.dark-mode #personal .pra th{background:#18263d}
 #personal{font-size:calc(15px*var(--fs,1))}
@@ -525,6 +523,11 @@ html.dark-mode #personal .pra th{background:#18263d}
 html.dark-mode #personal .tapt thead th{background:#1b2c47}
 html.dark-mode #personal .tapt tr.mh td{background:#22385c;color:#dbe7ff;border-top-color:#35517f}
 html.dark-mode #personal .tapt tr.mh td span{color:#9fb6dc}
+#personal .grid table{border-collapse:collapse;width:100%}
+#personal .grid th,#personal .grid td{border:1px solid var(--line);padding:10px 12px;text-align:center}
+#personal .grid th{font-weight:900;background:#eef2f8;color:var(--ink);text-transform:uppercase;letter-spacing:.03em}
+#personal .grid td:first-child{text-align:left;font-weight:800}
+html.dark-mode #personal .grid th{background:#1b2c47}
 #personal .panel h2{font-size:calc(15px*var(--fs,1));margin:0 0 10px}
 </style>
 </head>
@@ -693,7 +696,7 @@ html.dark-mode #personal .tapt tr.mh td span{color:#9fb6dc}
 </div>
 <div class="notice warn">For audit use, keep the original Treasury / PAO Excel files and downloaded reports according to departmental retention rules. This browser-based version is not a centrally managed database or an official accounting system.</div>
 </section>
-<section class="view" id="personal"><div class="prtabs" id="prSub"></div><div id="prTop"></div><div id="prList"></div></section>
+<section class="view" id="personal"><div id="prHead"></div><div class="prtabs" id="prSub"></div><div id="prTop"></div><div id="prList"></div></section>
 
 <section class="view" id="itfiling">
 <div class="itabs" role="tablist"><button type="button" class="active" data-itab="g24" role="tab">Form 24G · Monthly</button><button type="button" data-itab="q24" role="tab">Form 24Q · Quarterly</button></div>
@@ -3903,7 +3906,7 @@ var dt=new DataTransfer();(inp.multiple?fs:[fs[0]]).forEach(function(f){dt.items
 var CATS=['PDL 137','PDL 275','AISGIS','SGSP RTI','SGSP COURT CASE','SGSP CM CELL','SGSP IP','OTHERS'];
 var S={seat:'K1',tab:'entry',mode:'manual',q:'',max:200};
 var GS={msg:{},busy:{}};
-var TYPES=['FILE','LINK FILE','PDL'],STAT=['Active file','Closed file'];
+var TYPES=['FILE','LINK FILE','PDL'],STAT=['Active file','Closed file','NA'];
 var HEAD=['S.NO','TAPAL RECEIVED DATE','TAPAL NUMBER','SUBJECT','CATEGORY','FILE / LINK FILE / PDL','SOURCE TAPAL NO. (IF LINKED)','ACTION DATE','NEXT ACTION DATE','STATUS','CLOSED DATE'];
 function key(v){return String(v==null?'':v).toUpperCase().replace(/[^A-Z0-9]/g,'')}
 function pick(list,v){return list.filter(function(x){return key(x)===key(v)})[0]||''}
@@ -3939,7 +3942,7 @@ function plus30(d){if(!d)return '';var p=d.split('-');return ymd(new Date(+p[0],
 function older3(d){return !!d&&d<=ymd(addM(new Date(),-3))}
 /* one file = all tapals having the same file number; the latest tapal decides its status */
 function files(k){var m={};rows(k).slice().sort(function(a,b){return a.date.localeCompare(b.date)}).forEach(function(r){var key=r.link||r.no,f=m[key]||(m[key]={no:key,date:r.date,subject:r.subject,cat:r.cat,count:0,action:'',next:''});f.count++;f.status=r.status;if(r.action&&r.action>=f.action){f.action=r.action;f.next=plus30(r.action)}});return Object.keys(m).map(function(x){return m[x]})}
-function active(k){return files(k).filter(function(f){return f.status!=='Closed file'})}
+function active(k){return files(k).filter(function(f){return f.status!=='Closed file'&&f.status!=='NA'})}
 /* FILES / ARREAR / CLOSED: only tapal entries marked FILE, using that entry's own status */
 function fileNo(r,k){return r.no.indexOf('/')>-1?r.no:r.no+'/'+k+'/'+r.date.slice(0,4)}
 function seatFiles(k,tab){return rows(k).filter(function(r){if(r.type!=='FILE')return false;var closed=r.status==='Closed file',act=r.status==='Active file';return tab==='closed'?closed:act&&(tab!=='arrear'||older3(r.date))}).sort(function(a,b){return a.date.localeCompare(b.date)})}
@@ -3964,12 +3967,12 @@ function top(){var h='',lk=can()&&locked(S.seat);if(S.mode==='gsheet')S.mode='ma
 
 function list(){var h='',k=S.seat;
  if(S.seat==='REM'){var today=ymd(new Date()),due=[];['K1','K2'].forEach(function(x){active(x).forEach(function(f){if(f.next&&f.next<=today){f.seat=x;due.push(f)}})});due.sort(function(a,b){return a.next.localeCompare(b.next)});h='<p class="small">Active files whose next action date is today or already over: '+due.length+'</p>'+fileTable(due,true)}
- else if(S.tab==='files'||S.tab==='arrear'||S.tab==='closed'){var L=S.tab==='arrear'?arrList(k):seatFiles(k,S.tab);h=(S.tab==='arrear'?arrBar(k):'')+'<p class="small">'+{files:'Active files: ',arrear:'Arrear PR · '+arrLabel(k)+' (arrear = exact file date + 3 months): ',closed:'Closed files: '}[S.tab]+L.length+'</p>'+(S.tab==='arrear'?table(['S.NO','FILE DATE','FILE NUMBER','SUBJECT','CATEGORY','ARREAR FROM','DAYS IN ARREAR'],L.map(function(r,i){var af=ymd(addM(fromS(r.date),3));return [i+1,fd(r.date),E(fileNo(r,k)),wrap(r.subject),E(r.cat),fd(af),Math.max(0,Math.round((fromS(ymd(new Date()))-fromS(af))/864e5))]})):table(['S.NO','FILE DATE','FILE NUMBER','SUBJECT','CATEGORY','STATUS'],L.map(function(r,i){return [i+1,fd(r.date),E(fileNo(r,k)),wrap(r.subject),E(r.cat),E(r.status)]})))}
- else if(S.tab==='glog'){h=glogHTML(k)}else if(S.tab==='bk'){h=bkHTML()}else if(S.tab==='cross'){h=crossHTML(k)}else if(S.tab==='pra'){h=praHTML(k)}else if(S.tab==='abs'){var F=files(k),tot=[0,0,0,0],b=[];cats().forEach(function(c){var x=F.filter(function(f){return f.cat===c});if(!x.length)return;var op=x.filter(function(f){return f.status!=='Closed file'}),v=[x.length,op.length,x.length-op.length,op.filter(function(f){return older3(f.date)}).length];v.forEach(function(n,i){tot[i]+=n});b.push([E(c)].concat(v))});if(b.length)b.push(['<b>TOTAL</b>'].concat(tot));h=table(['CATEGORY','TOTAL FILES','ACTIVE','CLOSED','ARREAR'],b)}
+ else if(S.tab==='files'||S.tab==='arrear'||S.tab==='closed'){var L=S.tab==='arrear'?arrList(k):seatFiles(k,S.tab);h=(S.tab==='arrear'?arrBar(k):'')+'<p class="small">'+{files:'Active files: ',arrear:'Arrear PR · '+arrLabel(k)+' (arrear = exact file date + 3 months): ',closed:'Closed files: '}[S.tab]+L.length+'</p>'+(S.tab==='arrear'?table(['S.NO','FILE DATE','FILE NUMBER','SUBJECT','CATEGORY','ARREAR FROM','DAYS IN ARREAR'],L.map(function(r,i){var af=ymd(addM(fromS(r.date),3));return [i+1,fd(r.date),E(fileNo(r,k)),wrap(r.subject),E(r.cat),fd(af),dur(af,ymd(new Date()))]})):table(['S.NO','FILE DATE','FILE NUMBER','SUBJECT','CATEGORY','STATUS'],L.map(function(r,i){return [i+1,fd(r.date),E(fileNo(r,k)),wrap(r.subject),E(r.cat),E(r.status)]})))}
+ else if(S.tab==='glog'){h=glogHTML(k)}else if(S.tab==='bk'){h=bkHTML()}else if(S.tab==='cross'){h=crossHTML(k)}else if(S.tab==='pra'){h=praHTML(k)}else if(S.tab==='abs'){var CR=catRows(k);h='<div class="grid">'+table(CR.head,CR.body.map(function(r){var t=r[0]==='TOTAL';return r.map(function(c){return t?'<b>'+E(c)+'</b>':E(c)})}))+'</div>'}
  else{var R=rows(k),q=S.q.toLowerCase(),off=can()?'':' disabled',ro=locked(k),M=flt(R),D=dupMap(k);
   var inp=function(r,f,type){if(ro)return type==='date'?fd(r[f]):E(r[f]);return '<input type="'+type+'" data-id="'+r.id+'" data-f="'+f+'" value="'+E(r[f])+'"'+off+'>'},sel=function(r,f,l){if(ro)return E(r[f]);return '<select data-id="'+r.id+'" data-f="'+f+'"'+off+'>'+opts(l,r[f])+'</select>'};
   h='<p class="small">'+M.length+(M.length!==R.length?' of '+R.length:'')+' entries'+(M.length>S.max?' · showing latest '+S.max:'')+'</p>'+etable(H().concat(['CHECK','']),M.slice(0,S.max),function(r){return [R.indexOf(r)+1,fd(r.date),E(r.no),wrap(r.subject),sel(r,'cat',cats()),sel(r,'type',[''].concat(TYPES)),inp(r,'link','text'),inp(r,'action','date'),fd(plus30(r.action)),sel(r,'status',[''].concat(STAT)),inp(r,'closed','date'),D[r.id]?'<b style="color:#c0392b">⚠ '+D[r.id]+'</b>':'<span style="color:#1e8e3e">✓</span>',can()&&!locked(S.seat)?'<button type="button" class="btn" data-del="'+r.id+'">✕</button>':'']})+(M.length>S.max?'<div class="prbar"><button type="button" class="btn" data-more>Show more</button></div>':'')}
- g('prList').innerHTML=((S.seat==='REM'||(S.tab!=='entry'&&S.tab!=='bk'&&S.tab!=='pra'))?'<div class="prbar"><button type="button" class="btn" data-xl="dom" style="margin-left:auto">⬇ Download Excel</button></div>':'')+h}
+ g('prList').innerHTML=exbar()+h}
 function draw(){drawTabs();if(S.seat==='REM')g('prTop').innerHTML='';else top();list();nav()}
 
 function nav(){var on=g('personal').classList.contains('active');document.querySelectorAll('.nav button[data-ptab]').forEach(function(b){b.classList.toggle('active',on&&b.dataset.ptab===S.seat)});var gr=g('grpPR'),a=gr.querySelector('button.active');gr.classList.toggle('hasactive',!!a);if(a)gr.classList.remove('collapsed')}
@@ -4003,11 +4006,12 @@ function fbar(){var R=rows(S.seat),cn={};R.forEach(function(r){cn[r.cat]=(cn[r.c
  n=nfl(),any=n||F.cat||S.q;
  return '<div class="panel"><div class="prf"><input type="search" id="prQ" placeholder="🔍 Search number, subject, file no." value="'+E(S.q)+'" style="flex:1 1 200px;min-width:150px"><select data-flt="cat" title="Category">'+co+'</select>'+s('type','Type',pr(TYPES).concat([['NONE','Not marked']]))+s('status','Status',pr(STAT).concat([['NONE','No status']]))
  +'<button type="button" class="btn'+(S.grp===false?'':' primary')+'" data-grp title="Group entries month-wise">📅 Month-wise</button><button type="button" class="btn'+(S.fadv?' primary':'')+'" data-fadv>⚙ More'+(n?' ('+n+')':'')+'</button>'+(any?'<button type="button" class="btn" data-fclear>✕ Clear</button>':'')
- +'<span class="sp"></span><select id="prXs" title="Download scope"><option value="seat">'+S.seat+' only</option><option value="both"'+(S.xs==='both'?' selected':'')+'>K1 + K2</option></select><button type="button" class="btn primary" data-xl="entry">⬇ Excel</button></div>'
+ +'<span class="sp"></span><select id="prXs" title="Download scope"><option value="seat">'+S.seat+' only</option><option value="both"'+(S.xs==='both'?' selected':'')+'>K1 + K2</option></select><button type="button" class="btn primary" data-xl="entry" title="Download the list with the filters applied">⬇ Filtered Excel</button><button type="button" class="btn" data-xl="entryall" title="Download all entries">⬇ All Excel</button></div>'
  +(S.fadv?'<div class="prf pradv">'+di('from','From','date')+di('to','To','date')+di('month','Month','month')+s('due','Action',[['over','Next action overdue'],['week','Due in 7 days'],['none','No action date']])+s('link','Link',[['Y','Linked to a source'],['N','Not linked']])+'<label class="fn"><input type="checkbox" data-flt="dup"'+(F.dup?' checked':'')+'> Double entries only</label><select data-flt="sort" title="Sort">'+[['new','Latest entered first'],['dnew','Received: newest'],['dold','Received: oldest'],['no','Tapal number']].map(function(x){return '<option value="'+x[0]+'"'+(F.sort===x[0]?' selected':'')+'>'+x[1]+'</option>'}).join('')+'</select></div>':'')+'</div>'}
 
 function drawTabs(){var rem=S.seat==='REM',sp=g('prSub'),mn=g('prMenu');
  if(!mn){sp.insertAdjacentHTML('afterend','<div id="prMenu"></div>');mn=g('prMenu')}
+ var hd=g('prHead');if(hd)hd.innerHTML=rem?'':'<div class="prf" style="margin:0 0 6px"><span class="sp"></span><button type="button" class="btn primary" data-master title="One Excel with every page of this seat in separate sheets">📘 '+S.seat+' Master Excel</button></div>'
  if(rem){sp.innerHTML='';mn.innerHTML='';return}
  var nb=xlist(S.seat).length,main=[['entry',S.seat+' TAPAL ENTRY'],['files',S.seat+' FILES'],['arrear','ARREAR PR'],['pra','PR ABSTRACT'],['abs','CATEGORY ABSTRACT'],['closed',S.seat+' CLOSED FILES']],
  more=[['cross','CROSS CHECK'+(nb?' ⚠ '+nb:' ✓')]].concat(glen(S.seat)?[['glog','SHEET LOG ('+glen(S.seat)+')']]:[],[['bk','MONTHLY BACKUP']]),
@@ -4036,7 +4040,7 @@ function months(ks){var f=[];ks.forEach(function(k){rows(k).forEach(function(r){
 function mlabel(m){return ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'][+m.slice(5)-1]+'-'+m.slice(2,4)}
 function pmonths(ks){return months(ks).filter(function(m){return (!S.pf||m>=S.pf)&&(!S.pt||m<=S.pt)})}
 function praHTML(k){var both=S.ps==='both',ks=both?['K1','K2']:[k],all=months(ks),
- tb='<div class="prf"><button type="button" class="prchip'+(both?'':' on')+'" data-ps="seat">'+k+' only</button><button type="button" class="prchip'+(both?' on':'')+'" data-ps="both">K1 + K2</button><span class="fn">From <input type="month" data-pm="f" value="'+E(S.pf||'')+'"></span><span class="fn">To <input type="month" data-pm="t" value="'+E(S.pt||'')+'"></span>'+((S.pf||S.pt)?'<button type="button" class="btn" data-pmx>✕</button>':'')+'<span class="sp"></span><button type="button" class="btn primary" data-xl="pra" title="Monthly report in the ABSTRACT sheet layout">⬇ Excel (ABSTRACT)</button></div>';
+ tb='<div class="prf"><button type="button" class="prchip'+(both?'':' on')+'" data-ps="seat">'+k+' only</button><button type="button" class="prchip'+(both?' on':'')+'" data-ps="both">K1 + K2</button><span class="fn">From <input type="month" data-pm="f" value="'+E(S.pf||'')+'"></span><span class="fn">To <input type="month" data-pm="t" value="'+E(S.pt||'')+'"></span>'+((S.pf||S.pt)?'<button type="button" class="btn" data-pmx>✕</button>':'')+'<span class="sp"></span><button type="button" class="btn primary" data-xl="pra" title="ABSTRACT sheet layout, months as selected">⬇ Excel · selected months</button><button type="button" class="btn" data-xl="praall" title="ABSTRACT sheet layout, all months">⬇ Excel · all months</button></div>';
  if(!all.length)return tb+'<div class="notice info">No tapal is marked FILE yet. Mark entries as FILE with status Active file in TAPAL ENTRY to build the abstract.</div>';
  var ms=pmonths(ks),BL={y1:'ABOVE 1 YEAR',m6:'ABOVE 6 MONTH',m3:'ABOVE 3 MONTH',b3:'BELOW 3 MONTH',all:'TOTAL',arr:'ARREAR PR (above 3 months)'},
  c=function(m,b,n,cl){return n?'<button type="button" class="pn '+cl+'" data-abs="'+m+'|'+b+'">'+n+'</button>':'<span class="z">–</span>'},
@@ -4049,18 +4053,19 @@ function praHTML(k){var both=S.ps==='both',ks=both?['K1','K2']:[k],all=months(ks
   h+='<div id="prAbsL" class="panel" style="margin-top:12px"><div class="prbar"><b>'+(both?'K1 + K2 · ':k+' · ')+mlabel(S.abs.m)+' · '+(BL[b]||'')+' · '+L.length+' files</b><button type="button" class="btn" data-xl="abl" style="margin-left:auto">⬇ Download Excel</button><button type="button" class="btn" data-absx>Close list</button></div><p class="small">'+E(rg)+'</p>'+table(['S.NO'].concat(both?['SEAT']:[],['FILE DATE','FILE NUMBER','SUBJECT','CATEGORY','STATUS NOW']),L.map(function(r,i){return [i+1].concat(both?[r.sk]:[],[fd(r.date),E(fileNo(r,r.sk)),wrap(r.subject),E(r.cat),E(r.status)+(r.closed?' · '+fd(r.closed):'')])}))+'</div>'}
  return h}
 /* PR ABSTRACT Excel: ABSTRACT sheet, 3 month blocks per row, Verdana 12, all borders, centred */
-function xlAbs(){var both=S.ps==='both',k=S.seat,ks=both?['K1','K2']:[k],ms=pmonths(ks).slice().reverse();if(!ms.length)return note('No months to download.');
- var wb=new ExcelJS.Workbook(),ws=wb.addWorksheet('ABSTRACT'),BD={style:'thin',color:{argb:'FF000000'}},BX={top:BD,left:BD,bottom:BD,right:BD},AL={vertical:'middle',horizontal:'center',wrapText:true},
+function absFill(wb,ks,ms,label){var ws=wb.addWorksheet('ABSTRACT'),BD={style:'thin',color:{argb:'FF000000'}},BX={top:BD,left:BD,bottom:BD,right:BD},AL={vertical:'middle',horizontal:'center',wrapText:true},
  st=function(c,b,fill){c.font={name:'Verdana',size:12,bold:!!b};c.alignment=AL;c.border=BX;if(fill)c.fill={type:'pattern',pattern:'solid',fgColor:{argb:fill}}},
  BL=[['y1','ABOVE 1 YEAR'],['m6','ABOVE 6 MONTHS'],['m3','ABOVE 3 MONTHS'],['b3','BELOW 3 MONTHS']],NC=3;
  [1,2,3,4,5,6,7,8,9].forEach(function(c){ws.getColumn(c).width=[3,26,10,3,26,10,3,26,10][c-1]});
- ws.mergeCells(1,2,1,9);var t=ws.getCell(1,2);t.value=(both?'K1 + K2':k)+' SEAT - PR ABSTRACT (active files as on the last date of each month)';for(var c=2;c<=9;c++)st(ws.getCell(1,c),true,'FFDCE6F1');ws.getRow(1).height=34;
+ ws.mergeCells(1,2,1,9);ws.getCell(1,2).value=label+' SEAT - PR ABSTRACT (active files as on the last date of each month)';for(var c=2;c<=9;c++)st(ws.getCell(1,c),true,'FFDCE6F1');ws.getRow(1).height=34;
  ms.forEach(function(m,i){var gi=Math.floor(i/NC),j=i%NC,r0=3+gi*7,c0=2+j*3,o=absData(ks,m),tot=0;
   ws.mergeCells(r0,c0,r0,c0+1);ws.getCell(r0,c0).value=mlabel(m);st(ws.getCell(r0,c0),true,'FFD9D9D9');st(ws.getCell(r0,c0+1),true,'FFD9D9D9');
   BL.forEach(function(x,q){var n=o[x[0]].length,a=ws.getCell(r0+1+q,c0),b=ws.getCell(r0+1+q,c0+1);tot+=n;a.value=x[1];b.value=n;st(a);st(b)});
   var a=ws.getCell(r0+5,c0),b=ws.getCell(r0+5,c0+1);a.value='TOTAL';b.value=tot;st(a,true);st(b,true);
-  for(var q=0;q<=5;q++)ws.getRow(r0+q).height=22});
- wb.xlsx.writeBuffer().then(function(buf){var a=document.createElement('a');a.href=URL.createObjectURL(new Blob([buf]));a.download=(both?'K1_K2':k)+'_PR_Abstract_'+ymd(new Date())+'.xlsx';document.body.appendChild(a);a.click();a.remove()}).catch(function(e){note('Excel download failed: '+e.message)})}
+  for(var q=0;q<=5;q++)ws.getRow(r0+q).height=22})}
+function xlAbs(all){var both=S.ps==='both',k=S.seat,ks=both?['K1','K2']:[k],ms=(all?months(ks):pmonths(ks)).slice().reverse();if(!ms.length)return note('No months to download.');
+ var wb=new ExcelJS.Workbook();absFill(wb,ks,ms,both?'K1 + K2':k);
+ wb.xlsx.writeBuffer().then(function(buf){var a=document.createElement('a');a.href=URL.createObjectURL(new Blob([buf]));a.download=(both?'K1_K2':k)+'_PR_Abstract_'+(all?'AllMonths':'Selected')+'_'+ymd(new Date())+'.xlsx';document.body.appendChild(a);a.click();a.remove()}).catch(function(e){note('Excel download failed: '+e.message)})}
 /* ---- styled Excel downloads (Verdana 12, centre/middle, wrapped, all borders), filters list, sheet log, headings ---- */
 function H(){var o=T().heads||{};return HEAD.map(function(h,i){return o[i]||h})}
 function locked(seat){var c=(T().gs||{})[seat];return !!(c&&c.link&&c.auto!==false)}
@@ -4099,12 +4104,6 @@ function fdesc(){var o=[],LB={over:'Next action overdue',week:'Due in 7 days',no
  if(F.month)o.push('Month: '+mlabel(F.month));
  if(F.dup)o.push('Double entries only: Yes');
  return o}
-function xlEntry(){var both=S.xs==='both',seats=both?['K1','K2']:[S.seat],head=(both?['SEAT']:[]).concat(H(),['CHECK']),body=[],tot=0,shown=0;
- seats.forEach(function(k){var R=rows(k),M=flt(R,k),D=dupMap(k);tot+=R.length;shown+=M.length;
-  M.forEach(function(r){body.push((both?[k]:[]).concat([R.indexOf(r)+1,fd(r.date),r.no,r.subject,r.cat,r.type,r.link,fd(r.action),fd(plus30(r.action)),r.status,fd(r.closed),D[r.id]||'OK']))})});
- var f=fdesc(),info=['Seat: '+(both?'K1 + K2 (both seats)':S.seat),f.length?'FILTERS USED:':'FILTERS USED: None (all entries)'].concat(f.map(function(x){return '• '+x}),['Sort order: '+({'new':'Latest entered first',dnew:'Received: newest',dold:'Received: oldest',no:'Tapal number'}[F.sort]||''),'Entries in this list: '+shown+' of '+tot,'Downloaded on: '+nowTxt()]);
- if(!body.length)return note('No entries match the filters, nothing to download.');
- xlBook((both?'K1_K2':S.seat)+'_Tapal_Entries'+(f.length?'_Filtered':'')+'_'+ymd(new Date())+'.xlsx','Tapal Entries',(both?'K1 + K2':S.seat)+' SEAT - TAPAL ENTRIES',info,head,body)}
 function xlDom(kind){var tb=document.querySelector(kind==='abl'?'#prAbsL table':'#prList table');if(!tb)return note('Nothing to download here.');
  var hs=[].map.call(tb.querySelectorAll('thead th'),function(t){return t.textContent.trim()}),keep=hs.map(function(h){return h!==''}),
  body=[].slice.call(tb.querySelectorAll('tbody tr')).filter(function(tr){return !tr.querySelector('td.empty')}).map(function(tr){return [].map.call(tr.children,function(td){var el=td.querySelector('select,input');return el?(el.tagName==='SELECT'?((el.options[el.selectedIndex]||{}).text||''):el.value):td.textContent.trim()}).filter(function(_,i){return keep[i]})}),
@@ -4164,7 +4163,7 @@ function glen(k){return ((T().glog||{})[k]||[]).filter(function(e){return e.op!=
 /* ARREAR PR: ALL or a month; arrear date = file date + 3 months (exact date) */
 function arrFrom(r){return ymd(addM(fromS(r.date),3))}
 function mfull(m){return ['JAN','FEB','MAR','APR','MAY','JUN','JUL','AUG','SEP','OCT','NOV','DEC'][+m.slice(5)-1]+' '+m.slice(0,4)}
-function arrSel(){return S.ar||ymd(new Date()).slice(0,7)}
+function arrSel(){return S.ar||'ALL'}
 function arrOpen(r,at){return r.status==='Active file'||(r.status==='Closed file'&&r.closed&&r.closed>at)}
 function arrList(k,sel,mode){sel=sel||arrSel();mode=mode||S.am||'new';var F0=rows(k).filter(function(r){return r.type==='FILE'});
  if(sel==='ALL')return F0.filter(function(r){return r.status==='Active file'&&older3(r.date)}).sort(function(a,b){return a.date.localeCompare(b.date)});
@@ -4181,6 +4180,44 @@ function etable(h,list,fn){var grp=S.grp!==false,cnt={},cur='',body='';
  if(grp){list=list.slice().sort(function(a,b){return b.date.localeCompare(a.date)});list.forEach(function(r){var m=r.date.slice(0,7);cnt[m]=(cnt[m]||0)+1})}
  list.forEach(function(r){if(grp){var m=r.date.slice(0,7);if(m!==cur){cur=m;body+='<tr class="mh"><td colspan="'+h.length+'">📅 '+mfullL(m)+' <span>· '+cnt[m]+' entries</span></td></tr>'}}body+='<tr><td>'+fn(r).join('</td><td>')+'</td></tr>'});
  return '<div class="tablewrap scr"><table class="tapt"><thead><tr>'+h.map(function(x){return '<th>'+E(x)+'</th>'}).join('')+'</tr></thead><tbody>'+(body||'<tr><td colspan="'+h.length+'" class="empty">No entries.</td></tr>')+'</tbody></table></div>'}
+function dur(from,to){var a=fromS(from),b=fromS(to);if(b<a)return '0 days';var y=b.getFullYear()-a.getFullYear(),m=b.getMonth()-a.getMonth(),d=b.getDate()-a.getDate();if(d<0){m--;d+=new Date(b.getFullYear(),b.getMonth(),0).getDate()}if(m<0){y--;m+=12}var o=[];if(y)o.push(y+(y>1?' years':' year'));if(m)o.push(m+(m>1?' months':' month'));if(d||!o.length)o.push(d+(d===1?' day':' days'));return o.join(' ')}
+/* data builders: used by single downloads and by the Master Excel */
+function entryData(k,filt){var R=rows(k),D=dupMap(k),M=(filt?flt(R,k):R.slice()).map(function(r){return {r:r,i:R.indexOf(r)}}).sort(function(a,b){return a.r.date.localeCompare(b.r.date)||a.i-b.i});
+ return {tot:R.length,shown:M.length,head:H().concat(['CHECK']),body:M.map(function(x,n){var r=x.r;return [n+1,fd(r.date),r.no,r.subject,r.cat,r.type,r.link,fd(r.action),fd(plus30(r.action)),r.status,fd(r.closed),D[r.id]||'OK']})}}
+function filesData(k,tab){var L=seatFiles(k,tab);return {head:['S.NO','FILE DATE','FILE NUMBER','SUBJECT','CATEGORY','STATUS'].concat(tab==='closed'?['CLOSED DATE']:[]),body:L.map(function(r,i){return [i+1,fd(r.date),fileNo(r,k),r.subject,r.cat,r.status].concat(tab==='closed'?[fd(r.closed)]:[])})}}
+function arrData(k,L){var t=ymd(new Date());return {head:['S.NO','FILE DATE','FILE NUMBER','SUBJECT','CATEGORY','ARREAR FROM','DAYS IN ARREAR'],body:L.map(function(r,i){var af=arrFrom(r);return [i+1,fd(r.date),fileNo(r,k),r.subject,r.cat,fd(af),dur(af,t)]})}}
+function catRows(k){var F0=files(k),b=[],tot=[0,0,0,0,0];
+ cats().forEach(function(c){var x=F0.filter(function(f){return f.cat===c});if(!x.length)return;var cl=x.filter(function(f){return f.status==='Closed file'}),na=x.filter(function(f){return f.status==='NA'}),op=x.filter(function(f){return f.status!=='Closed file'&&f.status!=='NA'}),v=[x.length,op.length,cl.length,na.length,op.filter(function(f){return older3(f.date)}).length];v.forEach(function(n,i){tot[i]+=n});b.push([c].concat(v))});
+ if(b.length)b.push(['TOTAL'].concat(tot));return {head:['CATEGORY','TOTAL FILES','ACTIVE','CLOSED','NA','ARREAR'],body:b}}
+function crossData(k){var X=xlist(k),b=[];X.forEach(function(a,i){a.forEach(function(r){b.push([i+1,fd(r.date),r.no,r.subject,r.cat,r.type,r.status])})});return {head:['GROUP','RECEIVED DATE','TAPAL NUMBER','SUBJECT','CATEGORY','FILE TYPE','STATUS'],body:b}}
+function glogData(k){var L=((T().glog||{})[k]||[]).filter(function(e){return e.op!=='INITIAL'}),lab={ADDED:'ADDED',CHANGED:'CHANGED',REMOVED:'REMOVED',MORE:'MORE'},dd=function(t){var d=new Date(t);return fd(ymd(d))+' '+p2(d.getHours())+':'+p2(d.getMinutes())+':'+p2(d.getSeconds())},
+ v=function(e,x){return x?(e.dt?fd(x):x):(e.op==='CHANGED'?'(blank)':'')};
+ return {head:['S.NO','DATE & TIME','CHANGE','TAPAL NUMBER','TAPAL DATE','FIELD','OLD VALUE','NEW VALUE'],body:L.map(function(e,i){return [i+1,dd(e.t),lab[e.op]||e.op,e.no||'',fd(e.d||''),e.f||'',v(e,e.o),e.op==='CHANGED'?v(e,e.n):(e.n||'')]})}}
+function bkData(){var B=(T().backups||[]).slice().sort(function(a,b){return b.t-a.t});return {head:['S.NO','MONTH','TYPE','TAKEN ON','TAKEN BY','K1 ENTRIES','K2 ENTRIES','SIZE'],body:B.map(function(b,i){var d=new Date(b.t);return [i+1,mlabel(b.ym),b.man?'Manual':'Automatic',fd(ymd(d))+' '+p2(d.getHours())+':'+p2(d.getMinutes()),b.by,b.k1,b.k2,Math.max(1,Math.round(((b.meta&&b.meta.size)||0)/1024))+' KB']})}}
+function xlEntry(all){var both=S.xs==='both',seats=both?['K1','K2']:[S.seat],head=[],body=[],tot=0,shown=0;
+ seats.forEach(function(k){var d=entryData(k,!all);head=d.head;tot+=d.tot;shown+=d.shown;d.body.forEach(function(r){body.push((both?[k]:[]).concat(r))})});
+ head=(both?['SEAT']:[]).concat(head);
+ var f=all?[]:fdesc(),info=['Seat: '+(both?'K1 + K2 (both seats)':S.seat),f.length?'FILTERS USED:':'FILTERS USED: None (all entries)'].concat(f.map(function(x){return '• '+x}),['Order: oldest tapal first, latest last','Entries in this list: '+shown+' of '+tot,'Downloaded on: '+nowTxt()]);
+ if(!body.length)return note('No entries match the filters, nothing to download.');
+ xlBook((both?'K1_K2':S.seat)+'_Tapal_Entries_'+(f.length?'Filtered':'All')+'_'+ymd(new Date())+'.xlsx','Tapal Entries',(both?'K1 + K2':S.seat)+' SEAT - TAPAL ENTRIES',info,head,body)}
+function xlArr(all){var k=S.seat,L=arrList(k,all?'ALL':undefined),d=arrData(k,L);
+ xlBook(k+'_Arrear_PR_'+(all?'ALL':arrSel())+'_'+ymd(new Date())+'.xlsx','Arrear PR',k+' SEAT - ARREAR PR',['Arrear PR: '+(all?'ALL arrear files':arrLabel(k)),'Rows: '+L.length,'Downloaded on: '+nowTxt()],d.head,d.body)}
+function exbar(){if(S.seat!=='REM'&&(S.tab==='entry'||S.tab==='bk'||S.tab==='pra'))return '';
+ var b=function(x,l){return '<button type="button" class="btn" data-xl="'+x+'">'+l+'</button>'};
+ return '<div class="prbar" style="justify-content:flex-end">'+(S.seat!=='REM'&&S.tab==='arrear'?b('arr','⬇ Excel · selected month')+b('arrall','⬇ Excel · ALL arrear'):b('dom','⬇ Download Excel'))+'</div>'}
+/* master excel: every page of the seat in its own sheet */
+function xlMaster(){var k=S.seat;if(k==='REM')return;var wb=new ExcelJS.Workbook(),nt='Downloaded on: '+nowTxt(),
+ sh=function(name,title,info,d){xlFill(wb,name,k+' SEAT - '+title,[nt].concat(info||[]),d.head,d.body)};
+ var e=entryData(k,false);sh('TAPAL ENTRY','TAPAL ENTRY (all entries, oldest first)',['Entries: '+e.body.length],e);
+ var f=filesData(k,'files');sh('FILES','FILES (active)',['Files: '+f.body.length],f);
+ var al=arrList(k,'ALL'),ad=arrData(k,al);sh('ARREAR PR','ARREAR PR (ALL arrear files, arrear = file date + 3 months)',['Files: '+al.length],ad);
+ var ms=months([k]);if(ms.length)absFill(wb,[k],ms.slice().reverse(),k);
+ var c=catRows(k);sh('CATEGORY ABSTRACT','CATEGORY ABSTRACT',[],c);
+ var cl=filesData(k,'closed');sh('CLOSED FILES','CLOSED FILES',['Files: '+cl.body.length],cl);
+ var x=crossData(k);sh('CROSS CHECK','CROSS CHECK (double entries)',[x.body.length?x.body.length+' entries in double-entry groups':'No double entries'],x);
+ if(glen(k)){var g1=glogData(k);sh('SHEET LOG','GOOGLE SHEET CHANGE LOG',['Log lines: '+g1.body.length],g1)}
+ var bk=bkData();sh('MONTHLY BACKUP','MONTHLY BACKUPS',['Backups: '+bk.body.length],bk);
+ wb.xlsx.writeBuffer().then(function(b){var a=document.createElement('a');a.href=URL.createObjectURL(new Blob([b]));a.download=k+'_Master_Excel_'+ymd(new Date())+'.xlsx';document.body.appendChild(a);a.click();a.remove()}).catch(function(er){note('Master Excel failed: '+er.message)})}
 function bind(sec){
  sec.addEventListener('click',function(ev){var t=ev.target.closest('button');if(!t)return;var d=t.dataset;
   if(d.fcat!==undefined){F.cat=d.fcat;top();list()}
@@ -4258,7 +4295,8 @@ function init(){var sec=g('personal');
  sec.addEventListener('click',function(ev){var t=ev.target.closest('button');if(!t)return;var d=t.dataset;
   if(d.sub){S.tab=d.sub;S.q='';S.mm=false;draw()}else if(t.hasAttribute('data-mm')){S.mm=!S.mm;drawTabs()}else if(t.hasAttribute('data-gsx')){S.gsOpen=!S.gsOpen;top()}else if(d.mode){S.mode=d.mode;top()}
   else if(t.hasAttribute('data-tpl'))template();
-  else if(d.xl){if(d.xl==='entry')xlEntry();else if(d.xl==='pra')xlAbs();else xlDom(d.xl)}
+  else if(t.hasAttribute('data-master'))xlMaster()
+  else if(d.xl){var X0=d.xl;if(X0==='entry')xlEntry(false);else if(X0==='entryall')xlEntry(true);else if(X0==='pra')xlAbs(false);else if(X0==='praall')xlAbs(true);else if(X0==='arr')xlArr(false);else if(X0==='arrall')xlArr(true);else xlDom(X0)}
   else if(d.bkd){var be=(T().backups||[]).filter(function(x){return x.id===d.bkd})[0];if(be)downloadFirestoreFile(be.meta,be.name)}
   else if(t.hasAttribute('data-more')){S.max+=500;list()}
   else if(!can())return;

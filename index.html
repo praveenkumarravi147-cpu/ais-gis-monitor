@@ -3043,7 +3043,7 @@ function bkDownload(obj,name){const blob=new Blob([JSON.stringify(obj)],{type:'a
 function bkPackage(){return {app:'TA_PORTAL',version:3,settings:SETTINGS,createdAt:new Date().toISOString(),createdBy:(currentUser&&currentUser.email)||'',data:db}}
 function renderBackup(){
   const c=(l,v)=>'<div class="metric"><small>'+l+'</small><strong>'+v+'</strong></div>';
-  if($('bkSummary'))$('bkSummary').innerHTML=c('Master officers',(db.master||[]).length)+c('Monthly uploads',(db.uploads||[]).length)+c('Payment records',(db.events||[]).length)+c('Tapal entries',(((db.tapal||{}).K1)||[]).length+(((db.tapal||{}).K2)||[]).length);
+  if($('bkSummary'))$('bkSummary').innerHTML=c('Master officers',(db.master||[]).length)+c('Monthly uploads',(db.uploads||[]).length)+c('Payment records',(db.events||[]).length)+c('Tapal entries',(((db.tapal||{}).K1)||[]).length+(((db.tapal||{})['K1@2027-28'])||[]).length+(((db.tapal||{}).K2)||[]).length+(((db.tapal||{})['K2@2027-28'])||[]).length);
   let t='';try{t=localStorage.getItem(BACKUP_KEY)||''}catch(e){}
   if($('bkLast'))$('bkLast').textContent=t?'Last backup: '+new Date(t).toLocaleString():'No backup taken on this device';
 }
@@ -3997,6 +3997,13 @@ var dt=new DataTransfer();(inp.multiple?fs:[fs[0]]).forEach(function(f){dt.items
 var CATS=['PDL 137','PDL 275','AISGIS','SGSP RTI','SGSP COURT CASE','SGSP CM CELL','SGSP IP','OTHERS'];
 var S={seat:'K1',tab:'entry',mode:'manual',q:'',max:200};
 var GS={msg:{},busy:{}};
+/* Periods: tab names in the Google Sheet are "K1 <id>" and "K2 <id>". Add a line here for a new period. */
+var PERIODS=[{id:'2024-26',from:'',suf:''},{id:'2027-28',from:'2027-01-01',suf:'@2027-28'}];
+function curPer(){var t=ymd(new Date());return PERIODS.filter(function(x){return t>=x.from}).pop()}
+S.per=curPer().id;
+function dk(k,id){id=id||S.per;return k+PERIODS.filter(function(x){return x.id===id})[0].suf}
+function allRows(k){var T0=T();return PERIODS.reduce(function(a,x){return a.concat(T0[k+x.suf]||[])},[])}
+function perBar(){return '<div class="prf" style="justify-content:flex-end;margin:0 0 6px"><span class="fn">Period</span>'+PERIODS.map(function(x){return '<button type="button" class="prchip'+(S.per===x.id?' on':'')+'" data-per="'+x.id+'">'+x.id+'</button>'}).join('')+'</div>'}
 var TYPES=['FILE','LINK FILE','PDL'],STAT=['Active file','Closed file','NA'];
 var HEAD=['S.NO','TAPAL RECEIVED DATE','TAPAL NUMBER','SUBJECT','CATEGORY','FILE / LINK FILE / PDL','SOURCE TAPAL NO. (IF LINKED)','ACTION DATE','NEXT ACTION DATE','STATUS','CLOSED DATE'];
 function key(v){return String(v==null?'':v).toUpperCase().replace(/[^A-Z0-9]/g,'')}
@@ -4021,7 +4028,7 @@ function E(s){return String(s==null?'':s).replace(/[&<>"]/g,function(c){return {
 function note(t){if(typeof notify==='function')notify(t)}
 function can(){try{return canEditData()}catch(e){return false}}
 function T(){if(!db.tapal)db.tapal={K1:[],K2:[],cats:[]};return db.tapal}
-function rows(k){return T()[k]||(T()[k]=[])}
+function rows(k){var x=dk(k);return T()[x]||(T()[x]=[])}
 function cats(){return CATS.concat(T().cats||[])}
 function addCat(c){c=String(c||'').trim().toUpperCase();if(!c)return '';var n=function(x){return x.replace(/[^A-Z0-9]/g,'')},m=cats().filter(function(x){return n(x)===n(c)})[0];if(m)return m;(T().cats||(T().cats=[])).push(c);return c}
 function p2(n){return ('0'+n).slice(-2)}
@@ -4032,11 +4039,11 @@ function fd(d){return d?d.split('-').reverse().join('-'):''}
 function plus30(d){if(!d)return '';var p=d.split('-');return ymd(new Date(+p[0],+p[1]-1,+p[2]+30))}
 function older3(d){return !!d&&d<=ymd(addM(new Date(),-3))}
 /* one file = all tapals having the same file number; the latest tapal decides its status */
-function files(k){var m={};rows(k).slice().sort(function(a,b){return a.date.localeCompare(b.date)}).forEach(function(r){var key=r.link||r.no,f=m[key]||(m[key]={no:key,date:r.date,subject:r.subject,cat:r.cat,count:0,action:'',next:''});f.count++;f.status=r.status;if(r.action&&r.action>=f.action){f.action=r.action;f.next=plus30(r.action)}});return Object.keys(m).map(function(x){return m[x]})}
+function files(k){var m={};allRows(k).slice().sort(function(a,b){return a.date.localeCompare(b.date)}).forEach(function(r){var key=r.link||r.no,f=m[key]||(m[key]={no:key,date:r.date,subject:r.subject,cat:r.cat,count:0,action:'',next:''});f.count++;f.status=r.status;if(r.action&&r.action>=f.action){f.action=r.action;f.next=plus30(r.action)}});return Object.keys(m).map(function(x){return m[x]})}
 function active(k){return files(k).filter(function(f){return f.status!=='Closed file'&&f.status!=='NA'})}
 /* FILES / ARREAR / CLOSED: only tapal entries marked FILE, using that entry's own status */
 function fileNo(r,k){return r.no.indexOf('/')>-1?r.no:r.no+'/'+k+'/'+r.date.slice(0,4)}
-function seatFiles(k,tab){return rows(k).filter(function(r){if(r.type!=='FILE')return false;var closed=r.status==='Closed file',act=r.status==='Active file';return tab==='closed'?closed:act&&(tab!=='arrear'||older3(r.date))}).sort(function(a,b){return a.date.localeCompare(b.date)})}
+function seatFiles(k,tab){return allRows(k).filter(function(r){if(r.type!=='FILE')return false;var closed=r.status==='Closed file',act=r.status==='Active file';return tab==='closed'?closed:act&&(tab!=='arrear'||older3(r.date))}).sort(function(a,b){return a.date.localeCompare(b.date)})}
 function table(h,body){return '<div class="tablewrap"><table class="gst"><thead><tr>'+h.map(function(x){return '<th>'+x+'</th>'}).join('')+'</tr></thead><tbody>'+(body.length?body.map(function(r){return '<tr><td>'+r.join('</td><td>')+'</td></tr>'}).join(''):'<tr><td colspan="'+h.length+'" class="empty">No entries.</td></tr>')+'</tbody></table></div>'}
 function wrap(t){return '<div style="white-space:normal;min-width:200px">'+E(t)+'</div>'}
 function opts(list,v){return list.map(function(c){return '<option'+(c===v?' selected':'')+'>'+E(c)+'</option>'}).join('')}
@@ -4054,12 +4061,13 @@ function top(){var h='',lk=can()&&locked(S.seat);if(S.mode==='gsheet')S.mode='ma
    if(!lk)h+=S.mode==='excel'?'<div class="prbar"><label class="drop" style="flex:1 1 360px"><span><strong>Select tapal register workbook</strong><small>Excel (.xlsx, .xls) or CSV · Browse files or drag &amp; drop here</small></span><input type="file" id="prFile" accept=".xlsx,.xlsm,.xls,.ods,.csv,.tsv,.txt"></label><button type="button" class="btn primary" data-fetch>Fetch data</button></div><div class="small" id="prFileName">No file selected</div><p class="small">Reads the '+S.seat+' sheet. Upload your tapal register or the filled blank template.</p>':'<div class="prf"><input type="date" id="prD" title="Received date"><input id="prN" placeholder="Tapal number"><input id="prS" placeholder="Subject" style="flex:1 1 240px"><select id="prC">'+opts(cats())+'</select><button type="button" class="btn" data-cat>＋ Category</button><button type="button" class="btn primary" data-add>Save entry</button></div>';
    h+='</div>'+(S.hed?hedUI():'')}
   h+=fbar()}
+ if(S.tab==='entry'||S.tab==='cross'||S.tab==='glog'){var em=GS.msg[S.seat]||'';h=perBar()+'<div class="notice warn" id="prGErr"'+(em.indexOf('⚠')<0?' style="display:none"':'')+'>'+E(em)+'</div>'+h}
  g('prTop').innerHTML=h}
 
 function list(){var h='',k=S.seat;
  if(S.seat==='REM'){var today=ymd(new Date()),due=[];['K1','K2'].forEach(function(x){active(x).forEach(function(f){if(f.next&&f.next<=today){f.seat=x;due.push(f)}})});due.sort(function(a,b){return a.next.localeCompare(b.next)});h='<p class="small">Active files whose next action date is today or already over: '+due.length+'</p>'+fileTable(due,true)}
  else if(S.tab==='files'||S.tab==='arrear'||S.tab==='closed'){var L=S.tab==='arrear'?arrList(k):seatFiles(k,S.tab);h=(S.tab==='arrear'?arrBar(k):'')+'<p class="small">'+{files:'Active files: ',arrear:'Arrear PR · '+arrLabel(k)+' (arrear = exact file date + 3 months): ',closed:'Closed files: '}[S.tab]+L.length+'</p>'+(S.tab==='arrear'?table(['S.NO','FILE DATE','FILE NUMBER','SUBJECT','CATEGORY','ARREAR FROM','DAYS IN ARREAR'],L.map(function(r,i){var af=ymd(addM(fromS(r.date),3));return [i+1,fd(r.date),E(fileNo(r,k)),wrap(r.subject),E(r.cat),fd(af),dur(af,ymd(new Date()))]})):table(['S.NO','FILE DATE','FILE NUMBER','SUBJECT','CATEGORY','STATUS'],L.map(function(r,i){return [i+1,fd(r.date),E(fileNo(r,k)),wrap(r.subject),E(r.cat),E(r.status)]})))}
- else if(S.tab==='glog'){h=glogHTML(k)}else if(S.tab==='bk'){h=bkHTML()}else if(S.tab==='cross'){h=crossHTML(k)}else if(S.tab==='pra'){h=praHTML(k)}else if(S.tab==='abs'){var CR=catRows(k);h='<div class="grid catabs">'+table(CR.head,CR.body.map(function(r){var t=r[0]==='TOTAL';return r.map(function(c){return t?'<b>'+E(c)+'</b>':E(c)})}))+'</div>'}
+ else if(S.tab==='glog'){h=glogHTML(k)}else if(S.tab==='bk'){h=bkHTML()}else if(S.tab==='cross'){h=crossHTML(k)}else if(S.tab==='pra'){h=praHTML(k)}else if(S.tab==='abs'){h=catHTML(k)}
  else{var R=rows(k),q=S.q.toLowerCase(),off=can()?'':' disabled',ro=locked(k),M=flt(R),D=dupMap(k);
   var inp=function(r,f,type){if(ro)return type==='date'?fd(r[f]):E(r[f]);return '<input type="'+type+'" data-id="'+r.id+'" data-f="'+f+'" value="'+E(r[f])+'"'+off+'>'},sel=function(r,f,l){if(ro)return E(r[f]);return '<select data-id="'+r.id+'" data-f="'+f+'"'+off+'>'+opts(l,r[f])+'</select>'};
   h='<p class="small">'+M.length+(M.length!==R.length?' of '+R.length:'')+' entries'+(M.length>S.max?' · showing latest '+S.max:'')+'</p>'+etable(H().concat(['CHECK','']),M.slice(0,S.max),function(r){return [R.indexOf(r)+1,fd(r.date),E(r.no),wrap(r.subject),sel(r,'cat',cats()),sel(r,'type',[''].concat(TYPES)),inp(r,'link','text'),inp(r,'action','date'),fd(plus30(r.action)),sel(r,'status',[''].concat(STAT)),inp(r,'closed','date'),D[r.id]?'<b style="color:#c0392b">⚠ '+D[r.id]+'</b>':'<span style="color:#1e8e3e">✓</span>',can()&&!locked(S.seat)?'<button type="button" class="btn" data-del="'+r.id+'">✕</button>':'']})+(M.length>S.max?'<div class="prbar"><button type="button" class="btn" data-more>Show more</button></div>':'')}
@@ -4126,8 +4134,8 @@ function nday(s){var p=s.split('-');return ymd(new Date(+p[0],+p[1]-1,+p[2]+1))}
 function bucket(ds,A){return ds<=eom(A,12)?'y1':ds<=eom(A,6)?'m6':ds<=eom(A,3)?'m3':'b3'}
 function absRange(ym){var p=ym.split('-'),L=new Date(+p[0],+p[1],0),e12=eom(L,12),e6=eom(L,6),e3=eom(L,3);return {y1:'Files till '+fd(e12),m6:fd(nday(e12))+' to '+fd(e6),m3:fd(nday(e6))+' to '+fd(e3),b3:fd(nday(e3))+' to '+fd(ymd(L)),arr:'Files till '+fd(e3)}}
 function absData(ks,ym){var p=ym.split('-'),L=new Date(+p[0],+p[1],0),A=ymd(L),o={y1:[],m6:[],m3:[],b3:[]};
- ks.forEach(function(k){rows(k).forEach(function(r){if(r.type==='FILE'&&r.date<=A&&(r.status==='Active file'||(r.status==='Closed file'&&r.closed&&r.closed>A)))o[bucket(r.date,L)].push(Object.assign({},r,{sk:k}))})});return o}
-function months(ks){var f=[];ks.forEach(function(k){rows(k).forEach(function(r){if(r.type==='FILE')f.push(r.date)})});f.sort();f=f[0];if(!f)return [];var n=new Date(),c=n.getFullYear()+'-'+p2(n.getMonth()+1),m=f.slice(0,7),o=[];while(m<=c){o.push(m);var y=+m.slice(0,4),mo=+m.slice(5);m=mo===12?(y+1)+'-01':y+'-'+p2(mo+1)}return o.reverse()}
+ ks.forEach(function(k){allRows(k).forEach(function(r){if(r.type==='FILE'&&r.date<=A&&(r.status==='Active file'||(r.status==='Closed file'&&r.closed&&r.closed>A)))o[bucket(r.date,L)].push(Object.assign({},r,{sk:k}))})});return o}
+function months(ks){var f=[];ks.forEach(function(k){allRows(k).forEach(function(r){if(r.type==='FILE')f.push(r.date)})});f.sort();f=f[0];if(!f)return [];var n=new Date(),c=n.getFullYear()+'-'+p2(n.getMonth()+1),m=f.slice(0,7),o=[];while(m<=c){o.push(m);var y=+m.slice(0,4),mo=+m.slice(5);m=mo===12?(y+1)+'-01':y+'-'+p2(mo+1)}return o.reverse()}
 function mlabel(m){return ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'][+m.slice(5)-1]+'-'+m.slice(2,4)}
 function pmonths(ks){return months(ks).filter(function(m){return (!S.pf||m>=S.pf)&&(!S.pt||m<=S.pt)})}
 function praHTML(k){var both=S.ps==='both',ks=both?['K1','K2']:[k],all=months(ks),
@@ -4136,7 +4144,7 @@ function praHTML(k){var both=S.ps==='both',ks=both?['K1','K2']:[k],all=months(ks
  var ms=pmonths(ks),BL={y1:'ABOVE 1 YEAR',m6:'ABOVE 6 MONTH',m3:'ABOVE 3 MONTH',b3:'BELOW 3 MONTH',all:'TOTAL',arr:'ARREAR PR (above 3 months)'},
  c=function(m,b,n,cl){return n?'<button type="button" class="pn '+cl+'" data-abs="'+m+'|'+b+'">'+n+'</button>':'<span class="z">–</span>'},
  body=ms.map(function(m){var o=absData(ks,m),a=o.y1.length+o.m6.length+o.m3.length;return [mlabel(m),c(m,'y1',o.y1.length,'c1'),c(m,'m6',o.m6.length,'c2'),c(m,'m3',o.m3.length,'c3'),c(m,'b3',o.b3.length,'c4'),c(m,'all',a+o.b3.length,'ct'),c(m,'arr',a,'cr')]}),
- nc=ks.reduce(function(a,x){return a+rows(x).filter(function(r){return r.type==='FILE'&&r.status==='Closed file'&&!r.closed}).length},0),
+ nc=ks.reduce(function(a,x){return a+allRows(x).filter(function(r){return r.type==='FILE'&&r.status==='Closed file'&&!r.closed}).length},0),
  h=tb+'<details class="small" style="margin:0 0 8px"><summary style="cursor:pointer">ⓘ How files are grouped</summary><p>Active FILE entries as on the last date of each month, grouped by file date (month-end rule). Sep-26: till 30-09-2025 = above 1 year · 01-10-2025 to 31-03-2026 = above 6 months · 01-04-2026 to 30-06-2026 = above 3 months · 01-07-2026 to 30-09-2026 = below 3 months. Tap a number to see the files.'+(nc?' '+nc+' closed files have no CLOSED DATE and are left out; fill CLOSED DATE to count them in earlier months.':'')+'</p></details>'
  +'<div class="grid catabs prcat">'+table(['MONTH','ABOVE 1 YEAR','ABOVE 6 MONTHS','ABOVE 3 MONTHS','BELOW 3 MONTHS','TOTAL','ARREAR PR (above 3 m)'],body)+'</div>';
  if(S.abs){var o=absData(ks,S.abs.m),b=S.abs.b,R=absRange(S.abs.m),L=(b==='all'?o.y1.concat(o.m6,o.m3,o.b3):b==='arr'?o.y1.concat(o.m6,o.m3):o[b]||[]).slice().sort(function(x,y){return x.date.localeCompare(y.date)}),
@@ -4200,7 +4208,7 @@ function xlDom(kind){var tb=document.querySelector(kind==='abl'?'#prAbsL table':
  body=[].slice.call(tb.querySelectorAll('tbody tr')).filter(function(tr){return !tr.querySelector('td.empty')}).map(function(tr){return [].map.call(tr.children,function(td){var el=td.querySelector('select,input');return el?(el.tagName==='SELECT'?((el.options[el.selectedIndex]||{}).text||''):el.value):td.textContent.trim()}).filter(function(_,i){return keep[i]})}),
  head=hs.filter(function(_,i){return keep[i]}),
  NM={cross:'Cross Check',files:'Files',arrear:'Arrear PR',closed:'Closed Files',pra:'PR Abstract',abs:'Category Abstract',glog:'Google Sheet Change Log'},
- seat=S.seat==='REM'?'K1 + K2':S.seat,nm=S.seat==='REM'?'Reminder':kind==='abl'?'PR Abstract List':(NM[S.tab]||'List'),
+ seat=S.seat==='REM'?'K1 + K2':S.seat,nm=S.seat==='REM'?'Reminder':kind==='abl'?(S.tab==='abs'?'Category Abstract List':'PR Abstract List'):(NM[S.tab]||'List'),
  lb=document.querySelector('#prAbsL b'),info=[];
  if(kind==='abl'&&lb)info.push(lb.textContent);
  if(S.tab==='arrear'&&S.seat!=='REM'&&kind!=='abl')info.push('Arrear PR: '+arrLabel(S.seat));info.push('Rows: '+body.length,'Downloaded on: '+nowTxt());
@@ -4213,7 +4221,7 @@ function glogAdd(seat,oldR,nr){var G=T().glog||(T().glog={}),L=G[seat]||(G[seat]
   oldR.forEach(function(o){if(!nm[o.id])out.push({t:t,op:'REMOVED',no:o.no,d:o.date,f:'ENTRY REMOVED',o:o.subject})})}
  if(out.length>300){var ex=out.length-300;out=out.slice(0,300);out.push({t:t,op:'MORE',n:ex+' more changes in this fetch are not listed'})}
  L.unshift.apply(L,out);if(L.length>3000)L.length=3000}
-function mainLog(k){var all=(T().glog||{})[k]||[],sub=H()[3],n=function(x){return String(x||'').toUpperCase().replace(/[^A-Z0-9]/g,'')},key=function(e){return e.t+'|'+e.no+'|'+e.d},add={},rem={};
+function mainLog(k){var all=(T().glog||{})[dk(k)]||[],sub=H()[3],n=function(x){return String(x||'').toUpperCase().replace(/[^A-Z0-9]/g,'')},key=function(e){return e.t+'|'+e.no+'|'+e.d},add={},rem={};
  all.forEach(function(e){if(e.op==='ADDED')add[key(e)]=1;if(e.op==='REMOVED')rem[key(e)]=1});
  return all.filter(function(e){if(e.op==='INITIAL'||e.op==='MORE')return false;if(e.op==='CHANGED')return e.f!==sub&&n(e.o)!==n(e.n);return !(add[key(e)]&&rem[key(e)])})}
 function glogHTML(k){var L=mainLog(k),lab={ADDED:'➕ ADDED',CHANGED:'✎ CHANGED',REMOVED:'✕ REMOVED',INITIAL:'⬇ FIRST FETCH',MORE:'… MORE'},
@@ -4234,17 +4242,17 @@ async function bkRun(auto){
  if(BKB)return;var n=new Date(),ym=bkYM(n),id=auto?'tapalbk_'+ym:'tapalbk_'+ym+'-m'+Date.now().toString(36);
  if(!can()||typeof cloudReady==='undefined'||!cloudReady)return auto?0:note('Sign in as admin first.');
  if(auto&&(T().backups||[]).some(function(b){return b.ym===ym&&!b.man}))return;
- if(auto&&!rows('K1').length&&!rows('K2').length)return;
+ if(auto&&!allRows('K1').length&&!allRows('K2').length)return;
  BKB=true;
  try{
   if(auto){var ref=fileChunksRef.doc(id+'_0');
    var got=await cloud.runTransaction(async function(tx){var d=await tx.get(ref);if(d.exists){var x=d.data();if(x.s||Date.now()-(x.c||0)<600000)return false}tx.set(ref,{s:'',c:Date.now()});return true});
    if(!got){BKB=false;return}}
   var wb=new ExcelJS.Workbook();
-  ['K1','K2'].forEach(function(k){var R=rows(k);xlFill(wb,k,k+' SEAT - TAPAL ENTRY BACKUP ('+mlabel(ym)+')',['Backup taken on: '+nowTxt(),'Entries: '+R.length],H(),R.map(function(r,i){return [i+1,fd(r.date),r.no,r.subject,r.cat,r.type,r.link,fd(r.action),fd(plus30(r.action)),r.status,fd(r.closed)]}))});
+  ['K1','K2'].forEach(function(k){var R=allRows(k);xlFill(wb,k,k+' SEAT - TAPAL ENTRY BACKUP ('+mlabel(ym)+')',['Backup taken on: '+nowTxt(),'Entries: '+R.length],H(),R.map(function(r,i){return [i+1,fd(r.date),r.no,r.subject,r.cat,r.type,r.link,fd(r.action),fd(plus30(r.action)),r.status,fd(r.closed)]}))});
   var buf=await wb.xlsx.writeBuffer(),name='K1_K2_Tapal_Backup_'+ymd(n)+'.xlsx',mime='application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
    file=new File([buf],name,{type:mime}),meta=await archiveToFirestore(file,id),
-   ent={id:id,ym:ym,t:Date.now(),by:(currentUser&&currentUser.email)||'',k1:rows('K1').length,k2:rows('K2').length,meta:meta,name:name,man:auto?0:1};
+   ent={id:id,ym:ym,t:Date.now(),by:(currentUser&&currentUser.email)||'',k1:allRows('K1').length,k2:allRows('K2').length,meta:meta,name:name,man:auto?0:1};
   bkEnsure(ent,3);
   var a=document.createElement('a');a.href=URL.createObjectURL(new Blob([buf],{type:mime}));a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(function(){URL.revokeObjectURL(a.href)},10000);
   note((auto?'Monthly tapal backup ('+mlabel(ym)+') saved and downloaded to this device.':'Backup saved and downloaded.'));
@@ -4259,11 +4267,11 @@ function arrFrom(r){return ymd(addM(fromS(r.date),3))}
 function mfull(m){return ['JAN','FEB','MAR','APR','MAY','JUN','JUL','AUG','SEP','OCT','NOV','DEC'][+m.slice(5)-1]+' '+m.slice(0,4)}
 function arrSel(){return S.ar||'ALL'}
 function arrOpen(r,at){return r.status==='Active file'||(r.status==='Closed file'&&r.closed&&r.closed>at)}
-function arrList(k,sel,mode){sel=sel||arrSel();mode=mode||S.am||'new';var F0=rows(k).filter(function(r){return r.type==='FILE'});
+function arrList(k,sel,mode){sel=sel||arrSel();mode=mode||S.am||'new';var F0=allRows(k).filter(function(r){return r.type==='FILE'});
  if(sel==='ALL')return F0.filter(function(r){return r.status==='Active file'&&older3(r.date)}).sort(function(a,b){return a.date.localeCompare(b.date)});
  var end=ymd(new Date(+sel.slice(0,4),+sel.slice(5),0)),st=sel+'-01';
  return F0.filter(function(r){var af=arrFrom(r);return mode==='pend'?(af<=end&&arrOpen(r,end)):(af>=st&&af<=end&&arrOpen(r,af))}).sort(function(a,b){return a.date.localeCompare(b.date)})}
-function arrMonths(k){var mn=ymd(new Date()).slice(0,7),f=mn;rows(k).forEach(function(r){if(r.type==='FILE'){var m=arrFrom(r).slice(0,7);if(m<f)f=m}});var o=[],m=f;while(m<=mn){o.push(m);var y=+m.slice(0,4),mo=+m.slice(5);m=mo===12?(y+1)+'-01':y+'-'+p2(mo+1)}return o.reverse()}
+function arrMonths(k){var mn=ymd(new Date()).slice(0,7),f=mn;allRows(k).forEach(function(r){if(r.type==='FILE'){var m=arrFrom(r).slice(0,7);if(m<f)f=m}});var o=[],m=f;while(m<=mn){o.push(m);var y=+m.slice(0,4),mo=+m.slice(5);m=mo===12?(y+1)+'-01':y+'-'+p2(mo+1)}return o.reverse()}
 function arrLabel(k){var s=arrSel();return s==='ALL'?'ALL arrear files':mfull(s)+((S.am==='pend')?' · all pending as on month end':' · files that became arrear in this month')}
 function arrBar(k){var sel=arrSel(),ms=arrMonths(k),md=S.am==='pend'?'pend':'new';
  return '<div class="prf"><label class="fn">Arrear PR month <select data-ar><option value="ALL"'+(sel==='ALL'?' selected':'')+'>ALL ('+arrList(k,'ALL').length+')</option>'+ms.map(function(m){return '<option value="'+m+'"'+(sel===m?' selected':'')+'>'+mfull(m)+' ('+arrList(k,m,md).length+')</option>'}).join('')+'</select></label>'
@@ -4280,9 +4288,16 @@ function entryData(k,filt){var R=rows(k),D=dupMap(k),M=(filt?flt(R,k):R.slice())
  return {tot:R.length,shown:M.length,head:H().concat(['CHECK']),body:M.map(function(x,n){var r=x.r;return [n+1,fd(r.date),r.no,r.subject,r.cat,r.type,r.link,fd(r.action),fd(plus30(r.action)),r.status,fd(r.closed),D[r.id]||'OK']})}}
 function filesData(k,tab){var L=seatFiles(k,tab);return {head:['S.NO','FILE DATE','FILE NUMBER','SUBJECT','CATEGORY','STATUS'].concat(tab==='closed'?['CLOSED DATE']:[]),body:L.map(function(r,i){return [i+1,fd(r.date),fileNo(r,k),r.subject,r.cat,r.status].concat(tab==='closed'?[fd(r.closed)]:[])})}}
 function arrData(k,L){var t=ymd(new Date());return {head:['S.NO','FILE DATE','FILE NUMBER','SUBJECT','CATEGORY','ARREAR FROM','DAYS IN ARREAR'],body:L.map(function(r,i){var af=arrFrom(r);return [i+1,fd(r.date),fileNo(r,k),r.subject,r.cat,fd(af),dur(af,t)]})}}
-function catRows(k){var F0=files(k),b=[],tot=[0,0,0,0,0];
- cats().forEach(function(c){var x=F0.filter(function(f){return f.cat===c});if(!x.length)return;var cl=x.filter(function(f){return f.status==='Closed file'}),na=x.filter(function(f){return f.status==='NA'}),op=x.filter(function(f){return f.status!=='Closed file'&&f.status!=='NA'}),v=[x.length,op.length,cl.length,na.length,op.filter(function(f){return older3(f.date)}).length];v.forEach(function(n,i){tot[i]+=n});b.push([c].concat(v))});
- if(b.length)b.push(['TOTAL'].concat(tot));return {head:['CATEGORY','TOTAL FILES','ACTIVE','CLOSED','NA','ARREAR'],body:b}}
+/* CATEGORY ABSTRACT counts only tapals marked FILE (same rule as FILES / ARREAR PR / CLOSED), both periods */
+var CABS=['TOTAL FILES','ACTIVE','CLOSED','NA / BLANK','ARREAR'];
+function catList(k,c,n){return allRows(k).filter(function(r){if(r.type!=='FILE'||(c!=='*'&&(r.cat||'OTHERS')!==c))return false;var act=r.status==='Active file',cl=r.status==='Closed file';return n===0||(n===1&&act)||(n===2&&cl)||(n===3&&!act&&!cl)||(n===4&&act&&older3(r.date))}).sort(function(a,b){return a.date.localeCompare(b.date)})}
+function catNames(k){var l=cats();allRows(k).forEach(function(r){var c=r.cat||'OTHERS';if(r.type==='FILE'&&l.indexOf(c)<0)l.push(c)});return l.filter(function(c){return catList(k,c,0).length})}
+function catRows(k){var b=catNames(k).map(function(c){return [c].concat(CABS.map(function(x,n){return catList(k,c,n).length}))});
+ if(b.length)b.push(['TOTAL'].concat(CABS.map(function(x,n){return catList(k,'*',n).length})));return {head:['CATEGORY'].concat(CABS),body:b}}
+function catHTML(k){var CR=catRows(k),body=CR.body.map(function(r){var t=r[0]==='TOTAL';return r.map(function(v,i){if(!i)return t?'<b>TOTAL</b>':E(v);return v?'<button type="button" class="pn" data-cab="'+(i-1)+'|'+E(t?'*':r[0])+'">'+v+'</button>':'0'})});
+ var h='<p class="small">Tapals marked FILE, both periods. TOTAL = ACTIVE + CLOSED + NA / BLANK. ARREAR is part of ACTIVE. Tap a count to see the files.</p><div class="grid catabs prcat">'+table(CR.head,body)+'</div>';
+ if(S.cab){var L=catList(k,S.cab.c,S.cab.n);h+='<div id="prAbsBg" class="prbg"><div id="prAbsL" class="panel prmodal"><div class="prbar"><b>'+E(k+' · '+(S.cab.c==='*'?'ALL CATEGORIES':S.cab.c)+' · '+CABS[S.cab.n]+' · '+L.length+' files')+'</b><button type="button" class="btn dl-f" data-xl="abl" style="margin-left:auto">⬇ Download Excel</button><button type="button" class="btn" data-absx>✕ Close</button></div>'+table(['S.NO','FILE DATE','FILE NUMBER','SUBJECT','CATEGORY','STATUS'],L.map(function(r,i){return [i+1,fd(r.date),E(fileNo(r,k)),wrap(r.subject),E(r.cat),E(r.status)]}))+'</div></div>'}
+ return h}
 function crossData(k){var X=xlist(k),b=[];X.forEach(function(a,i){a.forEach(function(r){b.push([i+1,fd(r.date),r.no,r.subject,r.cat,r.type,r.status])})});return {head:['GROUP','RECEIVED DATE','TAPAL NUMBER','SUBJECT','CATEGORY','FILE TYPE','STATUS'],body:b}}
 function glogData(k){var L=mainLog(k),lab={ADDED:'ADDED',CHANGED:'CHANGED',REMOVED:'REMOVED',MORE:'MORE'},dd=function(t){var d=new Date(t);return fd(ymd(d))+' '+p2(d.getHours())+':'+p2(d.getMinutes())+':'+p2(d.getSeconds())},
  v=function(e,x){return x?(e.dt?fd(x):x):(e.op==='CHANGED'?'(blank)':'')};
@@ -4314,14 +4329,15 @@ function xlMaster(){var k=S.seat;if(k==='REM')return;var wb=new ExcelJS.Workbook
  wb.xlsx.writeBuffer().then(function(b){var a=document.createElement('a');a.href=URL.createObjectURL(new Blob([b]));a.download=k+'_Master_Excel_'+ymd(new Date())+'.xlsx';document.body.appendChild(a);a.click();a.remove()}).catch(function(er){note('Master Excel failed: '+er.message)})}
 function keepPra(fn){var p=document.querySelector('#personal .pra'),y=p?p.scrollTop:0;fn();p=document.querySelector('#personal .pra');if(p)p.scrollTop=y}
 function bind(sec){
- sec.addEventListener('click',function(ev){if(ev.target&&ev.target.id==='prAbsBg'){S.abs=null;keepPra(list)}
+ sec.addEventListener('click',function(ev){if(ev.target&&ev.target.id==='prAbsBg'){S.abs=S.cab=null;keepPra(list)}
   var td=ev.target.closest&&ev.target.closest('.pra td');if(td){var bt=td.querySelector('[data-abs]');if(bt&&!bt.contains(ev.target))bt.click()}});
- document.addEventListener('keydown',function(ev){if(ev.key==='Escape'&&S.abs&&g('prAbsBg')){S.abs=null;keepPra(list)}});
+ document.addEventListener('keydown',function(ev){if(ev.key==='Escape'&&(S.abs||S.cab)&&g('prAbsBg')){S.abs=S.cab=null;keepPra(list)}});
  sec.addEventListener('click',function(ev){var t=ev.target.closest('button');if(!t)return;var d=t.dataset;
   if(d.fcat!==undefined){F.cat=d.fcat;top();list()}
   else if(t.hasAttribute('data-fclear')){F=nf();S.q='';top();list()}
   else if(d.abs!==undefined){var a=d.abs.split('|');S.abs={m:a[0],b:a[1]};keepPra(list)}
-  else if(t.hasAttribute('data-absx')){S.abs=null;keepPra(list)}
+  else if(d.cab!==undefined){var z=d.cab.split('|');S.cab={n:+z[0],c:z.slice(1).join('|')};keepPra(list)}
+  else if(t.hasAttribute('data-absx')){S.abs=S.cab=null;keepPra(list)}
   else if(d.ps){S.ps=d.ps;S.abs=null;list()}
   else if(t.hasAttribute('data-fadv')){S.fadv=!S.fadv;top()}
   else if(t.hasAttribute('data-grp')){S.grp=(S.grp===false);top();list()}
@@ -4329,7 +4345,7 @@ function bind(sec){
   else if(t.hasAttribute('data-pmx')){S.pf='';S.pt='';S.abs=null;list()}});
  var fl=function(ev){var t=ev.target,f=t.dataset&&t.dataset.flt;if(!f)return;F[f]=t.type==='checkbox'?(t.checked?'1':''):t.value;if(f==='cat')top();list()};
  sec.addEventListener('change',fl);sec.addEventListener('input',function(ev){if(ev.target.type==='date'||ev.target.type==='month')fl(ev)})}
-function exKeys(seat){var c={},m={};rows(seat).forEach(function(r){var k0=r.no+'|'+r.date;c[k0]=(c[k0]||0)+1;m[k0+'|'+c[k0]]=r});return m}
+function exKeys(list){var c={},m={};list.forEach(function(r){var k0=r.no+'|'+r.date;c[k0]=(c[k0]||0)+1;m[k0+'|'+c[k0]]=r});return m}
 /* reads sheet rows; every row with a tapal number is kept (same number+date twice = two entries, nothing silently merged) */
 function parseRows(seat,data){var ix,last='',list=[],occ={},st={nonum:[],filt:0,bad:[]};
  data.forEach(function(r,ri){
@@ -4349,7 +4365,7 @@ function report(x){var s=x.st,m=x.n+' added, '+x.up+' updated, '+x.skip+' unchan
  if(s.filt)m+=' | '+s.filt+' other-subject rows left out';
  if(s.bad.length)m+=' | '+s.bad.length+' rows with unreadable date (rows '+s.bad.slice(0,8).join(', ')+(s.bad.length>8?' …':'')+')';
  return m+'.'}
-function importRows(seat,data){var P=parseRows(seat,data);if(!P)return null;var ek=exKeys(seat),n=0,up=0,skip=0;
+function importRows(seat,data){var P=parseRows(seat,data);if(!P)return null;var ek=exKeys(rows(seat)),n=0,up=0,skip=0;
  P.list.forEach(function(e){var old=ek[e.key];
   if(old){var ch=false;if(e.subject&&old.subject!==e.subject){old.subject=e.subject;ch=true}
    ['cat','type','link','action','status','closed'].forEach(function(f){if(e[f]&&old[f]!==e[f]){old[f]=e[f];ch=true}});if(ch)up++;else skip++;return}
@@ -4357,47 +4373,57 @@ function importRows(seat,data){var P=parseRows(seat,data);if(!P)return null;var 
   rows(seat).push(o);ek[e.key]=o;n++});
  return {n:n,up:up,skip:skip,st:P.st}}
 /* Google Sheet = master: the seat's entries are replaced by the sheet rows (ids kept for unchanged rows) */
-function mirror(seat,data){var P=parseRows(seat,data);if(!P)return {err:'Headings not found. The sheet needs Date, Number and Sub columns.'};
- if(!P.list.length&&rows(seat).length)return {err:'Sheet gave 0 entries, so existing data was kept.'};
- var ek=exKeys(seat),before=JSON.stringify(rows(seat)),nr=P.list.map(function(e){var old=ek[e.key];return {id:old?old.id:newId(),date:e.date,no:e.no,subject:e.subject,cat:e.cat||'OTHERS',type:e.type,link:e.link,action:e.action,status:e.status,closed:e.closed||''}});
- var ch=JSON.stringify(nr)!==before;if(ch){var gc=(T().gs||{})[seat];if(gc&&gc.synced)glogAdd(seat,rows(seat),nr);T()[seat]=nr}return {changed:ch,count:nr.length,st:P.st}}
+function mirror(seat,data,key){var P=parseRows(seat,data),cur=T()[key]||(T()[key]=[]);if(!P)return {err:'Headings not found. The sheet needs Date, Number and Sub columns.'};
+ if(!P.list.length&&cur.length)return {err:'Sheet gave 0 entries, so existing data was kept.'};
+ var ek=exKeys(cur),before=JSON.stringify(cur),nr=P.list.map(function(e){var old=ek[e.key];return {id:old?old.id:newId(),date:e.date,no:e.no,subject:e.subject,cat:e.cat||'OTHERS',type:e.type,link:e.link,action:e.action,status:e.status,closed:e.closed||''}});
+ var ch=JSON.stringify(nr)!==before;if(ch){var gc=(T().gs||{})[seat];if(gc&&((gc.syn||{})[key]||(key===seat&&gc.synced)))glogAdd(key,cur,nr);T()[key]=nr}return {changed:ch,count:nr.length,st:P.st}}
 function csv(t){var R=[],r=[],f='',q=false,i=0,c;t=t.replace(/^\uFEFF/,'');
  for(;i<t.length;i++){c=t[i];if(q){if(c==='"'){if(t[i+1]==='"'){f+='"';i++}else q=false}else f+=c}
   else if(c==='"')q=true;else if(c===','){r.push(f);f=''}
   else if(c==='\n'||c==='\r'){if(c==='\r'&&t[i+1]==='\n')i++;r.push(f);R.push(r);r=[];f=''}else f+=c}
  if(f!==''||r.length){r.push(f);R.push(r)}return R}
 function gsUrl(link,seat){var m=/\/spreadsheets\/d\/([\w-]+)/.exec(link||'');return m?'https://docs.google.com/spreadsheets/d/'+m[1]+'/gviz/tq?tqx=out:csv&sheet='+encodeURIComponent(seat)+'&_='+Date.now():''}
-function gsStatus(){var el=g('prGSt');if(el)el.textContent=GS.msg[S.seat]||''}
-function gsSync(seat,link,silent){var url=gsUrl(link,seat);if(!url){if(!silent)note('This is not a valid Google Sheet link.');return Promise.resolve()}
- if(GS.busy[seat])return Promise.resolve();GS.busy[seat]=true;
- return fetch(url,{cache:'no-store'}).then(function(r){if(!r.ok)throw new Error('Could not open the sheet (HTTP '+r.status+'). Check sharing is "Anyone with the link" and a sheet named '+seat+' exists.');return r.text()})
- .then(function(txt){if(/^\s*<(!doctype|html)/i.test(txt))throw new Error('Sheet is not public. Set sharing to "Anyone with the link – Viewer".');
-  var x=mirror(seat,csv(txt));if(x.err)throw new Error(x.err);var gc0=(T().gs||{})[seat];if(gc0&&!gc0.synced){gc0.synced=true;x.changed=true}if(x.changed)save();
-  var s=x.st;GS.msg[seat]=new Date().toLocaleTimeString()+' · '+x.count+' entries synced'+(s.nonum.length?' · '+s.nonum.length+' rows without tapal number skipped (rows '+s.nonum.slice(0,6).join(', ')+')':'')+(s.bad.length?' · '+s.bad.length+' rows with bad date (rows '+s.bad.slice(0,6).join(', ')+')':'')+(s.filt?' · '+s.filt+' other-subject rows left out':'');
-  if(x.changed)list();gsStatus();if(!silent)note(GS.msg[seat])})
- .catch(function(e){GS.msg[seat]='⚠ '+e.message;gsStatus();if(!silent)note(e.message)})
- .then(function(){GS.busy[seat]=false})}
+function gsStatus(){var m=GS.msg[S.seat]||'',el=g('prGSt'),er=g('prGErr');if(el)el.textContent=m;if(er){er.textContent=m;er.style.display=m.indexOf('⚠')<0?'none':''}}
+function gsText(link,name){return fetch(gsUrl(link,name),{cache:'no-store'}).catch(function(){throw new Error('Cannot reach the Google Sheet. Fix: check internet, and set Share → General access → "Anyone with the link – Viewer".')})
+ .then(function(r){if(!r.ok)throw new Error('Cannot open the Google Sheet (HTTP '+r.status+'). Fix: check the link, and set Share → "Anyone with the link – Viewer".');return r.text()})
+ .then(function(t){if(/^\s*<(!doctype|html)/i.test(t))throw new Error('Sheet is not public. Fix: Share → General access → "Anyone with the link – Viewer".');return t})}
+/* Google returns the FIRST tab when a tab name is not found, so each answer is compared with a name that cannot exist */
+function gsSync(seat,link,silent){if(!gsUrl(link,seat)){if(!silent)note('This is not a valid Google Sheet link.');return Promise.resolve()}
+ if(GS.busy[seat])return Promise.resolve();GS.busy[seat]=true;var today=ymd(new Date()),changed=false,out=[];
+ return gsText(link,'__no_such_tab__').then(function(first){
+  return PERIODS.reduce(function(chain,per){return chain.then(function(){
+   var name=seat+' '+per.id,key=seat+per.suf;
+   if(today<per.from){out.push(name+': starts '+fd(per.from));return}
+   return gsText(link,name).then(function(txt){
+    if(txt===first)throw new Error('Tab not found. Fix: rename the tab exactly "'+name+'" (one space). If it already has that name, it is the first tab: add an empty tab called INFO and drag it to the first position.');
+    var x=mirror(seat,csv(txt),key);if(x.err)throw new Error(x.err+' Fix: keep the heading row (TAPAL RECEIVED DATE, TAPAL NUMBER, SUBJECT) in tab "'+name+'".');
+    var gc=(T().gs||{})[seat];if(gc){var sy=gc.syn||(gc.syn={});if(!sy[key]){sy[key]=1;x.changed=true}}if(x.changed)changed=true;
+    var st=x.st;out.push(name+': '+x.count+' entries'+(st.nonum.length?', skipped rows without tapal number '+st.nonum.slice(0,6).join(', '):'')+(st.bad.length?', bad date in rows '+st.bad.slice(0,6).join(', ')+' (use dd-mm-yyyy)':'')+(st.filt?', '+st.filt+' other-subject rows left out':''))})
+   .catch(function(e){out.push('⚠ '+name+': '+e.message)})})},Promise.resolve())})
+ .catch(function(e){out.push('⚠ '+e.message)})
+ .then(function(){GS.busy[seat]=false;GS.msg[seat]=new Date().toLocaleTimeString()+' · '+out.join(' | ');if(changed){save();list()}gsStatus();if(!silent)note(GS.msg[seat])})}
 function gsTick(){if(document.hidden||!can()||!g('personal').classList.contains('active'))return;
  (S.seat==='REM'?['K1','K2']:[S.seat]).forEach(function(k){var c=(T().gs||{})[k];if(c&&c.auto&&c.link)gsSync(k,c.link,true)})}
 function gsUI(){var c=(T().gs||{})[S.seat]||{};
  return '<div class="prbar"><input id="prGL" type="url" placeholder="Paste Google Sheet link (Anyone with the link – Viewer)" value="'+E(c.link||'')+'" style="flex:1 1 320px"><button type="button" class="btn primary" data-gfetch>Fetch from Google Sheet</button>'+(c.link?'<button type="button" class="btn" data-gstop>Remove saved link</button>':'')+'</div>'
  +'<div class="prbar"><label><input type="checkbox" id="prGA"'+(c.auto!==false?' checked':'')+'> Save this link and auto-fetch every 20 seconds (changes in the sheet show here)</label></div>'
- +'<p class="small">Reads the sheet named "'+S.seat+'" inside your Google Sheet. The sheet is the master: this page shows exactly the sheet rows.</p><p class="small" id="prGSt">'+E(GS.msg[S.seat]||'')+'</p>'}
-function fetchXl(){var f=g('prFile').files[0],seat=S.seat;if(!f)return note('Choose an Excel file first.');f.arrayBuffer().then(function(buf){var wb=XLSX.read(buf,{type:'array',raw:true}),names=wb.SheetNames,name=names.filter(function(n){return n.trim().toUpperCase()===seat})[0];
- if(!name)name=names.filter(function(n){return !/^K[12]$/i.test(n.trim())&&parseRows(seat,XLSX.utils.sheet_to_json(wb.Sheets[n],{header:1,defval:''}))})[0];
+ +'<p class="small">Reads the tabs "'+PERIODS.map(function(x){return S.seat+' '+x.id}).join('" and "')+'" inside your Google Sheet. The sheet is the master: this page shows exactly the sheet rows.</p><p class="small" id="prGSt">'+E(GS.msg[S.seat]||'')+'</p>'}
+function fetchXl(){var f=g('prFile').files[0],seat=S.seat;if(!f)return note('Choose an Excel file first.');f.arrayBuffer().then(function(buf){var wb=XLSX.read(buf,{type:'array',raw:true}),names=wb.SheetNames,name=names.filter(function(n){return n.trim().toUpperCase()===seat+' '+S.per})[0]||names.filter(function(n){return n.trim().toUpperCase()===seat})[0];
+ if(!name)name=names.filter(function(n){return !/^K[12]( .*)?$/i.test(n.trim())&&parseRows(seat,XLSX.utils.sheet_to_json(wb.Sheets[n],{header:1,defval:''}))})[0];
  if(!name)return note('Sheet "'+seat+'" not found in this file.');
  var x=importRows(seat,XLSX.utils.sheet_to_json(wb.Sheets[name],{header:1,defval:''}));
  if(!x)return note('Headings not found. Need Date, Number and Sub (or use the template).');
  if(x.n||x.up)save();S.max=200;note(report(x));draw()}).catch(function(e){note('Could not read file: '+e.message)})}
 function init(){var sec=g('personal');
  sec.addEventListener('click',function(ev){var t=ev.target.closest('button');if(!t)return;var d=t.dataset;
-  if(d.sub){S.tab=d.sub;S.q='';S.mm=false;draw()}else if(t.hasAttribute('data-mm')){S.mm=!S.mm;drawTabs()}else if(t.hasAttribute('data-gsx')){S.gsOpen=!S.gsOpen;top()}else if(d.mode){S.mode=d.mode;top()}
+  if(d.sub){S.cab=null;S.tab=d.sub;S.q='';S.mm=false;draw()}else if(t.hasAttribute('data-mm')){S.mm=!S.mm;drawTabs()}else if(t.hasAttribute('data-gsx')){S.gsOpen=!S.gsOpen;top()}else if(d.mode){S.mode=d.mode;top()}
   else if(t.hasAttribute('data-tpl'))template();
   else if(t.hasAttribute('data-master'))xlMaster()
   else if(d.xl){var X0=d.xl;if(X0==='entry')xlEntry(false);else if(X0==='entryall')xlEntry(true);else if(X0==='pra')xlAbs(false);else if(X0==='praall')xlAbs(true);else if(X0==='arr')xlArr(false);else if(X0==='arrall')xlArr(true);else xlDom(X0)}
   else if(d.bkd){var be=(T().backups||[]).filter(function(x){return x.id===d.bkd})[0];if(be)downloadFirestoreFile(be.meta,be.name)}
   else if(t.hasAttribute('data-more')){S.max+=500;list()}
-  else if(d.abs!==undefined||d.ps||d.am||d.fcat!==undefined||['data-absx','data-fclear','data-fadv','data-grp','data-pmx'].some(function(x){return t.hasAttribute(x)}))return;
+  else if(d.per){S.per=d.per;S.q='';S.max=200;F=nf();draw();gsTick()}
+  else if(d.abs!==undefined||d.cab!==undefined||d.ps||d.am||d.fcat!==undefined||['data-absx','data-fclear','data-fadv','data-grp','data-pmx'].some(function(x){return t.hasAttribute(x)}))return;
   else if(!can())return;
   else if(locked(S.seat)&&!(t.hasAttribute('data-gfetch')||t.hasAttribute('data-gstop')||t.hasAttribute('data-hedit')||t.hasAttribute('data-hsave')||t.hasAttribute('data-hreset')||t.hasAttribute('data-bknow')))return note('This seat is fed from Google Sheet, so it cannot be edited here. Change it in the Google Sheet.');
   else if(t.hasAttribute('data-bknow'))bkRun(false)
@@ -4405,15 +4431,15 @@ function init(){var sec=g('personal');
   else if(t.hasAttribute('data-hsave')){var hd={},ks=[];sec.querySelectorAll('[data-hd]').forEach(function(i){var v=i.value.trim(),n=+i.dataset.hd;if(v&&v!==HEAD[n])hd[n]=v;ks.push(key(v||HEAD[n]))});if(ks.some(function(x,i){return ks.indexOf(x)!==i}))return note('Two headings are the same. Give each heading a different name.');T().heads=hd;save();S.hed=false;draw();note('Headings saved. Blank template and downloads use them now.')}
   else if(t.hasAttribute('data-hreset')){delete T().heads;save();S.hed=false;draw();note('Headings reset to original.')}
   else if(t.hasAttribute('data-fetch'))fetchXl();
-  else if(t.hasAttribute('data-gfetch')){var gl=g('prGL').value.trim(),seat=S.seat;if(!gsUrl(gl,seat))return note('Paste a valid Google Sheet link.');var T0=T();if(!T0.gs)T0.gs={};if(g('prGA').checked){var og=T0.gs[seat];T0.gs[seat]={link:gl,auto:true,synced:!!(og&&og.link===gl&&og.synced)}}else delete T0.gs[seat];save();gsSync(seat,gl,false)}
+  else if(t.hasAttribute('data-gfetch')){var gl=g('prGL').value.trim(),seat=S.seat;if(!gsUrl(gl,seat))return note('Paste a valid Google Sheet link.');var T0=T();if(!T0.gs)T0.gs={};if(g('prGA').checked){var og=T0.gs[seat];T0.gs[seat]={link:gl,auto:true,synced:!!(og&&og.link===gl&&og.synced),syn:og&&og.link===gl?og.syn:{}}}else delete T0.gs[seat];save();gsSync(seat,gl,false)}
   else if(t.hasAttribute('data-gstop')){if(T().gs)delete T().gs[S.seat];save();GS.msg[S.seat]='';top();note('Saved link removed. Auto-fetch stopped.')}
-  else if(t.hasAttribute('data-delall')){var cnt=rows(S.seat).length,on=((T().gs||{})[S.seat]||{}).auto;if(!cnt)return note('No entries to delete.');if(!confirm('Delete ALL '+cnt+' '+S.seat+' tapal entries? This cannot be undone.'+(on?'\n\nGoogle Sheet auto-fetch is ON for this seat and will be turned off.':'')))return;if((prompt('Type DELETE to confirm')||'').trim().toUpperCase()!=='DELETE')return note('Cancelled. Nothing deleted.');T()[S.seat]=[];if(on)T().gs[S.seat].auto=false;save();S.max=200;draw();note('All '+S.seat+' entries deleted.')}
+  else if(t.hasAttribute('data-delall')){var cnt=rows(S.seat).length,on=((T().gs||{})[S.seat]||{}).auto;if(!cnt)return note('No entries to delete.');if(!confirm('Delete ALL '+cnt+' '+S.seat+' '+S.per+' tapal entries? This cannot be undone.'+(on?'\n\nGoogle Sheet auto-fetch is ON for this seat and will be turned off.':'')))return;if((prompt('Type DELETE to confirm')||'').trim().toUpperCase()!=='DELETE')return note('Cancelled. Nothing deleted.');T()[dk(S.seat)]=[];if(on)T().gs[S.seat].auto=false;save();S.max=200;draw();note('All '+S.seat+' entries deleted.')}
   else if(t.hasAttribute('data-cat')){var c=addCat(prompt('New category name'));if(c){save();g('prC').innerHTML=opts(cats(),c);list()}}
   else if(t.hasAttribute('data-add')){var dt=g('prD').value,no=g('prN').value.trim(),su=g('prS').value.trim();if(!dt||!no||!su)return note('Enter date, tapal number and subject.');if(!add(dt,no,su,g('prC').value))return note('This tapal is already entered.');save();top();list()}
-  else if(d.del&&confirm('Delete this tapal entry?')){T()[S.seat]=rows(S.seat).filter(function(r){return r.id!==d.del});save();draw()}});
+  else if(d.del&&confirm('Delete this tapal entry?')){T()[dk(S.seat)]=rows(S.seat).filter(function(r){return r.id!==d.del});save();draw()}});
  sec.addEventListener('input',function(ev){if(ev.target.id==='prQ'){S.q=ev.target.value.trim();list()}});
  sec.addEventListener('change',function(ev){var t=ev.target;if(t.id==='prFile'){var nm=g('prFileName');if(nm)nm.textContent=t.files[0]?t.files[0].name:'No file selected';return}if(t.id==='prXs'){S.xs=t.value;return}if(t.dataset.ar!==undefined){S.ar=t.value;list();return}if(t.dataset.pm){S[t.dataset.pm==='f'?'pf':'pt']=t.value;S.abs=null;list();return}if(!t.dataset.id||!can()||locked(S.seat))return;var r=rows(S.seat).filter(function(x){return x.id===t.dataset.id})[0];if(!r)return;var f=t.dataset.f;r[f]=t.value.trim();if(f==='status'){if(r.status==='Closed file'&&!r.closed)r.closed=ymd(new Date());else if(r.status!=='Closed file')r.closed=''}save();if(['action','status','closed'].indexOf(f)>-1)draw()});
- document.querySelectorAll('.nav button[data-ptab]').forEach(function(b){b.onclick=function(){S.seat=b.dataset.ptab;S.tab='entry';S.q='';F=nf();S.abs=null;go('personal');draw()}});
+ document.querySelectorAll('.nav button[data-ptab]').forEach(function(b){b.onclick=function(){S.seat=b.dataset.ptab;S.tab='entry';S.q='';F=nf();S.abs=S.cab=null;go('personal');draw()}});
  bind(sec);dropBind(sec);document.addEventListener('click',function(ev){if(S.mm&&!(ev.target.closest&&ev.target.closest('#prMenu,[data-mm]'))){S.mm=false;drawTabs()}});setInterval(gsTick,20000);setInterval(bkCheck,5000);window.addEventListener('focus',gsTick);
  var prev=window.itfAfterGo;window.itfAfterGo=function(v){if(prev)prev.apply(this,arguments);if(v==='personal'){draw();gsTick()}else nav()};
  var all=window.renderAll;window.renderAll=function(){all.apply(this,arguments);if(sec.classList.contains('active'))draw()}}
@@ -4450,7 +4476,7 @@ function ymd(d){return d.getFullYear()+'-'+p2(d.getMonth()+1)+'-'+p2(d.getDate()
 function eom(L,n){return ymd(new Date(L.getFullYear(),L.getMonth()-n+1,0))}
 function fd(d){return d?d.split('-').reverse().join('-'):''}
 function bucket(ds,L){return ds<=eom(L,12)?'y1':ds<=eom(L,6)?'m6':ds<=eom(L,3)?'m3':'b3'}
-function seat(k){var t=(typeof db!=='undefined'&&db.tapal)?db.tapal:null;return t&&t[k]?t[k]:[]}
+function seat(k){var t=(typeof db!=='undefined'&&db.tapal)?db.tapal:null;return t?(t[k]||[]).concat(t[k+'@2027-28']||[]):[]}
 function card(k){
  var r=seat(k),L=new Date(),L2=new Date(L.getFullYear(),L.getMonth()+1,0),A=ymd(L2),o={y1:0,m6:0,m3:0,b3:0},act=0,clo=0,files=0;
  r.forEach(function(x){if(x.type!=='FILE')return;files++;if(x.status==='Closed file')clo++;

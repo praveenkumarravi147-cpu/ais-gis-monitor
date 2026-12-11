@@ -623,12 +623,12 @@ html.dark-mode #personal #prSub button.active,html.dark-mode #personal #prMenu .
 <div class="navgrp" id="grpAisgis"><div class="navhead" role="button" tabindex="0">◈ AISGIS <i>▾</i></div><div class="navsub"><button data-view="master">♙ Master Data</button><button data-view="upload">⇧ Monthly Upload</button><button data-view="subs">▣ District Submissions</button><button data-view="review">☷ Match Review</button><button data-view="history">▤ Officer History & Reports</button></div></div>
 <div class="navgrp" id="grpItf"><div class="navhead" role="button" tabindex="0">⌗ IT FILING <i>▾</i></div><div class="navsub"><button data-view="itfiling" data-itab="g24">▤ Form 24G · Monthly</button><button data-view="itfiling" data-itab="q24">▥ Form 24Q · Quarterly</button></div></div>
 <div class="navgrp" id="grpPR"><div class="navhead" role="button" tabindex="0">▤ PERSONAL REGISTER <i>▾</i></div><div class="navsub"><button data-view="personal" data-ptab="K1">▥ K1 Seat</button><button data-view="personal" data-ptab="K2">▥ K2 Seat</button><button data-view="personal" data-ptab="REM">⏰ Reminder</button></div></div>
-<button data-view="backup">⛁ Backup & Restore</button><button data-view="users" id="usersNav" style="display:none" aria-hidden="true">♙ User Access</button><button data-view="audit" id="auditNav" style="display:none">☰ Audit Log</button></nav><div class="creator"><div class="chead">PAGES BY PRAVEEN</div><div id="praveenPages"></div><div class="cby">Site created by PRAVEEN</div></div><div class="sidefoot">AIS Group Insurance Scheme<br>Monthly subscription monitoring<br>Browser-based workspace</div></aside>
+<button data-view="backup">⛁ Backup & Restore</button><button data-view="users" id="usersNav" style="display:none" aria-hidden="true">♙ User Access</button><button data-view="audit" id="auditNav" style="display:none">☰ Audit Log</button></nav><div class="creator"><div class="chead">PAGES BY PRAVEEN</div><div id="praveenPages"></div><div class="cby">Site created by PRAVEEN</div></div><div class="sidefoot">AISGIS · IT FILING · PR REGISTER<br>Complete work-based workspace</div></aside>
 <div class="scrim" id="scrim"></div><main class="main"><header class="top"><div class="hdrwrap"><button class="menubtn" id="menuBtn" type="button" aria-label="Open menu" aria-expanded="false">☰</button><div><img class="tnemb hdremb" alt="Tamil Nadu Government emblem"><div class="eyebrow">DEPARTMENT MONITORING PORTAL</div><h1 id="title">Dashboard overview</h1><div class="muted" id="subtitle">One permanent master register · cumulative monthly reconciliation</div></div></div><div class="authbar"><span class="authstatus" id="authStatus">Connecting…</span><button class="btn" id="signOutBtn" onclick="signOutUser()" style="display:none">Sign out</button><button class="iconbtn" id="settingsBtn" type="button" onclick="openSettings()" aria-label="Settings" aria-haspopup="dialog" title="Settings"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9 a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3 a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06 a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg></button></div></header>
 
 <section class="view active" id="dashboard">
 <div class="kuralcard" id="kuralCard" aria-live="polite"></div>
-<div class="dsw" id="dashSwitch" role="tablist"><button type="button" class="active" data-dsw="ais" role="tab">AISGIS</button><button type="button" data-dsw="itf" role="tab">IT FILING</button></div>
+<div class="dsw" id="dashSwitch" role="tablist"><button type="button" class="active" data-dsw="ais" role="tab">AISGIS</button><button type="button" data-dsw="itf" role="tab">IT FILING</button><button type="button" data-dsw="pr" role="tab">PR</button></div>
 <div id="dashAIS">
 <div class="dtabs" role="tablist"><button type="button" class="active" data-dtab="svc" role="tab">Service-wise monthly position</button><button type="button" data-dtab="months" role="tab">All months</button><button type="button" data-dtab="retire" role="tab">Retirement watch</button><button type="button" data-dtab="latest" role="tab">Latest position</button><button type="button" data-dtab="uploads" role="tab">Recent uploads</button></div>
 <div class="dpane active" id="dpane-svc">
@@ -661,6 +661,10 @@ html.dark-mode #personal #prSub button.active,html.dark-mode #personal #prMenu .
 <div class="panel"><div class="panelhead"><h2>Form 24G · Monthly</h2><select id="dg24Sel" class="isel"></select></div><div id="dg24Body"></div></div>
 <div class="panel"><div class="panelhead"><h2>Form 24Q · Quarterly</h2><select id="dq24Sel" class="isel"></select></div><div id="dq24Body"></div></div>
 </div>
+</div>
+<div id="dashPR" class="hide">
+<div class="seghint">Personal Register (PR) · K1 and K2 seats · data comes from the tapal entries</div>
+<div class="grid2" id="dashPRGrid"></div>
 </div>
 </section>
 
@@ -881,7 +885,7 @@ html.dark-mode #personal #prSub button.active,html.dark-mode #personal #prMenu .
 </div></div>
 <div class="toast" id="toast"></div>
 <div id="zoomBox" role="group" aria-label="Text size"><button type="button" onclick="stZoom(-1)" aria-label="Decrease text size">A−</button><button type="button" id="zoomVal" onclick="stZoom(0)" title="Reset to 115%">115%</button><button type="button" onclick="stZoom(1)" aria-label="Increase text size">A+</button></div>
-<div id="bootScreen" aria-live="polite"><div class="bootbox"><img class="tnemb bootemb" alt="Tamil Nadu Government emblem"><div class="bootbrand"><b>T&amp;A</b></div><h2><b>Refreshing</b></h2><p>Securely syncing your workspace. Your dashboard is being restored…</p><div class="bootspinner"></div></div></div><div class="authscreen" id="authScreen"><div class="authcard"><section class="authvisual"><div class="brandchip"><b>T&amp;A</b> · TAMIL NADU</div><div><h1>GIS Subscription<br>Monitoring Portal</h1><p>Intelligent department monitoring. Track monthly subscriptions, reconcile treasury deductions, and review officer-wise records in one secure workspace.</p></div><div class="visualfoot">TREASURIES & ACCOUNTS · TAMIL NADU</div></section><section class="authform"><img class="tnemb authemb" alt="Tamil Nadu Government emblem"><div class="authbrandmark" style="font-size:calc(17px*var(--fs,1));line-height:1.3;letter-spacing:.3px">TREASURIES &amp; ACCOUNTS DEPARTMENT MONITORING PORTAL</div><div class="eyebrow">SECURE DEPARTMENT ACCESS</div><h2>Welcome back</h2><p>Sign in with your department-approved Google account to continue to the monitoring dashboard.</p><div class="notice info" id="authMessage">Checking your saved sign-in…</div><button class="btn primary" onclick="signInGoogle()">Continue with Google</button><div class="authfoot">🔒 Authorized staff access only<br>Secure sign-in</div></section></div></div>
+<div id="bootScreen" aria-live="polite"><div class="bootbox"><img class="tnemb bootemb" alt="Tamil Nadu Government emblem"><div class="bootbrand"><b>T&amp;A</b></div><h2><b>Refreshing</b></h2><p>Securely syncing your workspace. Your dashboard is being restored…</p><div class="bootspinner"></div></div></div><div class="authscreen" id="authScreen"><div class="authcard"><section class="authvisual"><div class="brandchip"><b>T&amp;A</b> · TAMIL NADU</div><div class="visualfoot">TREASURIES & ACCOUNTS · TAMIL NADU</div></section><section class="authform"><img class="tnemb authemb" alt="Tamil Nadu Government emblem"><div class="authbrandmark" style="font-size:calc(17px*var(--fs,1));line-height:1.3;letter-spacing:.3px">TREASURIES &amp; ACCOUNTS DEPARTMENT MONITORING PORTAL</div><div class="eyebrow">SECURE DEPARTMENT ACCESS</div><h2>Welcome back</h2><p>Sign in with your department-approved Google account to continue to the monitoring dashboard.</p><div class="notice info" id="authMessage">Checking your saved sign-in…</div><button class="btn primary" onclick="signInGoogle()">Continue with Google</button><div class="authfoot">🔒 Authorized staff access only<br>Secure sign-in</div></section></div></div>
 <script>
 
 const firebaseConfig = {
@@ -3916,8 +3920,8 @@ function setSub(sub){
   try{sessionStorage.setItem('itfSub-'+pane,sub)}catch(e){}
 }
 function setSeg(s){
-  state.seg=s==='itf'?'itf':'ais';
-  $('dashAIS').classList.toggle('hide',state.seg!=='ais');$('dashITF').classList.toggle('hide',state.seg!=='itf');
+  state.seg=s==='itf'?'itf':s==='pr'?'pr':'ais';
+  $('dashAIS').classList.toggle('hide',state.seg!=='ais');$('dashITF').classList.toggle('hide',state.seg!=='itf');if($('dashPR'))$('dashPR').classList.toggle('hide',state.seg!=='pr');if(state.seg==='pr'&&window.dashPRRender)window.dashPRRender();
   document.querySelectorAll('#dashSwitch button').forEach(function(b){b.classList.toggle('active',b.dataset.dsw===state.seg)});
   try{sessionStorage.setItem('dashSeg',state.seg)}catch(e){}
 }
@@ -4436,6 +4440,29 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
    if(ids[0]==='subsSearch'){var all=document.querySelector('#subsSvBtns [data-sv=""]');if(all)all.click()}};
   host.parentNode.insertBefore(b,host.nextSibling);
  });
+})();
+</script>
+<script>
+/* Dashboard · PR tab: K1 and K2 seat summary (reads db.tapal, month-end rule same as PR ABSTRACT) */
+(function(){
+function p2(n){return ('0'+n).slice(-2)}
+function ymd(d){return d.getFullYear()+'-'+p2(d.getMonth()+1)+'-'+p2(d.getDate())}
+function eom(L,n){return ymd(new Date(L.getFullYear(),L.getMonth()-n+1,0))}
+function fd(d){return d?d.split('-').reverse().join('-'):''}
+function bucket(ds,L){return ds<=eom(L,12)?'y1':ds<=eom(L,6)?'m6':ds<=eom(L,3)?'m3':'b3'}
+function seat(k){var t=(typeof db!=='undefined'&&db.tapal)?db.tapal:null;return t&&t[k]?t[k]:[]}
+function card(k){
+ var r=seat(k),L=new Date(),L2=new Date(L.getFullYear(),L.getMonth()+1,0),A=ymd(L2),o={y1:0,m6:0,m3:0,b3:0},act=0,clo=0,files=0;
+ r.forEach(function(x){if(x.type!=='FILE')return;files++;if(x.status==='Closed file')clo++;
+  if(x.date&&x.date<=A&&(x.status==='Active file'||(x.status==='Closed file'&&x.closed&&x.closed>A))){o[bucket(x.date,L2)]++}});
+ act=o.y1+o.m6+o.m3+o.b3;
+ var mon=['JAN','FEB','MAR','APR','MAY','JUN','JUL','AUG','SEP','OCT','NOV','DEC'][L2.getMonth()]+' '+L2.getFullYear();
+ return '<div class="panel"><div class="panelhead"><h2>PR · '+k+' Seat</h2><button type="button" class="btn dark" data-prgo="'+k+'">Open '+k+' ›</button></div>'+
+ '<div class="cards" style="grid-template-columns:repeat(auto-fit,minmax(130px,1fr))"><div class="metric"><small>Tapal entries</small><strong>'+r.length+'</strong><em>All entries</em></div><div class="metric"><small>FILE entries</small><strong>'+files+'</strong><em>'+clo+' closed</em></div><div class="metric"><small>Active files</small><strong>'+act+'</strong><em>As on '+fd(A)+'</em></div></div>'+
+ '<div class="tablewrap" style="margin-top:12px"><table><thead><tr><th>PR ABSTRACT · '+mon+'</th><th>Active files</th></tr></thead><tbody><tr><td>Above 1 year</td><td><b>'+o.y1+'</b></td></tr><tr><td>Above 6 months</td><td><b>'+o.m6+'</b></td></tr><tr><td>Above 3 months</td><td><b>'+o.m3+'</b></td></tr><tr><td>Below 3 months</td><td><b>'+o.b3+'</b></td></tr><tr style="font-weight:800"><td>Total</td><td>'+act+'</td></tr></tbody></table></div></div>'}
+window.dashPRRender=function(){var h=document.getElementById('dashPRGrid');if(!h)return;h.innerHTML=card('K1')+card('K2');
+ h.querySelectorAll('[data-prgo]').forEach(function(b){b.onclick=function(){var n=document.querySelector('.nav button[data-ptab="'+b.dataset.prgo+'"]');if(n)n.click()}})};
+var o=window.renderAll;if(typeof o==='function')window.renderAll=function(){var r=o.apply(this,arguments);try{var d=document.getElementById('dashPR');if(d&&!d.classList.contains('hide'))window.dashPRRender()}catch(e){}return r};
 })();
 </script>
 </body></html>

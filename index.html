@@ -4647,4 +4647,97 @@ var bar=document.querySelector('.authbar');if(bar)bar.insertBefore(b,bar.firstCh
 })();
 </script>
 <!-- USER MANUAL END -->
+
+<style id="aisgis-darkmode-tab-contrast-fix">
+/* Dark-mode tab and category contrast: final override, visual-only. */
+html.dark-mode {
+  --tab-bg: #1b2b40;
+  --tab-border: #52647b;
+  --tab-text: #e4edf7;
+  --tab-hover: #293d56;
+  --tab-gold: #d7b66d;
+  --tab-gold-text: #142238;
+}
+html.dark-mode :is(
+  .itabs button, .dtabs button, .subtabs button, .dsw button,
+  .prtabs button, #personal #prSub button, #personal #prMenu .prtabs button,
+  .htab, .filter-tabs button, .tabbar button, .tabs button,
+  [role="tab"], button[data-filter], button[data-category],
+  button[data-g24-filter], button[data-q24-filter]
+) {
+  color: var(--tab-text) !important;
+  background: var(--tab-bg) !important;
+  border: 1px solid var(--tab-border) !important;
+  text-shadow: none !important;
+  opacity: 1 !important;
+}
+html.dark-mode :is(
+  .itabs button:hover, .dtabs button:hover, .subtabs button:hover,
+  .dsw button:hover, .prtabs button:hover,
+  #personal #prSub button:hover, #personal #prMenu .prtabs button:hover,
+  .htab:hover, .filter-tabs button:hover, .tabbar button:hover,
+  .tabs button:hover, [role="tab"]:hover,
+  button[data-filter]:hover, button[data-category]:hover,
+  button[data-g24-filter]:hover, button[data-q24-filter]:hover
+) {
+  color: #fff !important;
+  background: var(--tab-hover) !important;
+  border-color: #8a7548 !important;
+}
+html.dark-mode :is(
+  .itabs button.active, .dtabs button.active, .subtabs button.active,
+  .dsw button.active, .prtabs button.active,
+  #personal #prSub button.active, #personal #prMenu .prtabs button.active,
+  .htab.active, .filter-tabs button.active, .tabbar button.active,
+  .tabs button.active, [role="tab"][aria-selected="true"],
+  button[data-filter].active, button[data-category].active,
+  button[data-g24-filter].active, button[data-q24-filter].active,
+  button[aria-pressed="true"]
+) {
+  color: var(--tab-gold-text) !important;
+  background: linear-gradient(135deg, #e4c77f, #c6a45a) !important;
+  border-color: #e4c77f !important;
+  box-shadow: inset 0 -2px 0 rgba(20,34,56,.18), 0 2px 8px rgba(0,0,0,.22) !important;
+  font-weight: 800 !important;
+  opacity: 1 !important;
+}
+/* Underline-style navigation tabs retain their layout, with a gold active rule. */
+html.dark-mode :is(.itabs button, .dtabs button, #personal .prtabs button) {
+  border-left-color: transparent !important;
+  border-right-color: transparent !important;
+  border-top-color: transparent !important;
+  border-bottom: 2px solid #52647b !important;
+  border-radius: 7px 7px 0 0 !important;
+}
+html.dark-mode :is(.itabs button.active, .dtabs button.active, #personal .prtabs button.active) {
+  color: #f1d99b !important;
+  background: rgba(198,164,90,.13) !important;
+  border-bottom: 3px solid #d7b66d !important;
+  box-shadow: none !important;
+}
+html.dark-mode :is(
+  .itabs button:focus-visible, .dtabs button:focus-visible,
+  .subtabs button:focus-visible, .dsw button:focus-visible,
+  .prtabs button:focus-visible, #personal #prSub button:focus-visible,
+  .htab:focus-visible, .filter-tabs button:focus-visible,
+  .tabbar button:focus-visible, .tabs button:focus-visible,
+  [role="tab"]:focus-visible, button[data-filter]:focus-visible,
+  button[data-category]:focus-visible
+) {
+  outline: 3px solid #e4c77f !important;
+  outline-offset: 2px !important;
+}
+/* Keep small labels and counts inside tabs legible as well. */
+html.dark-mode :is(.itabs button, .dtabs button, .subtabs button,
+  .dsw button, .prtabs button, #personal #prSub button,
+  #personal #prMenu .prtabs button, .htab, .filter-tabs button,
+  .tabbar button, .tabs button, [role="tab"]) small,
+html.dark-mode :is(.itabs button, .dtabs button, .subtabs button,
+  .dsw button, .prtabs button, #personal #prSub button,
+  #personal #prMenu .prtabs button, .htab, .filter-tabs button,
+  .tabbar button, .tabs button, [role="tab"]) span {
+  color: inherit !important;
+}
+</style>
+
 </body></html>

@@ -4741,3 +4741,40 @@ html.dark-mode :is(.itabs button, .dtabs button, .subtabs button,
 </style>
 
 </body></html>
+<style id="aisgis-instant-navigation-fix">
+/* Instant navigation: remove decorative delays from tabs and menu controls. */
+.nav button,
+.navhead,
+.navsub button,
+.itabs button,
+.dsw button,
+.htab,
+.prtabs button,
+#personal #prSub button,
+#personal #prMenu .prtabs button,
+.subtabs button,
+.filter-tabs button,
+.tabbar button,
+.tabs button,
+[role="tab"],
+button[data-filter],
+button[data-category],
+.menubtn,
+.iconbtn {
+  transition: none !important;
+  animation: none !important;
+  scroll-behavior: auto !important;
+}
+.nav button:active,
+.navhead:active,
+.itabs button:active,
+.dsw button:active,
+.htab:active,
+[role="tab"]:active {
+  transform: none !important;
+}
+@media (max-width: 1100px) {
+  .side { transition: none !important; }
+}
+html { scroll-behavior: auto !important; }
+</style>

@@ -4491,4 +4491,85 @@ window.dashPRRender=function(){var h=document.getElementById('dashPRGrid');if(!h
 var o=window.renderAll;if(typeof o==='function')window.renderAll=function(){var r=o.apply(this,arguments);try{var d=document.getElementById('dashPR');if(d&&!d.classList.contains('hide'))window.dashPRRender()}catch(e){}return r};
 })();
 </script>
+<!-- USER MANUAL START -->
+<style>
+#um{position:fixed;inset:0;z-index:900;background:var(--bg,#f3f6fa);color:var(--ink,#172437);overflow:auto;display:none}#um.show{display:block}
+#um .bar{position:sticky;top:0;z-index:2;display:flex;gap:8px;flex-wrap:wrap;background:#142b49;color:#fff;padding:10px 14px;align-items:center}#um .bar input{flex:1;min-width:140px;padding:9px;border-radius:8px;border:0}
+#um main{max-width:960px;margin:auto;padding:16px}#um details{background:#fff;color:#172437;border:1px solid #e2e8f0;border-radius:12px;padding:12px 16px;margin:10px 0}#um summary{font:800 17px Manrope,sans-serif;cursor:pointer}
+#um table{min-width:0;width:100%}#um td,#um th{white-space:normal;text-align:left;vertical-align:top}#um li{margin:5px 0;line-height:1.5}
+#um .shot{border:2px solid #94a3b8;border-radius:10px;padding:10px;max-height:420px;overflow:auto;background:#f3f6fa;cursor:zoom-in}#um .shot.big{max-height:none;cursor:zoom-out}#um .shot>*{pointer-events:none}
+#um .n{display:inline-block;background:#c2413b;color:#fff;border-radius:20px;font:700 11px sans-serif;padding:2px 6px;margin:2px}#um .cover{text-align:center;padding:30px}
+@media print{body.um-print>*:not(#um){display:none!important}body.um-print #um{position:static;overflow:visible;background:#fff}#um .bar,#um .nav2{display:none!important}#um .shot{max-height:none;overflow:visible;zoom:.7}#um .cover{break-after:page}#um details{break-before:page;border:0}#um tr{break-inside:avoid}body.um-one #um .cover,body.um-one #um details:not(.pick){display:none}@page{size:A4;margin:14mm;@bottom-center{content:"Page " counter(page) " of " counter(pages)}}}
+</style>
+<script>
+(function(){
+var VER='1.0',DATE='12 December 2026';
+/* id, title, purpose, steps, common mistakes. Edit here when a feature changes. */
+var S=[
+['quick','Quick start','For first-time users.',['Sign in with your registered email ID.','Choose a page from the left menu (on a phone, tap ☰).','Admins: load Master Data first, then collect or upload monthly files, then check Match Review.','Read the Dashboard, download reports, and Sign out.'],'What you can see depends on your role. Some pages open only for admins.'],
+['dashboard','AISGIS · Dashboard (includes PR Abstract)','Monthly position by service, retirement watch, recent uploads, IT Filing summary and PR Abstract.',['Open Dashboard.','Choose the Subscription month, Show and Service filters.','Read the counts. Use View history or the download buttons for details.','PR Abstract: choose PR in Show. It lists Tapal entries, FILE entries and Active files for K1 and K2, aged above 1 year, above 6 months, above 3 months and below 3 months.'],'Check the month before quoting a figure.'],
+['master','AISGIS · Master Data','The permanent officer register for IAS, IPS and IFS. Monthly files are matched against it.',['Choose the Excel workbook for one service.','Click Save / Replace for the same service.','Check the Saved master officers table.','Download the list to verify it.'],'Replace and Delete change the register. Download a backup first.'],
+['upload','AISGIS · Monthly Upload','Adds monthly salary deductions and matches them with the master list.',['Option 1: choose the salary month and click Fetch & reconcile to use district submissions.','Option 2: choose the month, select the Treasury / PAO workbook, check the subscription amount, then click Read workbook & reconcile.','Review possible name matches.','Verify under Uploaded monthly files, where corrections and deletion are done.'],'Wrong salary month or the wrong file. Check both before processing.'],
+['subs','AISGIS · District Submissions','Tracks which District Treasury / PAO has sent the month’s details.',['Choose the salary month.','Select the District / PAO and its Excel or PDF file, then Preview and check the rows.','Use the status filter and search to find pending offices.','Download the Status report or Master Excel.'],'A locked month must be unlocked before changes. “Reset to the 38 districts” resets the office list.'],
+['review','AISGIS · Match Review','Manual check of names that could not be matched with certainty.',['Filter by service and District / PAO, or search a name.','Compare the uploaded name with the suggested officer.','Confirm only when both are the same person.','Re-run auto match (90%+) if the master list was updated.'],'Do not confirm on a similar name alone. Compare ID and designation.'],
+['history','AISGIS · Officer History & Reports','Month-wise history, names not in master, district position and upload log.',['Choose the report tab.','Set search, service, year or district filters.','Click the download button for an Excel report.'],'Clear old filters if records seem to be missing.'],
+['itfiling','IT Filing · Form 24G (monthly) and 24Q (quarterly)','Monitors filing status of PAOs and District Treasuries. This portal records status from Excel files; it does not file returns with the Income Tax Department.',['Choose Form 24G or Form 24Q.','24G: select the Excel file, the month and the due date, then Save Form 24G data.','24Q: select the file, financial year, quarter and status date, then Save Form 24Q data.','Check Overview, Late / Not received, All PAOs / DTs, Trend & Watchlist and Uploaded files.','Download the Excel or Analysis report. Copy reminder message copies text for you to send.'],'Wrong month, quarter or financial year. Verify under Uploaded files.'],
+['personal','Personal Register · K1 Seat, K2 Seat, Reminder','Tapal and file register for the two seats.',['Choose K1 Seat, K2 Seat or Reminder.','Use Manual entry and Save entry, or Fetch from Excel, or open Google Sheet fetch and paste the sheet link.','For Google Sheet: share as “Anyone with the link – Viewer” and name the tabs with the seat and period shown on screen. The sheet is the master.','Search by number, subject or file number.'],'Anyone holding an “Anyone with the link” sheet link can read it. Check office rules before sharing personal or official data.'],
+['backup','Backup & Restore','Saves a full copy of portal data and brings it back.',['Click Download full backup and keep the file safely.','To restore, select a Portal_Full_Backup file and click Restore selected backup.','Check the Dashboard afterwards.'],'Restoring an old file can bring back old data. Take a fresh backup first.'],
+['users','User Access (super admin)','Manages viewer requests and roles.',['Enter the email ID and choose the Role.','Click Save access.','Search or filter to verify the status.'],'Check the email spelling.'],
+['audit','Audit Log (super admin)','Shows the latest 200 actions.',['Open Audit Log.','Click Refresh.'],'This page is for checking only.'],
+['settingsModal','Settings','Display, retirement watch and (Admin) upload and matching options.',['Click the gear icon.','Change the option you need.','Close and check the page.'],'Resetting settings affects this device; read the confirmation message.'],
+['help','FAQ, troubleshooting and glossary','Quick answers.',['A menu page is missing or does not open: your role does not allow it. Ask the super admin.','Excel or PDF file not read: check you chose the correct file and page, then try again.','Excel download failed or page not loading: check the internet connection and reload.','Record not found: clear the filters and check the month.','PAO: Pay and Accounts Office. DT: District Treasury. GIS: Group Insurance Scheme. Reconcile: match deductions with the master list. Tapal: inward letter. PR: Personal Register.'],'Never share your password.']];
+/* plain-English help for controls; anything unmatched is flagged for developer review */
+var H=[[/download|↓/i,'Saves a report or list to your device.'],[/delete|remove/i,'Removes data. Read the confirmation first.'],[/reset/i,'Returns a list or setting to default.'],[/restore/i,'Loads data from a backup file.'],[/save|add/i,'Saves your entry. Look for the confirmation message.'],[/fetch|read|preview|reconcile/i,'Reads data so you can check it.'],[/refresh|re-run/i,'Loads or calculates again.'],[/copy/i,'Copies text for pasting.'],[/search/i,'Type part of a name, ID or number.'],[/month|year|quarter|date|as on/i,'Choose the correct period.'],[/select|choose|file|workbook/i,'Choose the requested file or option.'],[/email/i,'Enter the registered email ID.'],[/service|role|status|show|sort|district|pao/i,'Choose from the list to filter or set the value.'],[/close|history|review|overview|late|all |trend|uploaded|form 24|position|ias|ips|ifs|all$|log|deducted|option/i,'Opens or shows that view.']];
+function el(t,h,c){var e=document.createElement(t);if(h!=null)e.innerHTML=h;if(c)e.className=c;return e}
+function shot(src){
+ var box=el('div',null,'shot'),c=src.cloneNode(true),rows=[];
+ c.querySelectorAll('script,.tmsg').forEach(function(x){x.remove()});
+ c.classList.remove('view','modal','hide');c.style.display='block';
+ c.querySelectorAll('tbody').forEach(function(b){b.innerHTML='<tr><td colspan="20">Records hidden in manual</td></tr>'});
+ c.querySelectorAll('.metric strong').forEach(function(x){x.textContent='—'});
+ c.querySelectorAll('button,input,select,textarea').forEach(function(x){
+  if(x.closest('tbody,.hide')||x.type==='hidden')return;
+  var f=x.closest('.field'),l=f&&f.querySelector('label'),name=((x.tagName==='BUTTON'?x.textContent:(l&&l.textContent)||x.placeholder||x.getAttribute('aria-label')||x.closest('label')&&x.closest('label').textContent)||'').trim().replace(/\s+/g,' ');
+  if(!name)return;
+  var opts=x.tagName==='SELECT'?[].map.call(x.options,function(o){return o.text}).slice(0,12).join(', '):'';
+  var h=H.filter(function(r){return r[0].test(name)})[0];
+  rows.push([name,(h?h[1]:'⚠ Needs developer review.')+(opts?' Options: '+opts:''),x.required?'Required':(x.tagName==='BUTTON'?'Action':'Not marked; verify')]);
+  var target=x.type==='file'?(x.closest('.drop')||x):x;target.parentNode.insertBefore(el('span',rows.length,'n'),target);
+ });
+ c.querySelectorAll('[id],[name]').forEach(function(x){x.removeAttribute('id');x.removeAttribute('name')});c.removeAttribute('id');
+ c.querySelectorAll('input,textarea').forEach(function(x){x.value='';x.removeAttribute('value')});
+ box.appendChild(c);box.onclick=function(){box.classList.toggle('big')};
+ var t=el('table','<thead><tr><th>No.</th><th>Field / button</th><th>What to do</th><th>Required?</th></tr></thead>'),tb=el('tbody');
+ rows.forEach(function(r,i){var tr=el('tr');[i+1].concat(r).forEach(function(v){var d=el('td');d.textContent=v;tr.appendChild(d)});tb.appendChild(tr)});t.appendChild(tb);
+ return [box,el('p','<small>Screen copied from this website (table records and totals hidden; check for any other names before sharing). Red numbers match the table. Tap to enlarge.</small>'),t];
+}
+var root;
+function build(){
+ if(root)root.remove();root=el('div');root.id='um';
+ var bar=el('div','<b>User Manual</b><input type="search" placeholder="Search the manual" aria-label="Search the manual"><button class="btn" data-a="pdf">Download as PDF / Print</button><button class="btn" data-a="one">This module PDF</button><button class="btn" data-a="x">Close ✕</button>','bar'),m=el('main');
+ m.appendChild(el('div','<h1>AISGIS Monitoring Portal</h1><h2>User Manual</h2><p>Version '+VER+' · Last updated '+DATE+'</p>','cover'));
+ m.appendChild(el('details','<summary>Contents</summary><ol>'+S.map(function(s){return '<li><a href="#" data-go="'+s[0]+'">'+s[1]+'</a></li>'}).join('')+'</ol>')).open=true;
+ S.forEach(function(s,i){
+  var d=el('details','<summary>'+(i+1)+'. '+s[1]+'</summary><p>'+s[2]+'</p><h3>Steps</h3><ol>'+s[3].map(function(x){return '<li>'+x+'</li>'}).join('')+'</ol><div class="notice warn"><b>Take care:</b> '+s[4]+'</div>');d.id='um-'+s[0];
+  var src=document.getElementById(s[0]);if(src)shot(src).forEach(function(n){d.appendChild(n)});
+  var nav=el('p',(i?'<button class="btn" data-go="'+S[i-1][0]+'">‹ Previous</button> ':'')+(i<S.length-1?'<button class="btn" data-go="'+S[i+1][0]+'">Next ›</button> ':'')+'<button class="btn" data-go="top">↑ Top</button>','nav2');d.appendChild(nav);m.appendChild(d)});
+ root.appendChild(bar);root.appendChild(m);document.body.appendChild(root);
+ var cur=S[0][0];
+ bar.querySelector('input').oninput=function(){var q=this.value.toLowerCase();m.querySelectorAll('details[id]').forEach(function(d){var hit=!q||d.textContent.toLowerCase().indexOf(q)>-1;d.style.display=hit?'':'none';d.open=!!q&&hit})};
+ root.onclick=function(e){var sm=e.target.closest('details[id]');if(sm)cur=sm.id.slice(3);
+  var g=e.target.closest('[data-go]');if(g){e.preventDefault();var k=g.dataset.go;if(k==='top')root.scrollTop=0;else{var d=document.getElementById('um-'+k);d.style.display='';d.open=true;cur=k;d.scrollIntoView()}return}
+  var a=e.target.closest('[data-a]');if(!a)return;if(a.dataset.a==='x'){root.classList.remove('show');return}
+  var one=a.dataset.a==='one',all=[].slice.call(m.querySelectorAll('details')),was=all.map(function(d){return[d.open,d.style.display]});
+  all.forEach(function(d){d.open=true;d.style.display='';d.classList.toggle('pick',d.id==='um-'+cur)});
+  document.body.classList.add('um-print');document.body.classList.toggle('um-one',one);
+  window.onafterprint=function(){document.body.classList.remove('um-print','um-one');all.forEach(function(d,i){d.open=was[i][0];d.style.display=was[i][1]})};
+  window.print()};
+}
+var b=el('button','❔ User Manual','btn primary');b.type='button';b.onclick=function(){build();root.classList.add('show')};
+var bar=document.querySelector('.authbar');if(bar)bar.insertBefore(b,bar.firstChild);
+})();
+</script>
+<!-- USER MANUAL END -->
 </body></html>

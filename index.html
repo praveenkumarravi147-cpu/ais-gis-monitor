@@ -616,6 +616,113 @@ html.dark-mode #personal #prSub button,html.dark-mode #personal #prMenu .prtabs 
 html.dark-mode #personal #prSub button:hover,html.dark-mode #personal #prMenu .prtabs button:hover{background:rgba(255,255,255,.08);color:#fff}
 html.dark-mode #personal #prSub button.active,html.dark-mode #personal #prMenu .prtabs button.active{background:linear-gradient(135deg,#2a4a7a,#3b5f95);color:#fff}
 </style>
+<style id="aisgis-premium-government-theme">
+/* AISGIS Premium Government Navy & Gold visual refresh — presentation only */
+:root{
+  --navy:#102b46;--blue:#183d5b;--bg:#f5f3ed;--ink:#17283a;--muted:#667487;
+  --line:#e5e0d5;--green:#267653;--red:#a83d3d;--amber:#9b6b22;
+  --gold:#c6a45a;--gold-soft:#f3ead5;--surface:#fffefa;
+  --shadow:0 8px 26px rgba(16,43,70,.065);
+}
+html{scroll-behavior:smooth}
+body{background:var(--bg);color:var(--ink);font-family:'DM Sans','Noto Sans Tamil',sans-serif;letter-spacing:.005em}
+.layout{background:var(--bg)}
+.side{width:258px;padding:23px 15px 18px;background:linear-gradient(180deg,#102b46 0%,#143653 58%,#0c2339 100%);border-right:1px solid rgba(198,164,90,.3);box-shadow:8px 0 30px rgba(16,43,70,.08)}
+.brand{display:flex;align-items:center;gap:12px;padding:9px 10px 23px;border-bottom:1px solid rgba(224,203,157,.25);font:800 calc(14px*var(--fs,1)) Manrope;letter-spacing:.075em;color:#fff}
+.brand .tnemb{width:38px;height:44px;object-fit:contain;flex:0 0 auto}
+.brand small{font:500 calc(11px*var(--fs,1)) 'DM Sans','Noto Sans Tamil',sans-serif;letter-spacing:.02em;line-height:1.55;color:#d2dbea;margin-top:6px}
+.nav{margin-top:20px}
+.nav button,.navhead{transition:background .18s ease,color .18s ease,border-color .18s ease}
+.nav button{padding:11px 12px;margin:4px 0;border:1px solid transparent;border-radius:8px;color:#d6dfeb;font-size:calc(12px*var(--fs,1));font-weight:600;letter-spacing:.01em}
+.nav button.active,.nav button:hover{background:rgba(198,164,90,.16);border-color:rgba(198,164,90,.34);color:#fff}
+.nav button.active{box-shadow:inset 3px 0 0 var(--gold)}
+.navgrp{margin:8px 0}
+.navhead{padding:11px 12px;border-radius:8px;color:#f0e6d0;font-size:calc(11px*var(--fs,1));font-weight:800;letter-spacing:.09em}
+.navhead:hover{background:rgba(255,255,255,.07)}
+.navsub{padding-left:8px}
+.navsub button{font-size:calc(11px*var(--fs,1));padding:9px 10px}
+.sidefoot{border-top:1px solid rgba(224,203,157,.25);color:#c2cedb;letter-spacing:.035em}
+.creator{border-top:1px solid rgba(224,203,157,.18);color:#d8c69e}
+.main{margin-left:258px;width:calc(100% - 258px);max-width:1680px;padding:29px clamp(18px,2.5vw,38px) 42px}
+.top{align-items:center;padding:0 0 20px;margin-bottom:23px;border-bottom:1px solid #ddd6c8;gap:18px}
+.hdrwrap{gap:14px}
+.hdremb{width:42px;height:48px;object-fit:contain;float:left;margin:2px 13px 0 0}
+.eyebrow{color:#8d7138;font-size:calc(10px*var(--fs,1));letter-spacing:1.7px;font-weight:800}
+.top h1{color:var(--navy);font:800 calc(27px*var(--fs,1)) Manrope;letter-spacing:-.035em;margin:5px 0 4px}
+.top .muted{font-size:calc(12px*var(--fs,1));color:#68778a}
+.authbar .authstatus{background:#fffdf8;border:1px solid #e4dccb;color:#526174}
+.authbar #signOutBtn{background:var(--navy);border-color:var(--navy)}
+.authbar #signOutBtn:hover{background:#1c4668}
+.panel,.metric,.svccard{background:var(--surface);border:1px solid var(--line);border-radius:13px;box-shadow:var(--shadow)}
+.panel{padding:21px;margin-bottom:17px}
+.panelhead{padding-bottom:12px;border-bottom:1px solid #eee9df;margin-bottom:16px}
+.panel h2{color:var(--navy);font:800 calc(16px*var(--fs,1)) Manrope;letter-spacing:-.015em}
+.metric{position:relative;padding:19px 18px;overflow:hidden}
+.metric:before{content:'';position:absolute;left:0;top:0;bottom:0;width:3px;background:var(--gold)}
+.metric small{color:#69778a;font-size:calc(11px*var(--fs,1));letter-spacing:.025em}
+.metric strong{color:var(--navy);font:800 calc(28px*var(--fs,1)) Manrope;letter-spacing:-.035em}
+.metric em{color:#788496}
+.svccard{padding:17px}
+.svcbig{color:var(--navy);font-family:Manrope}
+.btn{border:1px solid #d9d3c7;background:#fffefa;color:var(--navy);border-radius:8px;padding:10px 14px;font-weight:700;transition:transform .16s ease,box-shadow .16s ease,background .16s ease}
+.btn:hover{border-color:#c6a45a;box-shadow:0 4px 12px rgba(16,43,70,.09);transform:translateY(-1px)}
+.btn.primary{background:linear-gradient(135deg,#183d5b,#102b46);border-color:#183d5b;color:#fff}
+.btn.primary:hover{background:#204b6c}
+.btn.dark{background:#102b46;border-color:#102b46;color:#fff}
+.btn.danger{color:#a83d3d}
+input:not([type=checkbox]):not([type=radio]):not([type=file]),select,textarea{border-color:#dcd6ca!important;border-radius:8px!important;background:#fffefa;color:var(--ink)}
+input:focus,select:focus,textarea:focus{outline:2px solid rgba(198,164,90,.28);border-color:#b99a5b!important;box-shadow:0 0 0 3px rgba(198,164,90,.10)}
+label{color:#526174}
+.tablewrap{border:1px solid #e8e2d7;border-radius:9px;overflow:auto;background:#fffefa}
+table{border-color:#e8e2d7}
+thead th{background:#f0ece2!important;color:#33485d!important;font-weight:800!important;letter-spacing:.025em}
+tbody tr:nth-child(even){background:#fbfaf6}
+tbody tr:hover{background:#f5f0e4}
+td,th{border-color:#e8e2d7!important}
+.notice{border-radius:9px}
+.notice.info{background:#f3f0e7;border-color:#e2d6b8;color:#5b5039}
+.pill{border-radius:999px}
+.dsw,.dtabs,.prtabs,.catabs{gap:7px}
+.dsw button,.dtabs button,.prtabs button,.catabs button{border-radius:8px}
+.dsw button.active,.dtabs button.active,.prtabs button.active,.catabs button.active{background:var(--navy);border-color:var(--navy);color:#fff;box-shadow:inset 0 -2px 0 var(--gold)}
+.progress{background:#e9e4d9;border-radius:99px;overflow:hidden}
+.progress i{background:linear-gradient(90deg,#183d5b,#c6a45a)}
+.authscreen{background:radial-gradient(ellipse at 80% 10%,#294d68 0%,transparent 42%),linear-gradient(135deg,#081d30 0%,#102b46 58%,#0b2238 100%)}
+.authcard{border:1px solid rgba(198,164,90,.45);border-radius:18px;box-shadow:0 30px 90px rgba(0,0,0,.38)}
+.authvisual{background-color:#102b46}
+.authvisual .brandchip{border-color:rgba(214,190,135,.6);color:#f0dfb8;background:rgba(198,164,90,.13)}
+.authvisual h1{font-family:Manrope;letter-spacing:-.035em}
+.authform .authbrandmark{color:var(--navy)}
+.authcard h2{color:var(--navy)}
+.authcard .notice{background:#f5f1e7;border-color:#e5d7b6;color:#5a503e}
+.authcard .btn.primary{background:linear-gradient(100deg,#183d5b,#102b46);border-color:#102b46}
+.authfoot{color:#778293}
+button:focus-visible,[role=button]:focus-visible,a:focus-visible{outline:2px solid var(--gold);outline-offset:3px}
+@media(max-width:900px){.side{width:245px}.main{margin-left:245px;width:calc(100% - 245px);padding:22px 17px 34px}}
+@media(max-width:700px){.main{margin-left:0;width:100%;padding:17px 13px 30px}.top{padding-bottom:15px;margin-bottom:17px}.top h1{font-size:calc(22px*var(--fs,1))}.hdremb{width:35px;height:40px;margin-right:9px}.panel{padding:15px}.side{box-shadow:12px 0 35px rgba(0,0,0,.22)}}
+html.dark-mode{
+  --navy:#d7e3f0;--blue:#a9c4df;--bg:#111b29;--ink:#e5ebf2;--muted:#aab6c6;--line:#2c3b50;--surface:#182638;--gold:#c6a45a;--gold-soft:#3b3324;--shadow:0 8px 26px rgba(0,0,0,.22)
+}
+html.dark-mode body,html.dark-mode .layout{background:var(--bg);color:var(--ink)}
+html.dark-mode .side{background:linear-gradient(180deg,#0a1b2d,#102a43);border-color:#51452f}
+html.dark-mode .top{border-color:#344256}
+html.dark-mode .top h1,html.dark-mode .panel h2,html.dark-mode .metric strong,html.dark-mode .svc big{color:#e2eaf3}
+html.dark-mode .panel,html.dark-mode .metric,html.dark-mode .svccard{background:#182638;border-color:#304158}
+html.dark-mode .panelhead{border-color:#304158}
+html.dark-mode .metric small,html.dark-mode .metric em,html.dark-mode .muted{color:#aab6c6}
+html.dark-mode .btn{background:#203249;border-color:#3b4e65;color:#e4edf7}
+html.dark-mode .btn.primary,html.dark-mode .btn.dark{background:#294967;border-color:#45627f;color:#fff}
+html.dark-mode input:not([type=checkbox]):not([type=radio]):not([type=file]),html.dark-mode select,html.dark-mode textarea{background:#172638!important;color:#e5ebf2!important;border-color:#3b4d62!important}
+html.dark-mode .tablewrap{background:#172638;border-color:#34465b}
+html.dark-mode thead th{background:#26384d!important;color:#e4edf7!important}
+html.dark-mode tbody tr:nth-child(even){background:#1b2b3e}
+html.dark-mode tbody tr:hover{background:#293b50}
+html.dark-mode td,html.dark-mode th{border-color:#34465b!important}
+html.dark-mode .notice.info{background:#302d25;border-color:#65583c;color:#e4d8bb}
+html.dark-mode .authbar .authstatus{background:#203249;border-color:#3b4e65;color:#dbe5f0}
+@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}*,*:before,*:after{transition:none!important;animation:none!important}}
+
+</style>
 </head>
 <body class="auth-pending"><script>try{if(localStorage.getItem("aisgis_signed_in")==="1")document.documentElement.classList.add("aisgis-cached-session");if(localStorage.getItem("aisgis_last_admin_nav")==="1")document.documentElement.classList.add("aisgis-cached-admin")}catch(e){}</script><div class="layout">
 <aside class="side"><div class="brand"><img class="tnemb sbemb" alt="Tamil Nadu Government emblem"><span>MONITORING PORTAL<small>Treasuries & Accounts · Tamil Nadu</small></span></div><nav class="nav">

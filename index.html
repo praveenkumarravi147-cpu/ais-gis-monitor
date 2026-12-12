@@ -4493,93 +4493,49 @@ var o=window.renderAll;if(typeof o==='function')window.renderAll=function(){var 
 </script>
 <!-- USER MANUAL START -->
 <style>
-#um{position:fixed;inset:0;z-index:900;overflow:auto;display:none;--paper:#f6f4ee;--card:#fff;--tx:#14233b;--mut:#5b677a;--navy:#0f2342;--gold:#b8923e;--line:#e4ded0;background:var(--paper);color:var(--tx)}#um.show{display:block}
-html.dark-mode #um{--paper:#0e1624;--card:#172235;--tx:#e8edf5;--mut:#a7b3c6;--line:#2b3950}
-#um .bar{position:sticky;top:0;z-index:2;display:flex;gap:8px;flex-wrap:wrap;align-items:center;background:var(--navy);color:#fff;border-bottom:3px solid var(--gold);padding:calc(10px + env(safe-area-inset-top,0px)) 14px 10px}
-#um .bar b{font:800 17px Manrope,sans-serif}#um .bar input{flex:1;min-width:150px;padding:10px 14px;border-radius:30px;border:0;background:#fff;color:#14233b}
-#um main{max-width:920px;margin:auto;padding:16px}
-#um .cover{text-align:center;padding:34px 18px;background:var(--navy);color:#fff;border-radius:18px;border:1px solid var(--gold);outline:4px solid var(--navy)}
-#um .cover img{height:72px}#um .cover h1{margin:12px 0 4px;color:#fff;font:800 26px Manrope,sans-serif}#um .cover h2{margin:0;color:#e3c57e;font-size:16px}#um .cover p{margin:8px 0 0;font-size:12px;opacity:.75}
-#um details{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px 18px;margin:14px 0;box-shadow:0 6px 20px rgba(15,35,66,.07)}
-#um summary{font:800 16px Manrope,sans-serif;cursor:pointer}#um details[open]>summary{border-bottom:2px solid var(--gold);padding-bottom:10px}
-#um .why{color:var(--mut)}#um a{color:inherit;text-decoration:none}#um .toc{list-style:none;padding:0;display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:8px}#um .toc a{display:block;padding:10px 12px;border:1px solid var(--line);border-radius:10px}#um .toc a:hover{border-color:var(--gold)}
-#um .steps{list-style:none;padding:0;counter-reset:s}#um .steps li{counter-increment:s;position:relative;padding:4px 0 12px 42px;line-height:1.5}
-#um .steps li:before{content:counter(s);position:absolute;left:0;top:1px;width:28px;height:28px;border-radius:50%;background:var(--navy);border:2px solid var(--gold);color:#fff;font:700 13px/24px sans-serif;text-align:center}
-#um .steps li:not(:last-child):after{content:"";position:absolute;left:13px;top:31px;bottom:2px;width:2px;background:var(--line)}
-#um .tip{border-left:4px solid var(--gold);background:rgba(184,146,62,.12);border-radius:0 10px 10px 0;padding:10px 14px;margin:10px 0}
-#um table{min-width:0;width:100%;border-collapse:collapse}#um td,#um th{white-space:normal;text-align:left;vertical-align:top;padding:8px;border-bottom:1px solid var(--line);color:var(--tx);background:transparent;overflow-wrap:anywhere}
-#um .shot{border:1px solid var(--line);border-radius:12px;padding:10px;max-height:360px;overflow:auto;cursor:zoom-in}#um .shot.big{max-height:none;cursor:zoom-out}#um .shot>*{pointer-events:none}
-#um .n{display:inline-block;background:var(--gold);color:#fff;border-radius:20px;font:700 11px sans-serif;padding:2px 6px;margin:2px}
-@media(max-width:600px){#um main{padding:12px}#um details{padding:12px}}
-@media print{body.um-print>*:not(#um){display:none!important}body.um-print #um{position:static;overflow:visible;background:#fff;--paper:#fff;--card:#fff;--tx:#14233b;--line:#ddd}#um,#um *{-webkit-print-color-adjust:exact;print-color-adjust:exact}#um .bar,#um .nav2{display:none!important}#um details{box-shadow:none;break-before:page}#um .shot{max-height:none;overflow:visible;zoom:.7}#um tr,#um li{break-inside:avoid}body.um-one #um .cover,body.um-one #um details:not(.pick){display:none}@page{size:A4;margin:14mm;@bottom-center{content:"Page " counter(page) " of " counter(pages)}}}
+#um{position:fixed;inset:0;z-index:900;overflow:auto;display:none;background:#f6f4ee;color:#14233b;font:15px/1.5 Manrope,Arial,sans-serif}#um.show{display:block}
+#um .bar{position:sticky;top:0;display:flex;gap:6px;flex-wrap:wrap;align-items:center;background:#0f2342;border-bottom:3px solid #b8923e;padding:calc(10px + env(safe-area-inset-top,0px)) 12px 10px}
+#um .bar b{color:#fff;margin-right:auto}#um .bar button{border:1px solid #b8923e;background:transparent;color:#fff;border-radius:20px;padding:7px 13px;cursor:pointer}
+#um main{max-width:760px;margin:auto;padding:14px}#um section{background:#fff;border:1px solid #e4ded0;border-radius:16px;padding:16px;margin:0 0 16px;scroll-margin-top:110px}
+#um h2{margin:0 0 4px;font-size:19px;color:#0f2342}#um p{margin:4px 0 12px;color:#5b677a}
+#um .flow{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:0 0 14px}#um .flow span{background:#0f2342;color:#fff;border-radius:20px;padding:6px 12px;font-size:13px}#um .flow i{color:#b8923e;font-style:normal;font-weight:800}
+#um .pic{border:2px solid #cbd3df;border-radius:12px;overflow:hidden;margin:0 0 6px;background:#f8fafc}#um .pic>div{padding:8px 12px}#um .pic .head{background:#0f2342;color:#fff;font-size:13px}
+#um .f{display:inline-block;border:1px solid #cbd3df;background:#fff;border-radius:7px;padding:5px 10px;margin:3px;font-size:13px}#um .go{background:#1d5fbf;border-color:#1d5fbf;color:#fff}
+#um em{display:inline-block;width:20px;height:20px;border-radius:50%;background:#b8923e;color:#fff;font:700 12px/20px sans-serif;text-align:center;margin-right:5px}
+#um small{color:#5b677a}#um ol{list-style:none;padding:0;margin:10px 0}#um li{margin:7px 0}#um .tip{background:#f7efd9;border-left:4px solid #b8923e;border-radius:6px;padding:9px 12px}
+@media print{body.um-print>*:not(#um){display:none!important}body.um-print #um{position:static;overflow:visible;background:#fff}#um,#um *{-webkit-print-color-adjust:exact;print-color-adjust:exact}#um .bar{display:none}#um section{break-inside:avoid}@page{size:A4;margin:12mm}}
 </style>
 <script>
 (function(){
-var VER='2.0',DATE='12 December 2026';
-/* id, title, purpose, steps, common mistakes. Edit here when a feature changes. */
+/* id, tab, title, one line, flow, example picture, steps, tip. Picture uses sample data only. */
+function n(i){return '<em>'+i+'</em>'}
+function f(t,go){return '<span class="f'+(go?' go':'')+'">'+t+'</span>'}
 var S=[
-['quick','Quick start','Start here.',['Sign in with your registered email.','Open the menu (☰ on phone).','Admin: load Master Data.','Collect or upload monthly files.','Clear Match Review.','Check Dashboard and download reports.'],'Some pages open only for admins.'],
-['dashboard','Dashboard and PR Abstract','See the monthly position at a glance.',['Pick Month, Show and Service.','Read the counts.','Choose PR in Show for the PR Abstract.','Download the Excel report.'],'Check the month before quoting figures.'],
-['master','Master Data','The permanent IAS, IPS and IFS officer list.',['Select the service Excel file.','Click Save / Replace.','Check the saved officers.','Download a copy.'],'Take a backup before Replace or Delete.'],
-['upload','Monthly Upload','Add deductions and match them with the master list.',['Pick the salary month.','Click Fetch & reconcile, or select a manual file and click Read workbook & reconcile.','Open Match Review.','Verify the uploaded file list.'],'Check month and file first.'],
-['subs','District Submissions','See which DT / PAO has sent details.',['Pick the salary month.','Choose District / PAO and file.','Click Preview and check rows.','Filter pending offices.','Download the status report.'],'Unlock a locked month before editing.'],
-['review','Match Review','Confirm doubtful names.',['Filter or search.','Compare name, ID and designation.','Confirm only the correct officer.','Re-run auto match after master changes.'],'A similar name alone is not proof.'],
-['history','Officer History and Reports','Month-wise records and reports.',['Choose a report tab.','Set filters or search.','Download Excel.'],'Records missing? Clear the filters.'],
-['itfiling','IT Filing: 24G and 24Q','Track filing status. It does not file returns.',['Choose 24G or 24Q.','Select the Excel file.','Set the period and date.','Click Save.','Check late or pending offices.','Download the report.'],'Check month, quarter and year.'],
-['personal','Personal Register','Tapal and file register for K1 and K2.',['Choose K1, K2 or Reminder.','Enter manually, or fetch from Excel or Google Sheet.','Save the entry.','Search by number or subject.'],'An “Anyone with the link” sheet can be read by anyone holding the link.'],
-['backup','Backup and Restore','Keep your data safe.',['Click Download full backup.','Store the file safely.','To restore, select the file.','Click Restore.','Check the Dashboard.'],'Restore replaces current data.'],
-['users','User Access','Super admin: manage who can sign in.',['Enter email ID.','Choose role.','Click Save access.','Check status.'],'Check the email spelling.'],
-['audit','Audit Log','Super admin: see recent actions.',['Open Audit Log.','Click Refresh.'],'View only.'],
-['settingsModal','Settings','Adjust display and options.',['Click the gear icon.','Change the option.','Close.'],'Settings are saved on this device.'],
-['help','Help and terms','Quick answers.',['Page missing: ask the super admin for access.','File not read: check the file and page.','Download fails: check internet and reload.','Record missing: clear filters.','PAO: Pay and Accounts Office. DT: District Treasury. PR: Personal Register. Tapal: inward letter.'],'Never share your password.']];
-/* short help for each control; most specific patterns first */
-var H=[[/delete/i,'Removes data. Read the confirmation.'],[/reset/i,'Restores the default.'],[/restore/i,'Loads a backup and replaces current data.'],[/backup file/i,'Choose your backup file.'],[/backup/i,'Saves a safety copy.'],[/download|report|↓/i,'Downloads the file.'],[/sign out/i,'Logs you out.'],[/reload|refresh|re-run/i,'Updates with the latest data.'],[/save|add\b|\+/i,'Saves your entry.'],[/fetch|preview|reconcile|read workbook/i,'Reads the data for checking.'],[/search/i,'Type a name, ID or number.'],[/dark mode/i,'Turns the dark theme on or off.'],[/text size/i,'Makes text bigger or smaller.'],[/reminder/i,'Controls the pop-up reminder.'],[/subscription|e\.g\. 120/i,'Set the amount or number.'],[/select|workbook/i,'Choose the file.'],[/email/i,'Enter the email ID.'],[/month|year|quarter|date|as on/i,'Choose the period.'],[/service|role|status|show|sort|district|filter/i,'Choose from the list.'],[/close/i,'Closes this window.'],[/🔓|🔒|lock/i,'Locks or unlocks the month.']];
-function tip(x,name){var h=H.filter(function(r){return r[0].test(name)})[0];if(h)return h[1];return x.tagName==='BUTTON'?'Click to open or use “'+name+'”.':x.tagName==='SELECT'?'Choose from the list.':x.type==='checkbox'?'Tick to turn on.':x.type==='file'?'Choose the file.':'Enter the value.'}
-function el(t,h,c){var e=document.createElement(t);if(h!=null)e.innerHTML=h;if(c)e.className=c;return e}
-function shot(src){
- var box=el('div',null,'shot'),c=src.cloneNode(true),rows=[];
- c.querySelectorAll('script,.tmsg').forEach(function(x){x.remove()});
- c.classList.remove('view','modal','hide');c.style.display='block';
- c.querySelectorAll('tbody').forEach(function(b){b.innerHTML='<tr><td colspan="20">Records hidden in manual</td></tr>'});
- c.querySelectorAll('.metric strong').forEach(function(x){x.textContent='—'});
- c.querySelectorAll('button,input,select,textarea').forEach(function(x){
-  if(x.closest('tbody,.hide')||x.type==='hidden')return;
-  var f=x.closest('.field'),l=f&&f.querySelector('label'),name=((x.tagName==='BUTTON'?x.textContent:(l&&l.textContent)||x.placeholder||x.getAttribute('aria-label')||x.closest('label')&&x.closest('label').textContent)||'').trim().replace(/\s+/g,' ');
-  if(!name)return;
-  var opts=x.tagName==='SELECT'?[].map.call(x.options,function(o){return o.text}).slice(0,12).join(', '):'';
-  rows.push([name,tip(x,name)+(opts?' Options: '+opts:'')]);
-  var target=x.type==='file'?(x.closest('.drop')||x):x;target.parentNode.insertBefore(el('span',rows.length,'n'),target);
- });
- c.querySelectorAll('[id],[name]').forEach(function(x){x.removeAttribute('id');x.removeAttribute('name')});c.removeAttribute('id');
- c.querySelectorAll('input,textarea').forEach(function(x){x.value='';x.removeAttribute('value')});
- box.appendChild(c);box.onclick=function(){box.classList.toggle('big')};
- var t=el('table','<thead><tr><th>No.</th><th>Button / field</th><th>Use</th></tr></thead>'),tb=el('tbody');
- rows.forEach(function(r,i){var tr=el('tr');[i+1].concat(r).forEach(function(v){var d=el('td');d.textContent=v;tr.appendChild(d)});tb.appendChild(tr)});t.appendChild(tb);
- return [box,el('p','<small>Gold numbers match the list below. Tap the screen to enlarge. Check for names before sharing.</small>'),t];
-}
+['a','AISGIS','AISGIS: monthly subscription','Check who has paid the GIS amount.',['Master Data','Monthly Upload','Match Review','Dashboard'],
+'<div class="head">Monthly Upload</div><div>'+n(1)+f('Salary month: Nov 2026 ▾')+'<br>'+n(2)+f('Fetch & reconcile',1)+'<br>'+n(3)+f('Review possible name matches')+'</div>',
+['Load Master Data (first time, or when officers change).','Choose the month and click Fetch & reconcile. For a separate file, use Read workbook & reconcile.','In Match Review, confirm only the correct person.','See the result in Dashboard and download the report.'],'Check the month before you click.'],
+['b','IT Filing','IT Filing: 24G and 24Q','See who filed on time, late or not at all.',['Choose form','Select Excel','Save','Check late list'],
+'<div class="head">Form 24G · Monthly</div><div>'+n(1)+f('Select Form 24G Excel')+'<br>'+n(2)+f('Month: Nov 2026')+f('Due date')+'<br>'+n(3)+f('Save Form 24G data',1)+'</div>',
+['Select the Excel file.','Set the month and due date. For 24Q, set the year, quarter and status date.','Click Save, then check Late / Not received.'],'This only tracks status. It does not file returns.'],
+['c','Personal Register','Personal Register: K1 and K2','Record and find tapals and files.',['Choose seat','Enter or fetch','Save','Search'],
+'<div class="head">K1 Seat</div><div>'+n(1)+f('K1 Seat',1)+f('K2 Seat')+'<br>'+n(2)+f('Manual entry')+f('Fetch from Excel')+'<br>'+n(3)+f('Save entry',1)+'</div>',
+['Choose K1 or K2.','Type the entry, or fetch it from Excel or Google Sheet.','Click Save entry. Search later by number or subject.'],'A Google Sheet shared by link can be read by anyone who has the link.'],
+['d','Backup','Backup and Restore','Keep a safe copy of your data.',['Download backup','Keep file safe','Restore if needed'],
+'<div class="head">Data backup &amp; restore</div><div>'+n(1)+f('↓ Download full backup',1)+'<br>'+n(2)+f('Select backup file')+'<br>'+n(3)+f('↑ Restore selected backup')+'</div>',
+['Click Download full backup.','To restore, select the saved backup file.','Click Restore, then check the Dashboard.'],'Restore replaces your current data. Take a new backup first.']];
 var root;
 function build(){
- if(root)root.remove();root=el('div');root.id='um';
- var bar=el('div','<b>User Manual</b><input type="search" placeholder="Search the manual" aria-label="Search the manual"><button class="btn" data-a="pdf">Download as PDF / Print</button><button class="btn" data-a="one">This module PDF</button><button class="btn" data-a="x">Close ✕</button>','bar'),m=el('main');
- m.appendChild(el('div',((document.querySelector('img.tnemb')||{}).src?'<img alt="Tamil Nadu Government emblem" src="'+document.querySelector('img.tnemb').src+'">':'')+'<h1>AISGIS Monitoring Portal</h1><h2>User Manual</h2><p>Version '+VER+' · Last updated '+DATE+'</p>','cover'));
- m.appendChild(el('details','<summary>Contents</summary><ol class="toc">'+S.map(function(s){return '<li><a href="#" data-go="'+s[0]+'">'+(S.indexOf(s)+1)+'. '+s[1]+'</a></li>'}).join('')+'</ol>')).open=true;
- S.forEach(function(s,i){
-  var d=el('details','<summary>'+(i+1)+'. '+s[1]+'</summary><p class="why">'+s[2]+'</p><ol class="steps">'+s[3].map(function(x){return '<li>'+x+'</li>'}).join('')+'</ol><div class="tip"><b>Remember:</b> '+s[4]+'</div>');d.id='um-'+s[0];
-  var src=document.getElementById(s[0]);if(src)shot(src).forEach(function(n){d.appendChild(n)});
-  var nav=el('p',(i?'<button class="btn" data-go="'+S[i-1][0]+'">‹ Previous</button> ':'')+(i<S.length-1?'<button class="btn" data-go="'+S[i+1][0]+'">Next ›</button> ':'')+'<button class="btn" data-go="top">↑ Top</button>','nav2');d.appendChild(nav);m.appendChild(d)});
- root.appendChild(bar);root.appendChild(m);document.body.appendChild(root);
- var cur=S[0][0];
- bar.querySelector('input').oninput=function(){var q=this.value.toLowerCase();m.querySelectorAll('details[id]').forEach(function(d){var hit=!q||d.textContent.toLowerCase().indexOf(q)>-1;d.style.display=hit?'':'none';d.open=!!q&&hit})};
- root.onclick=function(e){var sm=e.target.closest('details[id]');if(sm)cur=sm.id.slice(3);
-  var g=e.target.closest('[data-go]');if(g){e.preventDefault();var k=g.dataset.go;if(k==='top')root.scrollTop=0;else{var d=document.getElementById('um-'+k);d.style.display='';d.open=true;cur=k;d.scrollIntoView()}return}
-  var a=e.target.closest('[data-a]');if(!a)return;if(a.dataset.a==='x'){root.classList.remove('show');return}
-  var one=a.dataset.a==='one',all=[].slice.call(m.querySelectorAll('details')),was=all.map(function(d){return[d.open,d.style.display]});
-  all.forEach(function(d){d.open=true;d.style.display='';d.classList.toggle('pick',d.id==='um-'+cur)});
-  document.body.classList.add('um-print');document.body.classList.toggle('um-one',one);
-  window.onafterprint=function(){document.body.classList.remove('um-print','um-one');all.forEach(function(d,i){d.open=was[i][0];d.style.display=was[i][1]})};
-  window.print()};
+ if(root)root.remove();root=document.createElement('div');root.id='um';
+ var h='<div class="bar"><b>User Guide</b>'+S.map(function(s){return '<button data-go="'+s[0]+'">'+s[1]+'</button>'}).join('')+'<button data-a="pdf">PDF / Print</button><button data-a="x">Close ✕</button></div><main>';
+ h+='<section><h2>Start here</h2><p>Sign in, then choose a page from the menu (☰ on phone). Some pages are only for admins.</p></section>';
+ S.forEach(function(s){h+='<section id="um-'+s[0]+'"><h2>'+s[2]+'</h2><p>'+s[3]+'</p><div class="flow">'+s[4].map(function(x){return '<span>'+x+'</span>'}).join('<i>→</i>')+'</div><div class="pic">'+s[5]+'</div><small>Example picture</small><ol>'+s[6].map(function(x,i){return '<li>'+n(i+1)+x+'</li>'}).join('')+'</ol><div class="tip">'+s[7]+'</div></section>'});
+ root.innerHTML=h+'</main>';document.body.appendChild(root);
+ root.onclick=function(e){var t=e.target.closest('button');if(!t)return;
+  if(t.dataset.go)document.getElementById('um-'+t.dataset.go).scrollIntoView();
+  else if(t.dataset.a==='x')root.classList.remove('show');
+  else{document.body.classList.add('um-print');window.onafterprint=function(){document.body.classList.remove('um-print')};window.print()}};
 }
-var b=el('button','❔ User Manual','btn primary');b.type='button';b.onclick=function(){build();root.classList.add('show')};
+var b=document.createElement('button');b.textContent='❔ User Guide';b.className='btn primary';b.type='button';b.onclick=function(){build();root.classList.add('show')};
 var bar=document.querySelector('.authbar');if(bar)bar.insertBefore(b,bar.firstChild);
 })();
 </script>

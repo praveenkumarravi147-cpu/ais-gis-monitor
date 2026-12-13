@@ -4740,6 +4740,104 @@ html.dark-mode :is(.itabs button, .dtabs button, .subtabs button,
 }
 </style>
 
+<!-- STORAGE METER + RECYCLE BIN START -->
+<script>
+(function(){
+var FREE_DB=1073741824, FREE_FILES=5*1073741824, MAX=30;
+var sec=document.getElementById('backup'); if(!sec)return;
+var box=document.createElement('div');
+box.innerHTML='<div class="card" style="margin-top:14px;padding:14px;border:1px solid #8884;border-radius:10px"><h3>Cloud storage</h3><div id="stUse">Press Refresh to calculate.</div><button type="button" class="btn" id="stBtn">Refresh</button></div>'+
+'<div class="card" style="margin-top:14px;padding:14px;border:1px solid #8884;border-radius:10px"><h3>Recycle bin</h3><div id="rbList"></div></div>';
+sec.appendChild(box);
+function $id(i){return document.getElementById(i)}
+function esc(s){return String(s==null?'':s).replace(/[&<>"]/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]})}
+function copy(x){return JSON.parse(JSON.stringify(x))}
+function size(b){return b<1048576?(b/1024).toFixed(1)+' KB':b<1073741824?(b/1048576).toFixed(2)+' MB':(b/1073741824).toFixed(2)+' GB'}
+function meter(name,used,total){var p=used/total*100;return '<p><b>'+name+'</b><br>Total (free limit): '+size(total)+'<br>Used: '+size(used)+' ('+p.toFixed(2)+'%)<br>Available: '+size(Math.max(0,total-used))+'<br><progress max="100" value="'+p+'" style="width:100%"></progress></p>'}
+async function folder(ref){var r=await ref.listAll(),t=0;for(const f of r.items)t+=(await f.getMetadata()).size;for(const d of r.prefixes)t+=await folder(d);return t}
+async function usage(){
+  $id('stUse').textContent='Calculating…';
+  var used=new Blob([JSON.stringify(db)]).size, files=[];
+  (db.uploads||[]).forEach(function(u){if(u.fsFile)files.push(u.fsFile)});
+  Object.values(db.masterFiles||{}).forEach(function(m){if(m&&m.fsFile)files.push(m.fsFile)});
+  (db.recycle||[]).forEach(function(b){(b.files||[]).forEach(function(f){files.push(f)})});
+  files.forEach(function(f){used+=Math.ceil((f.size||0)*4/3)});
+  var h=meter('Database (Firestore) – estimate',used,FREE_DB);
+  try{h+=meter('File storage',await folder(fileStore.ref('portal-files')),FREE_FILES)}
+  catch(e){h+='<p>File storage size could not be read ('+esc(e.code||e.message)+').</p>'}
+  $id('stUse').innerHTML=h+'<small>Users, audit log and indexes are not counted. Exact figures: Firebase console → Usage.</small>';
+}
+$id('stBtn').onclick=usage;
+
+function draw(){
+  var a=db.recycle||[];
+  $id('rbList').innerHTML=a.length?a.map(function(b){return '<p><b>'+esc(b.label)+'</b><br><small>'+new Date(b.at).toLocaleString('en-IN')+' · '+esc(b.by)+'</small><br><button type="button" class="btn" data-r="'+b.id+'">Restore</button> <button type="button" class="btn" data-p="'+b.id+'">Delete permanently</button></p>'}).join(''):'<p>Recycle bin is empty.</p>';
+}
+function purge(b){(b.files||[]).forEach(function(f){deleteFirestoreFile(f)})}
+function addBin(b){
+  b.id='rb'+Date.now();b.at=Date.now();b.by=(currentUser&&currentUser.email)||'';
+  db.recycle=db.recycle||[];db.recycle.unshift(b);
+  while(db.recycle.length>MAX)purge(db.recycle.pop());
+}
+/* Run the original delete, but hold back file removal and keep what was removed */
+function wrap(name,label){
+  var old=window[name]; if(typeof old!=='function')return;
+  window[name]=function(){
+    var keys=['master','uploads','events','reviews'],before={},text={},held=[];
+    keys.forEach(function(k){before[k]=(db[k]||[]).slice();text[k]=before[k].map(function(x){return JSON.stringify(x)})});
+    var mf=Object.assign({},db.masterFiles),real=window.deleteFirestoreFile;
+    window.deleteFirestoreFile=function(m){held.push(m)};
+    try{old.apply(this,arguments)}finally{window.deleteFirestoreFile=real}
+    var bin={label:'',removed:{},changed:{},masterFiles:{},files:held},n=0;
+    keys.forEach(function(k){
+      var now=new Set(db[k]||[]);bin.removed[k]=[];bin.changed[k]=[];
+      before[k].forEach(function(x,i){
+        if(!now.has(x)){bin.removed[k].push(JSON.parse(text[k][i]));n++}
+        else if(JSON.stringify(x)!==text[k][i])bin.changed[k].push({was:JSON.parse(text[k][i]),now:JSON.stringify(x)});
+      });
+    });
+    Object.keys(mf).forEach(function(s){if(!db.masterFiles||!db.masterFiles[s])bin.masterFiles[s]=mf[s]});
+    if(!n)return; /* cancelled: nothing removed, original file stays */
+    bin.label=label(bin);addBin(bin);save();draw();
+  };
+}
+wrap('deleteUpload',function(b){var u=b.removed.uploads[0]||{};return 'Upload: '+(u.file||'workbook')+' ('+(monthLabel(u.salaryMonth)||'')+')'});
+wrap('deleteMaster',function(b){var m=b.removed.master[0]||{};return (m.service||'')+' master list ('+b.removed.master.length+' officers)'});
+var oldRec=window.delRec;
+if(typeof oldRec==='function'&&typeof D==='function')window.delRec=function(kind,id){
+  var item=(D()[kind]||[]).find(function(x){return x.id===id});item=item&&copy(item);
+  oldRec.apply(this,arguments);
+  if(item&&!D()[kind].some(function(x){return x.id===id})){addBin({label:(kind==='g24'?'Form 24G '+monthLabel(item.month):'Form 24Q '+qLabel(item)),kind:kind,item:item});save();draw()}
+};
+function restore(b){
+  if(b.kind){
+    var a=D()[b.kind];
+    if(a.some(function(x){return b.kind==='g24'?x.month===b.item.month:qLabel(x)===qLabel(b.item)}))return 'A newer filing exists for this period. Delete it first.';
+    a.push(b.item);return '';
+  }
+  var services=new Set((b.removed.master||[]).map(function(m){return m.service}));
+  if((db.master||[]).some(function(m){return services.has(m.service)}))return 'A newer master list is loaded for this service. Delete it first.';
+  Object.keys(b.removed).forEach(function(k){db[k]=(db[k]||[]).concat(b.removed[k])});
+  Object.keys(b.changed).forEach(function(k){b.changed[k].forEach(function(c){
+    var i=(db[k]||[]).findIndex(function(x){return JSON.stringify(x)===c.now});if(i>-1)db[k][i]=c.was;
+  })});
+  db.masterFiles=Object.assign({},b.masterFiles,db.masterFiles);return '';
+}
+$id('rbList').onclick=function(e){
+  var t=e.target.closest('button');if(!t)return;
+  if(!canEditData())return notify('Only admins can use the recycle bin.');
+  var id=t.dataset.r||t.dataset.p,b=(db.recycle||[]).find(function(x){return x.id===id});if(!b)return;
+  if(t.dataset.r){var err=restore(b);if(err)return notify(err)}
+  else{if(!confirm('Permanently delete "'+b.label+'"? This cannot be undone.'))return;purge(b)}
+  db.recycle=db.recycle.filter(function(x){return x!==b});save();renderAll();draw();
+  try{if(b.kind)renderITF()}catch(_){}
+  notify(t.dataset.r?'Restored.':'Permanently deleted.');
+};
+document.addEventListener('click',function(){setTimeout(function(){if(sec.classList.contains('active'))draw()},50)});
+draw();
+})();
+</script>
+<!-- STORAGE METER + RECYCLE BIN END -->
 </body></html>
 <style id="aisgis-instant-navigation-fix">
 /* Instant navigation: remove decorative delays from tabs and menu controls. */

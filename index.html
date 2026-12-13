@@ -730,7 +730,7 @@ html.dark-mode .authbar .authstatus{background:#203249;border-color:#3b4e65;colo
 <div class="navgrp" id="grpAisgis"><div class="navhead" role="button" tabindex="0">◈ AISGIS <i>▾</i></div><div class="navsub"><button data-view="master">♙ Master Data</button><button data-view="upload">⇧ Monthly Upload</button><button data-view="subs">▣ District Submissions</button><button data-view="review">☷ Match Review</button><button data-view="history">▤ Officer History & Reports</button></div></div>
 <div class="navgrp" id="grpItf"><div class="navhead" role="button" tabindex="0">⌗ IT FILING <i>▾</i></div><div class="navsub"><button data-view="itfiling" data-itab="g24">▤ Form 24G · Monthly</button><button data-view="itfiling" data-itab="q24">▥ Form 24Q · Quarterly</button></div></div>
 <div class="navgrp" id="grpPR"><div class="navhead" role="button" tabindex="0">▤ PERSONAL REGISTER <i>▾</i></div><div class="navsub"><button data-view="personal" data-ptab="K1">▥ K1 Seat</button><button data-view="personal" data-ptab="K2">▥ K2 Seat</button><button data-view="personal" data-ptab="REM">⏰ Reminder</button></div></div>
-<button data-view="backup">⛁ Backup & Restore</button><button data-view="users" id="usersNav" style="display:none" aria-hidden="true">♙ User Access</button><button data-view="audit" id="auditNav" style="display:none">☰ Audit Log</button></nav><div class="creator"><div class="chead">PAGES BY PRAVEEN</div><div id="praveenPages"></div><div class="cby">Site created by PRAVEEN</div></div><div class="sidefoot">AISGIS · IT FILING · PR REGISTER<br>Complete work-based workspace</div></aside>
+<button data-view="backup">⛁ Backup & Restore</button><button data-view="users" id="usersNav" style="display:none" aria-hidden="true">♙ User Access</button><button data-view="audit" id="auditNav" style="display:none">☰ Audit Log</button><button data-view="storage" class="edit-only">◔ Storage Size</button><button data-view="recycle" class="edit-only">♻ Recycle Bin</button></nav><div class="creator"><div class="chead">PAGES BY PRAVEEN</div><div id="praveenPages"></div><div class="cby">Site created by PRAVEEN</div></div><div class="sidefoot">AISGIS · IT FILING · PR REGISTER<br>Complete work-based workspace</div></aside>
 <div class="scrim" id="scrim"></div><main class="main"><header class="top"><div class="hdrwrap"><button class="menubtn" id="menuBtn" type="button" aria-label="Open menu" aria-expanded="false">☰</button><div><img class="tnemb hdremb" alt="Tamil Nadu Government emblem"><div class="eyebrow">DEPARTMENT MONITORING PORTAL</div><h1 id="title">Dashboard overview</h1><div class="muted" id="subtitle">One permanent master register · cumulative monthly reconciliation</div></div></div><div class="authbar"><span class="authstatus" id="authStatus">Connecting…</span><button class="btn" id="signOutBtn" onclick="signOutUser()" style="display:none">Sign out</button><button class="iconbtn" id="settingsBtn" type="button" onclick="openSettings()" aria-label="Settings" aria-haspopup="dialog" title="Settings"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9 a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3 a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06 a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg></button></div></header>
 
 <section class="view active" id="dashboard">
@@ -869,7 +869,7 @@ html.dark-mode .authbar .authstatus{background:#203249;border-color:#3b4e65;colo
   <div id="userList"><div class="empty">No users loaded.</div></div>
 </div>
 </section>
-<section class="view" id="audit"><div class="panel"><div class="panelhead"><h2>Audit log (latest 200)</h2><button class="btn" onclick="loadAudit()">Refresh</button></div><p class="small">Who uploaded, matched, deleted or changed access, and when. Visible to the Super Admin only.</p><div class="tablewrap"><table><thead><tr><th>Time</th><th>User</th><th>Action</th><th>Details</th></tr></thead><tbody id="auditBody"></tbody></table></div></div></section>
+<section class="view edit-only" id="storage"></section><section class="view edit-only" id="recycle"></section><section class="view" id="audit"><div class="panel"><div class="panelhead"><h2>Audit log (latest 200)</h2><button class="btn" onclick="loadAudit()">Refresh</button></div><p class="small">Who uploaded, matched, deleted or changed access, and when. Visible to the Super Admin only.</p><div class="tablewrap"><table><thead><tr><th>Time</th><th>User</th><th>Action</th><th>Details</th></tr></thead><tbody id="auditBody"></tbody></table></div></div></section>
 <section class="view" id="history">
 <div class="htabs" id="histTabs"><button type="button" class="htab active" data-h="hOfficer">Officer-wise<small>Month history</small></button><button type="button" class="htab" data-h="hNim">Not in master<small>Deducted names</small></button><button type="button" class="htab" data-h="hDistrict">District / PAO<small>Monthly position</small></button><button type="button" class="htab" data-h="hUpload">Upload log<small>Correction / deletion</small></button></div>
 <div class="hpane active" id="hOfficer">
@@ -1478,7 +1478,7 @@ function save(){
   if(cloudReady&&canEditData()){clearTimeout(cloudWriteTimer);cloudWriteTimer=setTimeout(pushSharedData,500);}
 }
 function load(){try{db={...db,...JSON.parse(localStorage.getItem(DB)||'{}')}}catch(e){}}
-function go(v){if(!canEditData()&&['master','upload','review','backup','users'].includes(v))return;if((v==='users'||v==='audit')&&!isSuperAdminUser())return;document.querySelectorAll('.view').forEach(x=>x.classList.toggle('active',x.id===v));document.querySelectorAll('.nav button').forEach(x=>x.classList.toggle('active',x.dataset.view===v));let t={dashboard:['Dashboard overview','One permanent master register · cumulative monthly reconciliation'],master:['Master Data Management','Upload IAS / IPS / IFS once · replace only when the official list changes'],upload:['Monthly Upload & Reconciliation','Upload salary-month deduction details only'],subs:['District Submissions','District / PAO-wise monthly AISGIS status · IAS, IPS and IFS counts'],review:['Match Review','Manually confirm ambiguous officer-name matches'],history:['Officer History & Reports','Month-wise payment status, district reports, upload corrections and arrears remarks'],backup:['Backup & Restore','Download or restore the complete portal data'],audit:['Audit Log','Record of uploads, matches, deletions and access changes'],users:['User Access Management','Approve Google accounts and assign Admin / Viewer roles'],itfiling:['IT Filing Monitoring','Form 24G (monthly) and Form 24Q (quarterly) TDS filing status of PAOs / DTs'],personal:['Personal Register','Tapal entries of the K1 and K2 seats · entry, fetch from Excel and follow-up']};$('title').textContent=t[v][0];$('subtitle').textContent=t[v][1];renderAll();if(v==='users')refreshUsers();if(v==='backup')renderBackup();if(window.itfAfterGo)window.itfAfterGo(v)}
+function go(v){if(!canEditData()&&['master','upload','review','backup','users','storage','recycle'].includes(v))return;if((v==='users'||v==='audit')&&!isSuperAdminUser())return;document.querySelectorAll('.view').forEach(x=>x.classList.toggle('active',x.id===v));document.querySelectorAll('.nav button').forEach(x=>x.classList.toggle('active',x.dataset.view===v));let t={dashboard:['Dashboard overview','One permanent master register · cumulative monthly reconciliation'],master:['Master Data Management','Upload IAS / IPS / IFS once · replace only when the official list changes'],upload:['Monthly Upload & Reconciliation','Upload salary-month deduction details only'],subs:['District Submissions','District / PAO-wise monthly AISGIS status · IAS, IPS and IFS counts'],review:['Match Review','Manually confirm ambiguous officer-name matches'],history:['Officer History & Reports','Month-wise payment status, district reports, upload corrections and arrears remarks'],backup:['Backup & Restore','Download or restore the complete portal data'],storage:['Storage Size','Total, used and available cloud space'],recycle:['Recycle Bin','Restore or permanently delete removed records'],audit:['Audit Log','Record of uploads, matches, deletions and access changes'],users:['User Access Management','Approve Google accounts and assign Admin / Viewer roles'],itfiling:['IT Filing Monitoring','Form 24G (monthly) and Form 24Q (quarterly) TDS filing status of PAOs / DTs'],personal:['Personal Register','Tapal entries of the K1 and K2 seats · entry, fetch from Excel and follow-up']};$('title').textContent=t[v][0];$('subtitle').textContent=t[v][1];renderAll();if(v==='users')refreshUsers();if(v==='backup')renderBackup();if(window.itfAfterGo)window.itfAfterGo(v)}
 document.querySelectorAll('.nav button').forEach(b=>{if(b.dataset.view)b.onclick=()=>{if(b.dataset.itab&&window.itfSetTab)window.itfSetTab(b.dataset.itab);go(b.dataset.view)}});
 function norm(s){return String(s??'').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/\([^)]*\)/g,' ').replace(/\b(dr|thiru|tmt|selvi|shri|sri|smt|mr|mrs|ms|miss|kumari)\b/g,' ').replace(/[^a-z0-9]/g,' ').replace(/\s+/g,' ').trim()}
 function core(s){return norm(s).split(' ').filter(t=>t.length>1).join(' ')}
@@ -4744,28 +4744,36 @@ html.dark-mode :is(.itabs button, .dtabs button, .subtabs button,
 <script>
 (function(){
 var FREE_DB=1073741824, FREE_FILES=5*1073741824, MAX=30;
-var sec=document.getElementById('backup'); if(!sec)return;
+var sec=document.getElementById('storage'),rsec=document.getElementById('recycle'); if(!sec||!rsec)return;
 var box=document.createElement('div');
-box.innerHTML='<div class="card" style="margin-top:14px;padding:14px;border:1px solid #8884;border-radius:10px"><h3>Cloud storage</h3><div id="stUse">Press Refresh to calculate.</div><button type="button" class="btn" id="stBtn">Refresh</button></div>'+
-'<div class="card" style="margin-top:14px;padding:14px;border:1px solid #8884;border-radius:10px"><h3>Recycle bin</h3><div id="rbList"></div></div>';
+box.innerHTML='<div class="panel"><h2>Cloud storage</h2><div id="stUse">Calculating…</div><button type="button" class="btn" id="stBtn">Refresh</button></div>';
 sec.appendChild(box);
+var rbox=document.createElement('div');rbox.innerHTML='<div class="panel"><h2>Recycle bin</h2><div id="rbList"></div></div>';rsec.appendChild(rbox);
 function $id(i){return document.getElementById(i)}
 function esc(s){return String(s==null?'':s).replace(/[&<>"]/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]})}
 function copy(x){return JSON.parse(JSON.stringify(x))}
 function size(b){return b<1048576?(b/1024).toFixed(1)+' KB':b<1073741824?(b/1048576).toFixed(2)+' MB':(b/1073741824).toFixed(2)+' GB'}
 function meter(name,used,total){var p=used/total*100;return '<p><b>'+name+'</b><br>Total (free limit): '+size(total)+'<br>Used: '+size(used)+' ('+p.toFixed(2)+'%)<br>Available: '+size(Math.max(0,total-used))+'<br><progress max="100" value="'+p+'" style="width:100%"></progress></p>'}
-async function folder(ref){var r=await ref.listAll(),t=0;for(const f of r.items)t+=(await f.getMetadata()).size;for(const d of r.prefixes)t+=await folder(d);return t}
+async function folder(ref,out){var r=await ref.listAll(),t=0;for(const f of r.items){var z=(await f.getMetadata()).size;t+=z;out.push([f.name,z])}for(const d of r.prefixes)t+=await folder(d,out);return t}
+function bytes(x){return new Blob([JSON.stringify(x)||'']).size}
+function part(name,items){
+  var t=items.reduce(function(n,i){return n+i[1]},0);
+  return [t,'<details style="padding:8px 0;border-bottom:1px solid #8884"><summary><b>'+esc(name)+'</b> — '+size(t)+'</summary>'+(items.length?items.slice().sort(function(x,y){return y[1]-x[1]}).map(function(i){return '<div>'+esc(i[0])+': '+size(i[1])+'</div>'}).join(''):'<div>Nothing stored.</div>')+'</details>'];
+}
 async function usage(){
   $id('stUse').textContent='Calculating…';
-  var used=new Blob([JSON.stringify(db)]).size, files=[];
-  (db.uploads||[]).forEach(function(u){if(u.fsFile)files.push(u.fsFile)});
-  Object.values(db.masterFiles||{}).forEach(function(m){if(m&&m.fsFile)files.push(m.fsFile)});
-  (db.recycle||[]).forEach(function(b){(b.files||[]).forEach(function(f){files.push(f)})});
-  files.forEach(function(f){used+=Math.ceil((f.size||0)*4/3)});
-  var h=meter('Database (Firestore) – estimate',used,FREE_DB);
-  try{h+=meter('File storage',await folder(fileStore.ref('portal-files')),FREE_FILES)}
+  var names={master:'Master register',uploads:'Upload history',events:'Deduction records',reviews:'Review queue',tapal:'Tapal entries',itf:'IT filing (24G / 24Q)',recycle:'Recycle bin records',masterFiles:'Master file details'};
+  var data=Object.keys(db).map(function(k){return [names[k]||k,bytes(db[k])]});
+  function f(n,m){return [n,Math.ceil((m.size||0)*4/3)]}
+  var up=(db.uploads||[]).filter(function(u){return u.fsFile}).map(function(u){return f(u.file||'workbook',u.fsFile)});
+  var mf=Object.keys(db.masterFiles||{}).filter(function(k){return db.masterFiles[k]&&db.masterFiles[k].fsFile}).map(function(k){return f(k+' master Excel',db.masterFiles[k].fsFile)});
+  var bin=[];(db.recycle||[]).forEach(function(b){(b.files||[]).forEach(function(x){bin.push(f(b.label,x))})});
+  var parts=[part('Portal data',data),part('Monthly upload files',up),part('Master Excel files',mf),part('Recycle bin files',bin)];
+  var used=parts.reduce(function(n,p){return n+p[0]},0);
+  var h=meter('Database (Firestore) – estimate',used,FREE_DB)+parts.map(function(p){return p[1]}).join('');
+  try{var out=[],t=await folder(fileStore.ref('portal-files'),out);h+=meter('File storage',t,FREE_FILES)+part('Files in file storage',out)[1]}
   catch(e){h+='<p>File storage size could not be read ('+esc(e.code||e.message)+').</p>'}
-  $id('stUse').innerHTML=h+'<small>Users, audit log and indexes are not counted. Exact figures: Firebase console → Usage.</small>';
+  $id('stUse').innerHTML=h+'<p><small>Tap a row to see the details. Users, audit log and indexes are not counted. Exact figures: Firebase console → Usage.</small></p>';
 }
 $id('stBtn').onclick=usage;
 
@@ -4833,7 +4841,7 @@ $id('rbList').onclick=function(e){
   try{if(b.kind)renderITF()}catch(_){}
   notify(t.dataset.r?'Restored.':'Permanently deleted.');
 };
-document.addEventListener('click',function(){setTimeout(function(){if(sec.classList.contains('active'))draw()},50)});
+document.querySelectorAll('.nav button[data-view="storage"],.nav button[data-view="recycle"]').forEach(function(x){x.addEventListener('click',function(){if(x.dataset.view==='storage')usage();else draw()})});
 draw();
 })();
 </script>

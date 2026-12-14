@@ -4149,7 +4149,7 @@ function older3(d){return !!d&&d<=ymd(addM(new Date(),-3))}
 function files(k){var m={};allRows(k).slice().sort(function(a,b){return a.date.localeCompare(b.date)}).forEach(function(r){var key=r.link||r.no,f=m[key]||(m[key]={no:key,date:r.date,subject:r.subject,cat:r.cat,count:0,action:'',next:''});f.count++;f.status=r.status;if(r.action&&r.action>=f.action){f.action=r.action;f.next=plus30(r.action)}});return Object.keys(m).map(function(x){return m[x]})}
 function active(k){return files(k).filter(function(f){return f.status!=='Closed file'&&f.status!=='NA'})}
 /* FILES / ARREAR / CLOSED: only tapal entries marked FILE, using that entry's own status */
-function fileNo(r,k){return r.no.indexOf('/')>-1?r.no:r.no+'/'+k+'/'+r.date.slice(0,4)}
+function fileNo(r,k){return !r.no?'':!r.date?r.no:r.no.indexOf('/')>-1?r.no:r.no+'/'+k+'/'+r.date.slice(0,4)}
 function seatFiles(k,tab){return allRows(k).filter(function(r){if(r.type!=='FILE')return false;var closed=r.status==='Closed file',act=r.status==='Active file';return tab==='closed'?closed:act&&(tab!=='arrear'||older3(r.date))}).sort(function(a,b){return a.date.localeCompare(b.date)})}
 function table(h,body){return '<div class="tablewrap"><table class="gst"><thead><tr>'+h.map(function(x){return '<th>'+x+'</th>'}).join('')+'</tr></thead><tbody>'+(body.length?body.map(function(r){return '<tr><td>'+r.join('</td><td>')+'</td></tr>'}).join(''):'<tr><td colspan="'+h.length+'" class="empty">No entries.</td></tr>')+'</tbody></table></div>'}
 function wrap(t){return '<div style="white-space:normal;min-width:200px">'+E(t)+'</div>'}
@@ -4177,7 +4177,7 @@ function list(){var h='',k=S.seat;
  else if(S.tab==='glog'){h=glogHTML(k)}else if(S.tab==='bk'){h=bkHTML()}else if(S.tab==='cross'){h=crossHTML(k)}else if(S.tab==='pra'){h=praHTML(k)}else if(S.tab==='abs'){h=catHTML(k)}
  else{var R=rows(k),q=S.q.toLowerCase(),off=can()?'':' disabled',ro=locked(k),M=flt(R),D=dupMap(k);
   var inp=function(r,f,type){if(ro)return type==='date'?fd(r[f]):E(r[f]);return '<input type="'+type+'" data-id="'+r.id+'" data-f="'+f+'" value="'+E(r[f])+'"'+off+'>'},sel=function(r,f,l){if(ro)return E(r[f]);return '<select data-id="'+r.id+'" data-f="'+f+'"'+off+'>'+opts(l,r[f])+'</select>'};
-  h='<p class="small">'+M.length+(M.length!==R.length?' of '+R.length:'')+' entries'+(M.length>S.max?' · showing latest '+S.max:'')+'</p>'+etable(H().concat(['CHECK','']),M.slice(0,S.max),function(r){return [R.indexOf(r)+1,fd(r.date),E(r.no),wrap(r.subject),sel(r,'cat',cats()),sel(r,'type',[''].concat(TYPES)),inp(r,'link','text'),inp(r,'action','date'),fd(plus30(r.action)),sel(r,'status',[''].concat(STAT)),inp(r,'closed','date'),D[r.id]?'<b style="color:#c0392b">⚠ '+D[r.id]+'</b>':'<span style="color:#1e8e3e">✓</span>',can()&&!locked(S.seat)?'<button type="button" class="btn" data-del="'+r.id+'">✕</button>':'']})+(M.length>S.max?'<div class="prbar"><button type="button" class="btn" data-more>Show more</button></div>':'')}
+  h='<p class="small">'+M.length+(M.length!==R.length?' of '+R.length:'')+' entries'+(M.length>S.max?' · showing latest '+S.max:'')+'</p>'+etable(H().concat(['CHECK','']),M.slice(0,S.max),function(r){var red=function(v,h){return v?h:'<span class="prblank">'+h+'⚠ FILL</span>'};return [R.indexOf(r)+1,red(r.date,fd(r.date)),red(r.no,E(r.no)),red(r.subject,wrap(r.subject)),red(r.cat,sel(r,'cat',[''].concat(cats()))),red(r.type,sel(r,'type',[''].concat(TYPES))),inp(r,'link','text'),inp(r,'action','date'),fd(plus30(r.action)),red(r.status,sel(r,'status',[''].concat(STAT))),inp(r,'closed','date'),D[r.id]?'<b style="color:#c0392b">⚠ '+D[r.id]+'</b>':'<span style="color:#1e8e3e">✓</span>',can()&&!locked(S.seat)?'<button type="button" class="btn" data-del="'+r.id+'">✕</button>':'']})+(M.length>S.max?'<div class="prbar"><button type="button" class="btn" data-more>Show more</button></div>':'')}
  g('prList').innerHTML=exbar()+h}
 function draw(){drawTabs();if(S.seat==='REM')g('prTop').innerHTML='';else top();list();nav()}
 
@@ -4225,7 +4225,7 @@ function drawTabs(){var rem=S.seat==='REM',sp=g('prSub'),mn=g('prMenu');
  sp.innerHTML=main.map(function(t){return '<button type="button" data-sub="'+t[0]+'" class="'+(S.tab===t[0]?'active':'')+'">'+t[1]+'</button>'}).join('')+'<button type="button" data-mm class="'+((inMore||S.mm)?'active':'')+'" title="More tabs" aria-label="More tabs">More'+(nb?' <span style="color:#c0392b">⚠</span>':'')+(S.mm?' ▴':' ▾')+'</button>';
  mn.innerHTML=S.mm?'<div class="prtabs">'+more.map(function(t){return '<button type="button" data-sub="'+t[0]+'" class="'+(S.tab===t[0]?'active':'')+'">'+t[1]+'</button>'}).join('')+'</div>':''}
 /* double entry = same tapal number (ignoring spaces/symbols/case) in the same year, same seat */
-function dupMap(k){var g={},o={};rows(k).forEach(function(r){var x=key(r.no)+'|'+r.date.slice(0,4);(g[x]||(g[x]=[])).push(r)});
+function dupMap(k){var g={},o={};rows(k).forEach(function(r){if(!r.no)return;var x=key(r.no)+'|'+r.date.slice(0,4);(g[x]||(g[x]=[])).push(r)});
  Object.keys(g).forEach(function(x){var a=g[x];if(a.length>1){var same=a.every(function(r){return r.date===a[0].date});a.forEach(function(r){o[r.id]='DOUBLE x'+a.length+(same?' (same date)':'')})}});return o}
 function xlist(k){var D=dupMap(k),g={};rows(k).forEach(function(r){if(D[r.id])(g[key(r.no)+'|'+r.date.slice(0,4)]||(g[key(r.no)+'|'+r.date.slice(0,4)]=[])).push(r)});return Object.keys(g).map(function(x){return g[x]})}
 function crossHTML(k){var X=xlist(k),n=0,b=[];X.forEach(function(a,i){a.forEach(function(r){n++;b.push([i+1,fd(r.date),'<b>'+E(r.no)+'</b>',wrap(r.subject),E(r.cat),E(r.type),E(r.status),can()&&!locked(S.seat)?'<button type="button" class="btn" data-del="'+r.id+'">✕</button>':''])})});
@@ -4370,7 +4370,7 @@ function bkHTML(){var B=(T().backups||[]).slice().sort(function(a,b){return b.t-
  return '<p class="small">K1 and K2 tapal entries are backed up automatically once every month: the first time the portal is opened or refreshed on or after day 1, that device also downloads the Excel automatically. Every backup stays here for download. '+B.length+' backups.</p>'+(can()?'<div class="prbar"><button type="button" class="btn primary" data-bknow>＋ Take backup now</button></div>':'')+table(['S.NO','MONTH','TYPE','TAKEN ON','TAKEN BY','K1 ENTRIES','K2 ENTRIES','SIZE','DOWNLOAD'],B.map(function(b,i){return [i+1,mlabel(b.ym),b.man?'Manual':'Automatic',dd(b.t),E(b.by),b.k1,b.k2,Math.max(1,Math.round(((b.meta&&b.meta.size)||0)/1024))+' KB','<button type="button" class="btn" data-bkd="'+E(b.id)+'">⬇ Download Excel</button>']}))}
 function glen(k){return mainLog(k).length}
 /* ARREAR PR: ALL or a month; arrear date = file date + 3 months (exact date) */
-function arrFrom(r){return ymd(addM(fromS(r.date),3))}
+function arrFrom(r){return !r.date?'':ymd(addM(fromS(r.date),3))}
 function mfull(m){return ['JAN','FEB','MAR','APR','MAY','JUN','JUL','AUG','SEP','OCT','NOV','DEC'][+m.slice(5)-1]+' '+m.slice(0,4)}
 function arrSel(){return S.ar||'ALL'}
 function arrOpen(r,at){return r.status==='Active file'||(r.status==='Closed file'&&r.closed&&r.closed>at)}
@@ -4383,7 +4383,7 @@ function arrLabel(k){var s=arrSel();return s==='ALL'?'ALL arrear files':mfull(s)
 function arrBar(k){var sel=arrSel(),ms=arrMonths(k),md=S.am==='pend'?'pend':'new';
  return '<div class="prf"><label class="fn">Arrear PR month <select data-ar><option value="ALL"'+(sel==='ALL'?' selected':'')+'>ALL ('+arrList(k,'ALL').length+')</option>'+ms.map(function(m){return '<option value="'+m+'"'+(sel===m?' selected':'')+'>'+mfull(m)+' ('+arrList(k,m,md).length+')</option>'}).join('')+'</select></label>'
  +(sel==='ALL'?'':'<button type="button" class="prchip'+(md==='new'?' on':'')+'" data-am="new">Became arrear this month</button><button type="button" class="prchip'+(md==='pend'?' on':'')+'" data-am="pend">All pending as on month end</button>')+'</div>'}
-function mfullL(m){return ['JANUARY','FEBRUARY','MARCH','APRIL','MAY','JUNE','JULY','AUGUST','SEPTEMBER','OCTOBER','NOVEMBER','DECEMBER'][+m.slice(5)-1]+' '+m.slice(0,4)}
+function mfullL(m){if(!m)return 'NO DATE';return ['JANUARY','FEBRUARY','MARCH','APRIL','MAY','JUNE','JULY','AUGUST','SEPTEMBER','OCTOBER','NOVEMBER','DECEMBER'][+m.slice(5)-1]+' '+m.slice(0,4)}
 /* tapal entries table: scrolls inside its own box, headings and month bars stay on top */
 function etable(h,list,fn){var grp=S.grp!==false,cnt={},cur='',body='';
  if(grp){list=list.slice().sort(function(a,b){return b.date.localeCompare(a.date)});list.forEach(function(r){var m=r.date.slice(0,7);cnt[m]=(cnt[m]||0)+1})}
@@ -4454,18 +4454,18 @@ function bind(sec){
  sec.addEventListener('change',fl);sec.addEventListener('input',function(ev){if(ev.target.type==='date'||ev.target.type==='month')fl(ev)})}
 function exKeys(list){var c={},m={};list.forEach(function(r){var k0=r.no+'|'+r.date;c[k0]=(c[k0]||0)+1;m[k0+'|'+c[k0]]=r});return m}
 /* reads sheet rows; every row with a tapal number is kept (same number+date twice = two entries, nothing silently merged) */
-function parseRows(seat,data){var ix,last='',list=[],occ={},st={nonum:[],filt:0,bad:[]};
+function parseRows(seat,data){var ix,list=[],occ={},st={nonum:[],filt:0,bad:[]};
  data.forEach(function(r,ri){
   if(!ix){var hh=H().map(key),h=Array.from(r,key),col=function(){for(var i=0;i<arguments.length;i++){var j=h.indexOf(arguments[i]);if(j>-1)return j}return -1};
    var x={d:col('TAPALRECEIVEDDATE','TAPALDATE','DATE',hh[1]),n:col('TAPALNUMBER','TAPALNO','NUMBER',hh[2]),s:col('SUBJECT','SUB',hh[3]),c:col('CATEGORY',hh[4]),t:col('FILELINKFILEPDL',hh[5]),l:col('SOURCETAPALNOIFLINKED','SOURCETAPALNO',hh[6]),a:col('ACTIONDATE',hh[7]),st:col('STATUS',hh[9]),cl:col('CLOSEDDATE','CLOSEDON','DATECLOSED',hh[10])};
    if(x.d>-1&&x.n>-1&&x.s>-1)ix=x;return}
   var cell=function(i){return i<0||r[i]==null?'':String(r[i]).trim()},no=cell(ix.n),dt=cell(ix.d);
-  if(dt)last=date(r[ix.d]);
-  if(!no){if(r.some(function(v){return String(v==null?'':v).trim()}))st.nonum.push(ri+1);return}
-  var su=subj(cell(ix.s));if(ix.c<0&&!wanted(seat,su)){st.filt++;return}
-  if(!last){st.bad.push(ri+1);return}
-  var k0=no+'|'+last;occ[k0]=(occ[k0]||0)+1;
-  list.push({key:k0+'|'+occ[k0],date:last,no:no,subject:su,cat:cell(ix.c)?addCat(cell(ix.c)):'',type:pick(TYPES,cell(ix.t)),link:cell(ix.l),action:ix.a<0?'':date(r[ix.a]),status:pick(STAT,cell(ix.st)),closed:ix.cl<0?'':date(r[ix.cl])})});
+  var day=dt?date(r[ix.d]):'';
+  if(!dt&&!no&&![ix.s,ix.c,ix.t,ix.st].some(function(i){return cell(i)}))return;
+  var su=subj(cell(ix.s));if(ix.c<0&&su&&!wanted(seat,su)){st.filt++;return}
+  if(dt&&!day)st.bad.push(ri+1);
+  var k0=no+'|'+day;occ[k0]=(occ[k0]||0)+1;
+  list.push({key:k0+'|'+occ[k0],date:day,no:no,subject:su,cat:cell(ix.c)?addCat(cell(ix.c)):'',type:pick(TYPES,cell(ix.t)),link:cell(ix.l),action:ix.a<0?'':date(r[ix.a]),status:pick(STAT,cell(ix.st)),closed:ix.cl<0?'':date(r[ix.cl])})});
  return ix?{list:list,st:st}:null}
 function report(x){var s=x.st,m=x.n+' added, '+x.up+' updated, '+x.skip+' unchanged';
  if(s.nonum.length)m+=' | '+s.nonum.length+' rows had NO tapal number, not imported (sheet rows '+s.nonum.slice(0,8).join(', ')+(s.nonum.length>8?' …':'')+')';
@@ -4476,13 +4476,13 @@ function importRows(seat,data){var P=parseRows(seat,data);if(!P)return null;var 
  P.list.forEach(function(e){var old=ek[e.key];
   if(old){var ch=false;if(e.subject&&old.subject!==e.subject){old.subject=e.subject;ch=true}
    ['cat','type','link','action','status','closed'].forEach(function(f){if(e[f]&&old[f]!==e[f]){old[f]=e[f];ch=true}});if(ch)up++;else skip++;return}
-  var o={id:newId(),date:e.date,no:e.no,subject:e.subject,cat:e.cat||'OTHERS',type:e.type,link:e.link,action:e.action,status:e.status,closed:e.closed||''};
+  var o={id:newId(),date:e.date,no:e.no,subject:e.subject,cat:e.cat,type:e.type,link:e.link,action:e.action,status:e.status,closed:e.closed||''};
   rows(seat).push(o);ek[e.key]=o;n++});
  return {n:n,up:up,skip:skip,st:P.st}}
 /* Google Sheet = master: the seat's entries are replaced by the sheet rows (ids kept for unchanged rows) */
 function mirror(seat,data,key){var P=parseRows(seat,data),cur=T()[key]||(T()[key]=[]);if(!P)return {err:'Headings not found. The sheet needs Date, Number and Sub columns.'};
  if(!P.list.length&&cur.length)return {err:'Sheet gave 0 entries, so existing data was kept.'};
- var ek=exKeys(cur),before=JSON.stringify(cur),nr=P.list.map(function(e){var old=ek[e.key];return {id:old?old.id:newId(),date:e.date,no:e.no,subject:e.subject,cat:e.cat||'OTHERS',type:e.type,link:e.link,action:e.action,status:e.status,closed:e.closed||''}});
+ var ek=exKeys(cur),before=JSON.stringify(cur),nr=P.list.map(function(e){var old=ek[e.key];return {id:old?old.id:newId(),date:e.date,no:e.no,subject:e.subject,cat:e.cat,type:e.type,link:e.link,action:e.action,status:e.status,closed:e.closed||''}});
  var ch=JSON.stringify(nr)!==before;if(ch){var gc=(T().gs||{})[seat];if(gc&&((gc.syn||{})[key]||(key===seat&&gc.synced)))glogAdd(key,cur,nr);T()[key]=nr}return {changed:ch,count:nr.length,st:P.st}}
 function csv(t){var R=[],r=[],f='',q=false,i=0,c;t=t.replace(/^\uFEFF/,'');
  for(;i<t.length;i++){c=t[i];if(q){if(c==='"'){if(t[i+1]==='"'){f+='"';i++}else q=false}else f+=c}
@@ -4502,7 +4502,7 @@ function gsSync(seat,link,silent){if(!gsUrl(link,seat)){if(!silent)note('This is
    var name=seat+' '+per.id,key=seat+per.suf;
    if(today<per.from){out.push(name+': starts '+fd(per.from));return}
    return gsText(link,name).then(function(txt){
-    if(txt===first)throw new Error('Tab not found. Fix: rename the tab exactly "'+name+'" (one space). If it already has that name, it is the first tab: add an empty tab called INFO and drag it to the first position.');
+    if(txt===first&&name!=='K1 '+PERIODS[0].id)throw new Error('Tab not found. Fix: rename the tab exactly "'+name+'" (one space). Keep "K1 '+PERIODS[0].id+'" as the first tab.');
     var x=mirror(seat,csv(txt),key);if(x.err)throw new Error(x.err+' Fix: keep the heading row (TAPAL RECEIVED DATE, TAPAL NUMBER, SUBJECT) in tab "'+name+'".');
     var gc=(T().gs||{})[seat];if(gc){var sy=gc.syn||(gc.syn={});if(!sy[key]){sy[key]=1;x.changed=true}}if(x.changed)changed=true;
     var st=x.st;out.push(name+': '+x.count+' entries'+(st.nonum.length?', skipped rows without tapal number '+st.nonum.slice(0,6).join(', '):'')+(st.bad.length?', bad date in rows '+st.bad.slice(0,6).join(', ')+' (use dd-mm-yyyy)':'')+(st.filt?', '+st.filt+' other-subject rows left out':''))})
@@ -4554,6 +4554,8 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
 })();
 </script>
 <style>
+#personal td:has(.prblank){background:#e53935!important}
+#personal .prblank,#personal .prblank div{color:#fff;font-weight:700;min-width:0}
 #personal .prcat .tablewrap{max-height:none;overflow-x:auto;overflow-y:visible}
 #personal .catabs.prcat table tr:last-child td{background:transparent;font-weight:800}
 #personal .catabs.prcat table td:first-child{text-align:left}

@@ -880,11 +880,12 @@ html.dark-mode .authbar .authstatus{background:#203249;border-color:#3b4e65;colo
 <div class="notice info">Enter only the five inputs below. Items 3, 5, 6, 7 and 9 are calculated automatically. The downloaded Excel is the same working sheet as your AIS_GIS_Calculation workbook, with the entered values filled in.</div>
 <div class="row" style="flex-wrap:wrap;gap:12px">
 <div class="field" style="min-width:240px;flex:2"><label>Name (C4)</label><input type="text" id="wsName" placeholder="Name of the officer" style="position:static;width:100%;height:auto;opacity:1;pointer-events:auto"></div>
-<div class="field"><label>Enrolled in the scheme w.e.f. (C5)</label><input type="date" id="wsEnrol" style="position:static;width:100%;height:auto;opacity:1;pointer-events:auto"></div>
-<div class="field"><label>Retired on Superannuation (C7)</label><input type="date" id="wsRetire" style="position:static;width:100%;height:auto;opacity:1;pointer-events:auto"></div>
+<div class="field"><label>Enrolled in the scheme w.e.f. (C5) · DD-MM-YYYY</label><input type="text" id="wsEnrol" inputmode="numeric" autocomplete="off" placeholder="DD-MM-YYYY" maxlength="10" style="position:static;width:100%;height:auto;opacity:1;pointer-events:auto"></div>
+<div class="field"><label>Retired on Superannuation (C7) · DD-MM-YYYY</label><input type="text" id="wsRetire" inputmode="numeric" autocomplete="off" placeholder="DD-MM-YYYY" maxlength="10" style="position:static;width:100%;height:auto;opacity:1;pointer-events:auto"></div>
 <div class="field"><label>Benefit table month &amp; year (B22)</label><input type="month" id="wsBenMonth" value="2017-05" style="position:static;width:100%;height:auto;opacity:1;pointer-events:auto"></div>
 <div class="field"><label>Table of benefits per unit, Rs. (D22)</label><input type="number" id="wsUnit" min="0" step="0.01" placeholder="e.g. 28727.55" style="position:static;width:100%;height:auto;opacity:1;pointer-events:auto"></div>
 </div>
+<div class="small" style="margin-top:6px">Type the two dates as <b>DD MM YYYY</b> with a space, <b>.</b>, <b>-</b> or <b>/</b> in between (for example 5.9.1993, 05/09/1993 or 05 09 1993, or 05091993). It is converted to <b>DD-MM-YYYY</b> automatically.</div>
 <div style="margin-top:12px;display:flex;gap:8px;flex-wrap:wrap"><button class="btn primary" id="wsDl" type="button" disabled>⇩ Download Excel</button><button class="btn" id="wsReset" type="button">Clear</button></div>
 <div id="wsOut" style="margin-top:16px"></div></div></section>
 <section class="view edit-only" id="storage"></section><section class="view edit-only" id="recycle"></section><section class="view" id="audit"><div class="panel"><div class="panelhead"><h2>Audit log (latest 200)</h2><button class="btn" onclick="loadAudit()">Refresh</button></div><p class="small">Who uploaded, matched, deleted or changed access, and when. Visible to the Super Admin only.</p><div class="tablewrap"><table><thead><tr><th>Time</th><th>User</th><th>Action</th><th>Details</th></tr></thead><tbody id="auditBody"></tbody></table></div></div></section>
@@ -4906,6 +4907,11 @@ const dmy=(y,m,d,sep)=>p2(d)+sep+p2(m)+sep+y;
 const f2=n=>n.toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2});
 const f0=n=>Math.round(n).toLocaleString('en-US',{maximumFractionDigits:0});
 const serial=(y,m,d)=>Math.round((Date.UTC(y,m-1,d)-Date.UTC(1899,11,30))/86400000);
+function pd(t){t=String(t||'').trim();if(!t)return {iso:'',bad:false};
+  let m=/^(\d{1,2})[\s.\-\/,]+(\d{1,2})[\s.\-\/,]+(\d{4})$/.exec(t)||/^(\d{2})(\d{2})(\d{4})$/.exec(t);
+  if(!m)return {iso:'',bad:true};const d=+m[1],mo=+m[2],y=+m[3],dt=new Date(Date.UTC(y,mo-1,d));
+  if(y<1900||mo<1||mo>12||dt.getUTCFullYear()!==y||dt.getUTCMonth()!==mo-1||dt.getUTCDate()!==d)return {iso:'',bad:true};
+  return {iso:y+'-'+p2(mo)+'-'+p2(d),bad:false,txt:p2(d)+'-'+p2(mo)+'-'+y}}
 function parseD(s){const m=/^(\d{4})-(\d{2})-(\d{2})$/.exec(s||'');return m?{y:+m[1],m:+m[2],d:+m[3]}:null}
 const ONES=['','One','Two','Three','Four','Five','Six','Seven','Eight','Nine'];
 const TEENS={10:'Ten',11:'Eleven',12:'Twelve',13:'Thirteen',14:'Fourteen',15:'Fifteen',16:'Sixteen',17:'Seventeen',18:'Eighteen',19:'Nineteen'};
@@ -4917,6 +4923,7 @@ function inWords(num){if(num===0)return 'Zero';let s=String(Math.floor(num)).pad
   if(+hu>0)r+=ONES[+hu]+' Hundred ';if(+te>0){if(r!=='')r+='and ';r+=getTens(te)}return r.trim()}
 function benLabel(ym){const m=/^(\d{4})-(\d{2})$/.exec(ym||'');const t=m?MON[+m[2]-1]+'-'+m[1]:'May-2017';return 'As per table of benefits per unit ('+t+')'}
 function calc(inp){
+  if(inp.enrolBad||inp.retireBad)return {err:'Type the '+(inp.enrolBad?'enrolment':'retirement')+' date as DD MM YYYY (for example 05-09-1993). It is not a valid date yet.',soft:true};
   const e=parseD(inp.enrol),r=parseD(inp.retire);
   if(!e||!r)return {err:'Enter the enrolment date (C5) and the retirement date (C7) to see the working sheet.',soft:true};
   if(serial(r.y,r.m,r.d)<=serial(e.y,e.m,e.d))return {err:'Retirement date must be later than the enrolment date.'};
@@ -4977,7 +4984,7 @@ function render(){
   box.innerHTML='<div class="wscroll"><table class="wstbl">'+rows.join('')+'</table></div>';
   return res;
 }
-function read(){return {name:$g('wsName').value.trim(),enrol:$g('wsEnrol').value,retire:$g('wsRetire').value,benMonth:$g('wsBenMonth').value,unit:$g('wsUnit').value}}
+function read(){const E=pd($g('wsEnrol').value),R=pd($g('wsRetire').value);return {name:$g('wsName').value.trim(),enrol:E.iso,retire:R.iso,enrolBad:E.bad,retireBad:R.bad,benMonth:$g('wsBenMonth').value,unit:$g('wsUnit').value}}
 function b64ToBuf(b){const s=atob(b),u=new Uint8Array(s.length);for(let i=0;i<s.length;i++)u[i]=s.charCodeAt(i);return u.buffer}
 async function download(){
   const res=calc(read());if(!res.ok)return;
@@ -5010,6 +5017,7 @@ function reset(){['wsName','wsEnrol','wsRetire','wsUnit'].forEach(i=>$g(i).value
 function init(){
   if(!$g('wsName'))return;
   ['wsName','wsEnrol','wsRetire','wsBenMonth','wsUnit'].forEach(i=>{$g(i).addEventListener('input',render);$g(i).addEventListener('change',render)});
+  ['wsEnrol','wsRetire'].forEach(i=>{const el=$g(i),fix=()=>{const x=pd(el.value);if(x.txt)el.value=x.txt;render()};el.addEventListener('blur',fix);el.addEventListener('keydown',ev=>{if(ev.key==='Enter')fix()})});
   $g('wsDl').addEventListener('click',download);$g('wsReset').addEventListener('click',reset);render();
 }
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',init);else init();

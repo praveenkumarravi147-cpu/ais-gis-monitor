@@ -4940,7 +4940,7 @@ function calc(inp){
     B18:B9,C18:'0 years x '+p2(n0)+' months x Rs.36',D18,
     B19:B10,C19:Y+' years @12 months x Rs.36 ('+mid+' months)',D19,
     B20:B11,C20:'0 years x '+p2(M)+' months x Rs.36',D20,
-    C21:tot,D21,
+    C21:'Total ('+(n0+mid+M)+' months x Rs.36)',D21,
     B22:benLabel(inp.benMonth),D22:unit,D23,D24,
     A25:'(Rs.'+f0(D24)+'/- (Rupees '+inWords(D24)+' Only)'
   };
@@ -4992,7 +4992,7 @@ async function download(){
       const a=cell.address,v=cell.value;
       if(v&&typeof v==='object'&&v.formula!==undefined&&a!=='A25'){
         let r=c[a];if(a==='C6')r=serial(c.C6.y,c.C6.m,c.C6.d);
-        cell.value={formula:v.formula,result:r};
+        cell.value={formula:a==='C21'?'"Total ("&(DATEDIF(C5, DATE(YEAR(C5), 12, 31), "m") + 1 + ((DATEDIF(C6, DATE(YEAR(C7)-1, 12, 31), "y") + 1)*12) + MONTH(C7)) & " months x Rs.36)"':v.formula,result:r};
       }
     }));
     ws.getCell('A25').value=c.A25;

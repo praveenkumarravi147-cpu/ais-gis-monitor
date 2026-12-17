@@ -5028,17 +5028,17 @@ function zipStore(files){const enc=new TextEncoder(),parts=[],cen=[];let off=0;
 const X=s=>String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
 function wRun(t,o){o=o||{};return '<w:r><w:rPr><w:rFonts w:ascii="Calibri" w:hAnsi="Calibri" w:cs="Calibri"/>'+(o.b?'<w:b/><w:bCs/>':'')+'<w:sz w:val="'+(o.sz||20)+'"/><w:szCs w:val="'+(o.sz||20)+'"/></w:rPr>'+String(t).split('\t').map((x,i)=>(i?'<w:tab/>':'')+(x?'<w:t xml:space="preserve">'+X(x)+'</w:t>':'')).join('')+'</w:r>'}
 function wPara(t,o){o=o||{};return '<w:p><w:pPr>'+(o.tab?'<w:tabs><w:tab w:val="right" w:pos="'+o.tab+'"/></w:tabs>':'')+'<w:spacing w:before="0" w:after="'+(o.after==null?40:o.after)+'" w:line="240" w:lineRule="auto"/>'+(o.jc?'<w:jc w:val="'+o.jc+'"/>':'')+'</w:pPr>'+(t===''?'':wRun(t,o))+'</w:p>'}
-function wCell(w,lines,o){o=o||{};return '<w:tc><w:tcPr><w:tcW w:w="'+w+'" w:type="dxa"/><w:tcBorders><w:bottom w:val="single" w:sz="4" w:space="0" w:color="C0C0C0"/></w:tcBorders></w:tcPr>'+lines.map(l=>wPara(l,o)).join('')+'</w:tc>'}
+function wCell(w,lines,o){o=o||{};return '<w:tc><w:tcPr><w:tcW w:w="'+w+'" w:type="dxa"/>'+(o.span?'<w:gridSpan w:val="'+o.span+'"/>':'')+'<w:tcBorders>'+['top','left','bottom','right'].map(k=>'<w:'+k+' w:val="single" w:sz="4" w:space="0" w:color="000000"/>').join('')+'</w:tcBorders>'+(o.mid?'<w:vAlign w:val="center"/>':'')+'</w:tcPr>'+lines.map(l=>wPara(l,o)).join('')+'</w:tc>'}
 function buildDocx(c){
   const W1=4400,W2=4626,TAB=4350,dm=o=>dmy(o.y,o.m,o.d,'.');
   const rs=n=>'Rs.'+n;
   const dash='--------------------------------------\t-------------------';
   const rows=[];
   const row=(l,r,o)=>rows.push('<w:tr><w:trPr><w:cantSplit/></w:trPr>'+wCell(W1,l)+wCell(W2,r,o)+'</w:tr>');
-  row(['1. Name'],[c.C4||''],{b:1});
-  row(['2. Enrolled himself as a member of the scheme with effect from'],[dm(c.C5)]);
-  row(['3. Date of Enrollment'],[dm(c.C6)]);
-  row(['4. Retired on Superannuation'],[dm(c.C7)]);
+  row(['1. Name'],[c.C4||''],{b:1,jc:'center',mid:1,after:0});
+  row(['2. Enrolled himself as a member of the scheme with effect from'],[dm(c.C5)],{jc:'center',mid:1,after:0});
+  row(['3. Date of Enrollment'],[dm(c.C6)],{jc:'center',mid:1,after:0});
+  row(['4. Retired on Superannuation'],[dm(c.C7)],{jc:'center',mid:1,after:0});
   const yrs=(rate,tot)=>c.Y+' years  @12months x Rs.'+rate+'\t=  '+f0(tot)+'/-';
   // 5
   rows.push('<w:tr><w:trPr><w:cantSplit/></w:trPr>'+wCell(W1,['5. Subscription towards AIS (GI) Scheme 1980',c.B9,c.B10,'',c.B11,'',''])+
@@ -5051,7 +5051,8 @@ function buildDocx(c){
     wCell(W2,['','','0 years  x  '+p2(c.n0)+' months x Rs.36\t=  '+f0(c.D18)+'/-',yrs(36,c.D19),'(  '+c.mid+' months  )','0 years  x  '+p2(c.M)+' months x Rs.36\t=  '+f0(c.D20)+'/-',dash,c.C21+'\t'+f0(c.D21)+'/-'],{tab:TAB})+'</w:tr>');
   row([c.B22.replace('benefits per unit (','benefits per unit  (').replace('As per','8. As per')],['Rs.'+c.D22]);
   const words=c.A25.replace(/^\(Rs\.([\d,]+)\/- \(Rupees /,'(Rs.$1/- Rupees ').replace(/\)$/,'');
-  row(['9. Sanction of fund eligible for Payment (Rs.120/15)  =  8 units'],['Rs.'+c.D22+' x 8 = '+c.D23.toFixed(2)+'/-','Rs.'+f0(c.D24)+'/-(Rounded off)','',words+')'],{b:1});
+  row(['9. Sanction of fund eligible for Payment (Rs.120/15)  =  8 units'],['Rs.'+c.D22+' x 8 = '+c.D23.toFixed(2)+'/-','Rs.'+f0(c.D24)+'/-(Rounded off)'],{b:1});
+  rows.push('<w:tr><w:trPr><w:cantSplit/></w:trPr>'+wCell(W1+W2,[words+')'],{b:1,jc:'center',mid:1,span:2,after:0})+'</w:tr>');
   const body=
     wPara('WORKING SHEET FOR THE SETTLEMENT OF SAVINGS-CUM-INSURANCE FUND',{b:1,sz:22,jc:'center',after:0})+
     wPara('UNDER ALL INDIA SERVICES (GROUP INSURANCE) SCHEME OF 1980',{b:1,sz:22,jc:'center',after:240})+

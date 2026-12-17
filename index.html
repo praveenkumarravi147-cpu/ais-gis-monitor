@@ -1608,9 +1608,12 @@ function minFee(){return (typeof SETTINGS!=='undefined'&&SETTINGS.fee)||120}
 function lowAmt(list){return (list||[]).filter(o=>String(o.name||'').trim()&&amtNum(o.amount)<minFee())}
 function oddAmt(list){return (list||[]).filter(o=>String(o.name||'').trim()&&amtNum(o.amount)>=minFee()&&amtNum(o.amount)%minFee()!==0)}
 /* returns false if saving must stop */
+function multAmt(list){const f=minFee();return (list||[]).filter(o=>String(o.name||'').trim()&&amtNum(o.amount)>=2*f&&amtNum(o.amount)%f===0)}
 function amtOk(list){
   const low=lowAmt(list),odd=oddAmt(list),names=a=>a.slice(0,8).map(o=>o.name+' (₹'+amtNum(o.amount)+')').join('\n');
   if(low.length){alert('Not saved. Every officer needs at least ₹'+minFee()+':\n\n'+names(low)+'\n\nEnter the amount, or delete the row.');return false}
+  const mu=multAmt(list);
+  if(mu.length&&!confirm('CROSS-CHECK. These amounts are more than one month (multiple of ₹'+minFee()+'). Please check they are not typed twice (e.g. 120120):\n\n'+mu.slice(0,10).map(o=>o.name+' – ₹'+amtNum(o.amount)+' ('+(amtNum(o.amount)/minFee())+' × ₹'+minFee()+'; month: '+((o.details&&o.details['Month & year for which deducted'])||'')+')').join('\n')+(mu.length>10?'\n…and '+(mu.length-10)+' more':'')+'\n\nOK = correct, save.  Cancel = go back and correct.'))return false;
   return !odd.length||confirm('These amounts are not a multiple of ₹'+minFee()+':\n\n'+names(odd)+'\n\nSave anyway?');
 }
 function payMode(o){return /chall?a?lan|\bchl\b/i.test([o.token,o.remarks,...Object.values(o.details||{})].join(' '))?'Challan':'Salary'}
@@ -2572,20 +2575,22 @@ async function subsPreview(){
 }
 const SUBS_COLS=['S.NO','Name of the AIS Officer','Service (IAS/IPS/IFS)','GPF No / PRAN','IFHRMS ID','Designation','Name of the Office in which the AIS Officer is serving','Amount of AISGIS deducted','Month & year for which deducted','Token no of the salary bill & settlement date','Remarks'];
 let subsShowBad=false;
+function svcStrict(v){const x=String(v==null?'':v).toUpperCase().replace(/[\s.]/g,'');return ['IAS','IPS','IFS'].includes(x)?x:''}
+
 function subsMissing(list,cellMode){const out=[];(list||[]).forEach((o,i)=>{const d=o.details||{},f=[];
   if(!String(cellMode?(d['Name of the AIS Officer']??o.name):(o.name||'')).trim())f.push(1);
-  if(!subsSvc(cellMode?d['Service (IAS/IPS/IFS)']:o.service))f.push(2);
+  const sv=cellMode?d['Service (IAS/IPS/IFS)']:o.service;let svBad='';if(!svcStrict(sv)){f.push(2);svBad=String(sv==null?'':sv).trim()}
   if(!(amtNum(cellMode?d['Amount of AISGIS deducted']:o.amount)>0))f.push(7);
   if(cellMode?!parseMonths(d['Month & year for which deducted']).length:!(o.months&&o.months.length))f.push(8);
-  if(f.length)out.push({i,cols:f})});return out}
-function subsMissingMsg(miss){const nm={1:'Name',2:'Service',7:'Amount deducted',8:'Deducted month'};return miss.slice(0,15).map(m=>'Row '+(m.i+1)+': '+m.cols.map(c=>nm[c]).join(', ')).join('\n')+(miss.length>15?'\n…and '+(miss.length-15)+' more row(s)':'')}
+  if(f.length)out.push({i,cols:f,svBad})});return out}
+function subsMissingMsg(miss){const nm={1:'Name',2:'Service',7:'Amount deducted',8:'Deducted month'};return miss.slice(0,15).map(m=>'Row '+(m.i+1)+': '+m.cols.map(c=>c===2?(m.svBad&&m.svBad!=='Unknown'?'Service “'+m.svBad+'” (only IAS, IPS or IFS allowed)':'Service (blank)'):nm[c]).join(', ')).join('\n')+(miss.length>15?'\n…and '+(miss.length-15)+' more row(s)':'')}
 function subsCheckPreview(){const m=subsMissing(subsPrev.officers,true);subsShowBad=m.length>0;
-  if(!m.length){const b=$('subsErr');if(b){b.classList.add('hide');b.innerHTML=''}return true}
+  if(!m.length){subsPrev.officers.forEach(o=>{const v=svcStrict((o.details||{})['Service (IAS/IPS/IFS)']);if(v){o.service=v;o.details['Service (IAS/IPS/IFS)']=v}});const b=$('subsErr');if(b){b.classList.add('hide');b.innerHTML=''}return true}
   subsRenderPreview();const b2=$('subsErr');
-  if(b2){b2.classList.remove('hide');b2.innerHTML='<b>⚠ Not saved – '+m.length+' row(s) have blank mandatory cells.</b> Please fill <b>Name</b>, <b>Service</b> (IAS / IPS / IFS) and <b>Amount deducted</b> and <b>Month &amp; year for which deducted</b> (like Nov 2026) in the red cells below, or delete a row that is not needed, then press Confirm &amp; Save again.<div class="small" style="margin-top:6px;white-space:pre-line">'+esc(subsMissingMsg(m))+'</div>'}
+  if(b2){b2.classList.remove('hide');b2.innerHTML='<b>⚠ Not saved – '+m.length+' row(s) have blank mandatory cells.</b> Please fill <b>Name</b>, <b>Service</b> (only IAS, IPS or IFS – anything else is shown for cross-check) and <b>Amount deducted</b> and <b>Month &amp; year for which deducted</b> (like Nov 2026) in the red cells below, or delete a row that is not needed, then press Confirm &amp; Save again.<div class="small" style="margin-top:6px;white-space:pre-line">'+esc(subsMissingMsg(m))+'</div>'}
   const first=document.querySelector('#subsPreviewBox td.subs-bad');if(first){try{first.scrollIntoView({behavior:'smooth',block:'center'})}catch(e){}}
   notify('Fill the blank Name / Service / Amount / Month cells (shown in red) before saving.');return false}
-function subsRowsHtml(){return subsPrev.officers.map((o,i)=>'<tr><td class="subs-rn" data-i="'+i+'" title="Click to select row">'+(i+1)+'</td>'+SUBS_COLS.map((k,ci)=>'<td contenteditable="true" class="subs-ed'+(subsShowBad&&subsMissing([o],true).some(m=>m.cols.includes(ci))?' subs-bad':'')+'" title="Click to edit" data-i="'+i+'" data-c="'+ci+'" data-k="'+esc(k)+'" oninput="subsEdit(this)">'+esc((o.details||{})[k]??'')+'</td>').join('')+'</tr>').join('')}
+function subsRowsHtml(){return subsPrev.officers.map((o,i)=>'<tr><td class="subs-rn" data-i="'+i+'" title="Click to select row">'+(i+1)+'</td>'+SUBS_COLS.map((k,ci)=>'<td contenteditable="true" class="subs-ed'+(subsShowBad&&subsMissing([o],true).some(m=>m.cols.includes(ci))?' subs-bad':'')+(ci===7&&multAmt([o]).length?' subs-mult':'')+'" title="Click to edit" data-i="'+i+'" data-c="'+ci+'" data-k="'+esc(k)+'" oninput="subsEdit(this)">'+esc((o.details||{})[k]??'')+'</td>').join('')+'</tr>').join('')}
 function subsRenderPreview(){
   const P=subsPrev,box=$('subsPreviewBox');if(!P)return;subsSel=null;
   const c=subsCounts(P.officers),G=gisState();
@@ -2598,7 +2603,7 @@ function subsRenderPreview(){
   +'<div id="subsErr" class="notice hide" style="background:#fef2f2;border-color:#fecaca;color:#991b1b"></div>'
   +'<div class=\"subs-xl-bar\"><button class="btn" type="button" onclick="subsXlCopy()">⧉ Copy</button><button class="btn" type="button" onclick="subsXlPasteBtn()">📋 Paste</button><button class="btn" type="button" onclick="subsXlClear()">Clear cells</button><button class="btn danger" type="button" onclick="subsXlDelRows()">Delete row(s)</button><button class="btn danger" type="button" onclick="subsXlDelCols()">Delete column data</button><button class="btn" type="button" onclick="subsXlUndo()">↶ Undo</button></div>'
   +'<div class="subs-pdf-preview subs-xl" style="max-height:520px"><table><thead>'+head+'</thead><tbody>'+body+'</tbody><tfoot><tr><td colspan="8" style="text-align:right;font-weight:700">Total amount deducted</td><td style="font-weight:700" class="subs-total">'+inr(subsTotal())+'</td><td colspan="3"></td></tr></tfoot></table></div>'
-  +'<style>.subs-ed{cursor:text;outline:1px dashed #94a3b8;outline-offset:-3px;min-width:70px}.subs-ed:empty{background:#fef9c3;color:#854d0e}.subs-ed:empty:before{content:"type here";opacity:.6}.subs-ed.subs-bad{background:#fecaca!important;outline:2px solid #dc2626}.subs-ed.subs-bad:before{content:"required";color:#b91c1c;opacity:.8}.subs-ed:focus{outline:2px solid #2563eb}.subs-ed:focus:before{content:""}.subs-rn{background:#eef2f7;text-align:center;font-weight:700;color:#475569;cursor:pointer;user-select:none;-webkit-user-select:none;min-width:34px}.subs-ch,.subs-corner{cursor:pointer;user-select:none;-webkit-user-select:none}.subs-sel{background:#dbeafe!important;outline:1px solid #2563eb;outline-offset:-1px}.subs-dragging,.subs-dragging *{user-select:none!important;-webkit-user-select:none!important}.subs-xl-bar{display:flex;gap:6px;flex-wrap:wrap;margin:8px 0}</style>'
+  +'<style>.subs-ed{cursor:text;outline:1px dashed #94a3b8;outline-offset:-3px;min-width:70px}.subs-ed:empty{background:#fef9c3;color:#854d0e}.subs-ed:empty:before{content:"type here";opacity:.6}.subs-ed.subs-bad{background:#fecaca!important;outline:2px solid #dc2626}.subs-ed.subs-bad:before{content:"required";color:#b91c1c;opacity:.8}.subs-ed.subs-mult{background:#fed7aa!important;outline:2px solid #ea580c;font-weight:700}.subs-ed:focus{outline:2px solid #2563eb}.subs-ed:focus:before{content:""}.subs-rn{background:#eef2f7;text-align:center;font-weight:700;color:#475569;cursor:pointer;user-select:none;-webkit-user-select:none;min-width:34px}.subs-ch,.subs-corner{cursor:pointer;user-select:none;-webkit-user-select:none}.subs-sel{background:#dbeafe!important;outline:1px solid #2563eb;outline-offset:-1px}.subs-dragging,.subs-dragging *{user-select:none!important;-webkit-user-select:none!important}.subs-xl-bar{display:flex;gap:6px;flex-wrap:wrap;margin:8px 0}</style>'
   +'<button class="btn" type="button" onclick="subsAddRow()">+ Add row</button>'
   +'<p class="small">Click any cell to type or correct it (yellow = blank), then press <b>Confirm &amp; Save</b>.<br><b>Excel-style:</b> drag across cells to select · click a row number / column heading to select the whole row / column · <b>Ctrl+C</b> / <b>Ctrl+V</b> copy &amp; paste (also from Excel) · <b>Delete</b> clears the selected cells · <b>Ctrl+Z</b> undo.</p>'
   +(P.isPdf?'<div class="notice" style="background:#fffbeb;border-color:#fde68a;color:#92400e"><b>PDF read by OCR:</b> it can misread letters or digits. Compare every row with the PDF; click any cell to correct it before saving.</div>':'')
@@ -2609,7 +2614,7 @@ function subsRenderPreview(){
   try{box.scrollIntoView({behavior:'smooth',block:'nearest'})}catch(e){}
 }
 function subsTotal(){return subsPrev?subsPrev.officers.reduce((t,o)=>t+amtNum(o.amount),0):0}
-function subsSummary(){const c=subsCounts(subsPrev.officers);return '<b>'+c.total+'</b> officers read: IAS <b>'+c.IAS+'</b> · IPS <b>'+c.IPS+'</b> · IFS <b>'+c.IFS+'</b>'+(c.Unknown?' · Unknown service <b>'+c.Unknown+'</b>':'')+' · Total amount deducted <span class="gold">'+inr(subsTotal())+'</span>'+(lowAmt(subsPrev.officers).length?' · <b style="color:var(--red)">⚠ '+lowAmt(subsPrev.officers).length+' officer(s) below ₹'+minFee()+'</b>':'')}
+function subsSummary(){const c=subsCounts(subsPrev.officers);return '<b>'+c.total+'</b> officers read: IAS <b>'+c.IAS+'</b> · IPS <b>'+c.IPS+'</b> · IFS <b>'+c.IFS+'</b>'+(c.Unknown?' · Unknown service <b>'+c.Unknown+'</b>':'')+' · Total amount deducted <span class="gold">'+inr(subsTotal())+'</span>'+(multAmt(subsPrev.officers).length?' · <b style="color:#c2410c">⚠ '+multAmt(subsPrev.officers).length+' amount(s) above one month – cross-check (orange)</b>':'')+(lowAmt(subsPrev.officers).length?' · <b style="color:var(--red)">⚠ '+lowAmt(subsPrev.officers).length+' officer(s) below ₹'+minFee()+'</b>':'')}
 function subsBlankOfficer(n,month){return {name:'',service:'Unknown',gpf:'',ifhrms:'',designation:'',office:'',district:'',token:'',amount:SETTINGS.fee||120,months:[month],details:{'S.NO':String(n),'Amount of AISGIS deducted':String(SETTINGS.fee||120),'Month & year for which deducted':monthLabel(month)}}}
 function subsManual(){const f=$('subsFile').files[0],month=$('subsMonth').value;if(!f||!month)return notify('Select the salary month and the file first.');
   subsPrev={file:f.name,sheet:'typed manually',month,officers:[subsBlankOfficer(1,month)],isPdf:true,suggest:subsSuggest([],f.name)};subsRenderPreview()}
@@ -2617,6 +2622,7 @@ function subsAddRow(){const P=subsPrev;if(!P)return;P.suggest=($('subsDistrict')
 function subsEdit(td){
   const o=subsPrev&&subsPrev.officers[td.dataset.i];if(!o)return;const k=td.dataset.k,v=td.textContent.trim();
   o.details[k]=v;
+  if(k.startsWith('Amount')){const t=amtNum(v),f=minFee();td.classList.toggle('subs-mult',t>=2*f&&t%f===0)}
   if(v&&td.classList.contains('subs-bad')&&(k.startsWith('Name')||k.startsWith('Service')||k.startsWith('Amount')||k.startsWith('Month')))td.classList.remove('subs-bad');
   const f={'Name of the AIS Officer':'name','GPF No / PRAN':'gpf','IFHRMS ID':'ifhrms','Designation':'designation','Name of the Office in which the AIS Officer is serving':'office','Token no of the salary bill & settlement date':'token'}[k];
   if(f)o[f]=v;

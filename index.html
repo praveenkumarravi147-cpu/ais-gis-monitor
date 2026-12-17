@@ -723,11 +723,17 @@ html.dark-mode .authbar .authstatus{background:#203249;border-color:#3b4e65;colo
 @media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}*,*:before,*:after{transition:none!important;animation:none!important}}
 
 </style>
+<style>
+.wscroll{overflow-x:auto}.wstbl{border-collapse:collapse;width:100%;min-width:640px;font-family:Verdana,Geneva,sans-serif;font-size:13px;color:#102b46;background:#fff}
+.wstbl td{border:1px solid #333;padding:5px 8px;vertical-align:middle}.wstbl .wa{width:34px;text-align:center}.wstbl .wd{text-align:right;width:130px;white-space:nowrap}
+.wstbl .wt{font-weight:700;text-align:center;padding:10px}.wstbl .wb{font-weight:700}.wstbl .wr{text-align:right}.wstbl .wc{text-align:center}
+.wstbl .win{background:#ffffcc}.wstbl .wauto{background:#f0f0f0}.wstbl .wcenter{height:34px}
+</style>
 </head>
 <body class="auth-pending"><script>try{if(localStorage.getItem("aisgis_signed_in")==="1")document.documentElement.classList.add("aisgis-cached-session");if(localStorage.getItem("aisgis_last_admin_nav")==="1")document.documentElement.classList.add("aisgis-cached-admin")}catch(e){}</script><div class="layout">
 <aside class="side"><div class="brand"><img class="tnemb sbemb" alt="Tamil Nadu Government emblem"><span>MONITORING PORTAL<small>Treasuries & Accounts · Tamil Nadu</small></span></div><nav class="nav">
 <button class="active" data-view="dashboard">▦ Dashboard</button>
-<div class="navgrp" id="grpAisgis"><div class="navhead" role="button" tabindex="0">◈ AISGIS <i>▾</i></div><div class="navsub"><button data-view="master">♙ Master Data</button><button data-view="upload">⇧ Monthly Upload</button><button data-view="subs">▣ District Submissions</button><button data-view="review">☷ Match Review</button><button data-view="history">▤ Officer History & Reports</button></div></div>
+<div class="navgrp" id="grpAisgis"><div class="navhead" role="button" tabindex="0">◈ AISGIS <i>▾</i></div><div class="navsub"><button data-view="master">♙ Master Data</button><button data-view="upload">⇧ Monthly Upload</button><button data-view="subs">▣ District Submissions</button><button data-view="review">☷ Match Review</button><button data-view="history">▤ Officer History & Reports</button><button data-view="wsheet">▦ Working Sheet</button></div></div>
 <div class="navgrp" id="grpItf"><div class="navhead" role="button" tabindex="0">⌗ IT FILING <i>▾</i></div><div class="navsub"><button data-view="itfiling" data-itab="g24">▤ Form 24G · Monthly</button><button data-view="itfiling" data-itab="q24">▥ Form 24Q · Quarterly</button></div></div>
 <div class="navgrp" id="grpPR"><div class="navhead" role="button" tabindex="0">▤ PERSONAL REGISTER <i>▾</i></div><div class="navsub"><button data-view="personal" data-ptab="K1">▥ K1 Seat</button><button data-view="personal" data-ptab="K2">▥ K2 Seat</button><button data-view="personal" data-ptab="REM">⏰ Reminder</button></div></div>
 <button data-view="backup">⛁ Backup & Restore</button><button data-view="users" id="usersNav" style="display:none" aria-hidden="true">♙ User Access</button><button data-view="audit" id="auditNav" style="display:none">☰ Audit Log</button><button data-view="storage" class="edit-only">◔ Storage Size</button><button data-view="recycle" class="edit-only">♻ Recycle Bin</button></nav><div class="creator"><div class="chead">PAGES BY PRAVEEN</div><div id="praveenPages"></div><div class="cby">Site created by PRAVEEN</div></div><div class="sidefoot">AISGIS · IT FILING · PR REGISTER<br>Complete work-based workspace</div></aside>
@@ -869,6 +875,18 @@ html.dark-mode .authbar .authstatus{background:#203249;border-color:#3b4e65;colo
   <div id="userList"><div class="empty">No users loaded.</div></div>
 </div>
 </section>
+<section class="view" id="wsheet">
+<div class="panel"><div class="panelhead"><h2>Working Sheet · Settlement of Savings-cum-Insurance Fund</h2><span class="pill neutral">AIS (GIS) Scheme 1980</span></div>
+<div class="notice info">Enter only the five inputs below. Items 3, 5, 6, 7 and 9 are calculated automatically. The downloaded Excel is the same working sheet as your AIS_GIS_Calculation workbook, with the entered values filled in.</div>
+<div class="row" style="flex-wrap:wrap;gap:12px">
+<div class="field" style="min-width:240px;flex:2"><label>Name (C4)</label><input type="text" id="wsName" placeholder="Name of the officer" style="position:static;width:100%;height:auto;opacity:1;pointer-events:auto"></div>
+<div class="field"><label>Enrolled in the scheme w.e.f. (C5)</label><input type="date" id="wsEnrol" style="position:static;width:100%;height:auto;opacity:1;pointer-events:auto"></div>
+<div class="field"><label>Retired on Superannuation (C7)</label><input type="date" id="wsRetire" style="position:static;width:100%;height:auto;opacity:1;pointer-events:auto"></div>
+<div class="field"><label>Benefit table month &amp; year (B22)</label><input type="month" id="wsBenMonth" value="2017-05" style="position:static;width:100%;height:auto;opacity:1;pointer-events:auto"></div>
+<div class="field"><label>Table of benefits per unit, Rs. (D22)</label><input type="number" id="wsUnit" min="0" step="0.01" placeholder="e.g. 28727.55" style="position:static;width:100%;height:auto;opacity:1;pointer-events:auto"></div>
+</div>
+<div style="margin-top:12px;display:flex;gap:8px;flex-wrap:wrap"><button class="btn primary" id="wsDl" type="button" disabled>⇩ Download Excel</button><button class="btn" id="wsReset" type="button">Clear</button></div>
+<div id="wsOut" style="margin-top:16px"></div></div></section>
 <section class="view edit-only" id="storage"></section><section class="view edit-only" id="recycle"></section><section class="view" id="audit"><div class="panel"><div class="panelhead"><h2>Audit log (latest 200)</h2><button class="btn" onclick="loadAudit()">Refresh</button></div><p class="small">Who uploaded, matched, deleted or changed access, and when. Visible to the Super Admin only.</p><div class="tablewrap"><table><thead><tr><th>Time</th><th>User</th><th>Action</th><th>Details</th></tr></thead><tbody id="auditBody"></tbody></table></div></div></section>
 <section class="view" id="history">
 <div class="htabs" id="histTabs"><button type="button" class="htab active" data-h="hOfficer">Officer-wise<small>Month history</small></button><button type="button" class="htab" data-h="hNim">Not in master<small>Deducted names</small></button><button type="button" class="htab" data-h="hDistrict">District / PAO<small>Monthly position</small></button><button type="button" class="htab" data-h="hUpload">Upload log<small>Correction / deletion</small></button></div>
@@ -1478,7 +1496,7 @@ function save(){
   if(cloudReady&&canEditData()){clearTimeout(cloudWriteTimer);cloudWriteTimer=setTimeout(pushSharedData,500);}
 }
 function load(){try{db={...db,...JSON.parse(localStorage.getItem(DB)||'{}')}}catch(e){}}
-function go(v){if(!canEditData()&&['master','upload','review','backup','users','storage','recycle'].includes(v))return;if((v==='users'||v==='audit')&&!isSuperAdminUser())return;document.querySelectorAll('.view').forEach(x=>x.classList.toggle('active',x.id===v));document.querySelectorAll('.nav button').forEach(x=>x.classList.toggle('active',x.dataset.view===v));let t={dashboard:['Dashboard overview','One permanent master register · cumulative monthly reconciliation'],master:['Master Data Management','Upload IAS / IPS / IFS once · replace only when the official list changes'],upload:['Monthly Upload & Reconciliation','Upload salary-month deduction details only'],subs:['District Submissions','District / PAO-wise monthly AISGIS status · IAS, IPS and IFS counts'],review:['Match Review','Manually confirm ambiguous officer-name matches'],history:['Officer History & Reports','Month-wise payment status, district reports, upload corrections and arrears remarks'],backup:['Backup & Restore','Download or restore the complete portal data'],storage:['Storage Size','Total, used and available cloud space'],recycle:['Recycle Bin','Restore or permanently delete removed records'],audit:['Audit Log','Record of uploads, matches, deletions and access changes'],users:['User Access Management','Approve Google accounts and assign Admin / Viewer roles'],itfiling:['IT Filing Monitoring','Form 24G (monthly) and Form 24Q (quarterly) TDS filing status of PAOs / DTs'],personal:['Personal Register','Tapal entries of the K1 and K2 seats · entry, fetch from Excel and follow-up']};$('title').textContent=t[v][0];$('subtitle').textContent=t[v][1];renderAll();if(v==='users')refreshUsers();if(v==='backup')renderBackup();if(window.itfAfterGo)window.itfAfterGo(v)}
+function go(v){if(!canEditData()&&['master','upload','review','backup','users','storage','recycle'].includes(v))return;if((v==='users'||v==='audit')&&!isSuperAdminUser())return;document.querySelectorAll('.view').forEach(x=>x.classList.toggle('active',x.id===v));document.querySelectorAll('.nav button').forEach(x=>x.classList.toggle('active',x.dataset.view===v));let t={dashboard:['Dashboard overview','One permanent master register · cumulative monthly reconciliation'],master:['Master Data Management','Upload IAS / IPS / IFS once · replace only when the official list changes'],upload:['Monthly Upload & Reconciliation','Upload salary-month deduction details only'],subs:['District Submissions','District / PAO-wise monthly AISGIS status · IAS, IPS and IFS counts'],review:['Match Review','Manually confirm ambiguous officer-name matches'],wsheet:['Working Sheet','AIS (GIS) settlement working sheet · enter the inputs, view the result and download Excel'],history:['Officer History & Reports','Month-wise payment status, district reports, upload corrections and arrears remarks'],backup:['Backup & Restore','Download or restore the complete portal data'],storage:['Storage Size','Total, used and available cloud space'],recycle:['Recycle Bin','Restore or permanently delete removed records'],audit:['Audit Log','Record of uploads, matches, deletions and access changes'],users:['User Access Management','Approve Google accounts and assign Admin / Viewer roles'],itfiling:['IT Filing Monitoring','Form 24G (monthly) and Form 24Q (quarterly) TDS filing status of PAOs / DTs'],personal:['Personal Register','Tapal entries of the K1 and K2 seats · entry, fetch from Excel and follow-up']};$('title').textContent=t[v][0];$('subtitle').textContent=t[v][1];renderAll();if(v==='users')refreshUsers();if(v==='backup')renderBackup();if(window.itfAfterGo)window.itfAfterGo(v)}
 document.querySelectorAll('.nav button').forEach(b=>{if(b.dataset.view)b.onclick=()=>{if(b.dataset.itab&&window.itfSetTab)window.itfSetTab(b.dataset.itab);go(b.dataset.view)}});
 function norm(s){return String(s??'').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/\([^)]*\)/g,' ').replace(/\b(dr|thiru|tmt|selvi|shri|sri|smt|mr|mrs|ms|miss|kumari)\b/g,' ').replace(/[^a-z0-9]/g,' ').replace(/\s+/g,' ').trim()}
 function core(s){return norm(s).split(' ').filter(t=>t.length>1).join(' ')}
@@ -4878,6 +4896,126 @@ html body #authScreen .authcard .authform h2{color:#0b2545!important;-webkit-tex
 html body #authScreen .authcard .authform p,
 html body #authScreen .authcard .authform .authfoot{color:#3d4b5f!important;opacity:1!important}
 </style>
+<script>
+(function(){
+const TPL_B64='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';
+const $g=id=>document.getElementById(id);
+const MON=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+const p2=n=>String(n).padStart(2,'0');
+const dmy=(y,m,d,sep)=>p2(d)+sep+p2(m)+sep+y;
+const f2=n=>n.toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2});
+const f0=n=>Math.round(n).toLocaleString('en-US',{maximumFractionDigits:0});
+const serial=(y,m,d)=>Math.round((Date.UTC(y,m-1,d)-Date.UTC(1899,11,30))/86400000);
+function parseD(s){const m=/^(\d{4})-(\d{2})-(\d{2})$/.exec(s||'');return m?{y:+m[1],m:+m[2],d:+m[3]}:null}
+const ONES=['','One','Two','Three','Four','Five','Six','Seven','Eight','Nine'];
+const TEENS={10:'Ten',11:'Eleven',12:'Twelve',13:'Thirteen',14:'Fourteen',15:'Fifteen',16:'Sixteen',17:'Seventeen',18:'Eighteen',19:'Nineteen'};
+const TENS={2:'Twenty ',3:'Thirty ',4:'Forty ',5:'Fifty ',6:'Sixty ',7:'Seventy ',8:'Eighty ',9:'Ninety '};
+function getTens(t){let r='';if(+t[0]===1)r=TEENS[+t]||'';else{r=TENS[+t[0]]||'';r+=ONES[+t[1]]||''}return r.trim()}
+function inWords(num){if(num===0)return 'Zero';let s=String(Math.floor(num)).padStart(9,'0');
+  const cr=s.substr(0,2),la=s.substr(2,2),th=s.substr(4,2),hu=s.substr(6,1),te=s.substr(7,2);let r='';
+  if(+cr>0)r+=getTens(cr)+' Crore ';if(+la>0)r+=getTens(la)+' Lakh ';if(+th>0)r+=getTens(th)+' Thousand ';
+  if(+hu>0)r+=ONES[+hu]+' Hundred ';if(+te>0){if(r!=='')r+='and ';r+=getTens(te)}return r.trim()}
+function benLabel(ym){const m=/^(\d{4})-(\d{2})$/.exec(ym||'');const t=m?MON[+m[2]-1]+'-'+m[1]:'May-2017';return 'As per table of benefits per unit ('+t+')'}
+function calc(inp){
+  const e=parseD(inp.enrol),r=parseD(inp.retire);
+  if(!e||!r)return {err:'Enter the enrolment date (C5) and the retirement date (C7) to see the working sheet.',soft:true};
+  if(serial(r.y,r.m,r.d)<=serial(e.y,e.m,e.d))return {err:'Retirement date must be later than the enrolment date.'};
+  if(r.y<e.y+2)return {err:'The sheet formula needs the retirement year to be at least 2 years after the enrolment year (item 3 Date of Enrollment is 01.01.'+(e.y+1)+'). Please check the two dates.'};
+  const n0=13-e.m,Y=r.y-e.y-1,M=r.m,mid=Y*12,unit=Math.max(0,parseFloat(inp.unit)||0);
+  const c6y=e.y+1,rd=dmy(r.y,r.m,r.d,'.'),ed=dmy(e.y,e.m,e.d,'.');
+  const B9='From '+ed+' To 31.12.'+e.y,B10='From 01.01.'+c6y+' To 31.12.'+(r.y-1),B11='From 01.01.'+r.y+' To '+rd;
+  const D9=n0*36,D10=mid*120,D11=M*120,D12=D9+D10+D11;
+  const D14=mid*84,D15=M*84,D16=D14+D15,D18=n0*36,D19=mid*36,D20=M*36,D21=D18+D19+D20;
+  const D23=unit*8,D24=Math.round(D23);
+  const tot='Total ('+(n0+mid+M)+' months)';
+  const c={
+    C4:inp.name||'',C5:{y:e.y,m:e.m,d:e.d},C6:{y:c6y,m:1,d:1},C7:{y:r.y,m:r.m,d:r.d},
+    B9,C9:'0 years x '+p2(n0)+' months x Rs.36',D9,
+    B10,C10:Y+' years @12months x Rs.120 ('+mid+' months)',D10,
+    B11,C11:'0 years x '+p2(M)+' months x Rs.120',D11,
+    C12:tot,D12,
+    B14:B10,C14:Y+' years @12months x Rs.84 ('+mid+' Months)',D14,
+    B15:B11,C15:'0 years x '+p2(M)+' months x Rs.84',D15,
+    C16:'Total ('+(mid+M)+' months x Rs.84)',D16,
+    B18:B9,C18:'0 years x '+p2(n0)+' months x Rs.36',D18,
+    B19:B10,C19:Y+' years @12 months x Rs.36 ('+mid+' months)',D19,
+    B20:B11,C20:'0 years x '+p2(M)+' months x Rs.36',D20,
+    C21:tot,D21,
+    B22:benLabel(inp.benMonth),D22:unit,D23,D24,
+    A25:'(Rs.'+f0(D24)+'/- (Rupees '+inWords(D24)+' Only)'
+  };
+  return {ok:true,c};
+}
+window.wsCalc=calc;
+const esc=s=>String(s).replace(/[&<>"]/g,x=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[x]));
+function dispDate(o){return dmy(o.y,o.m,o.d,'-')}
+function render(){
+  const inp=read(),res=calc(inp),box=$g('wsOut'),btn=$g('wsDl');
+  if(!res.ok){box.innerHTML='<div class="notice '+(res.soft?'info':'warn')+'">'+esc(res.err)+'</div>';btn.disabled=true;return res}
+  btn.disabled=false;const c=res.c;
+  const T=(a,b,cc,d,o)=>{o=o||{};return '<tr'+(o.rh?' style="height:'+o.rh+'"':'')+'><td class="wa">'+esc(a)+'</td><td class="'+(o.bc||'')+'">'+esc(b)+'</td><td class="'+(o.cc||'')+'">'+esc(cc)+'</td><td class="wd '+(o.dc||'')+'">'+esc(d)+'</td></tr>'};
+  const rows=[];
+  rows.push('<tr><td colspan="4" class="wt">WORKING SHEET FOR THE SETTLEMENT OF SAVINGS-CUM-INSURANCE FUND<br>UNDER ALL INDIA SERVICES (GROUP INSURANCE) SCHEME OF 1980</td></tr>');
+  rows.push('<tr><td class="wa">1.</td><td>Name</td><td colspan="2" class="win wb">'+esc(c.C4)+'</td></tr>');
+  rows.push('<tr><td class="wa">2.</td><td>Enrolled himself as a member of the scheme with effect from</td><td colspan="2" class="win">'+dispDate(c.C5)+'</td></tr>');
+  rows.push('<tr><td class="wa">3.</td><td>Date of Enrollment</td><td colspan="2" class="wauto">'+dispDate(c.C6)+'</td></tr>');
+  rows.push('<tr><td class="wa">4.</td><td>Retired on Superannuation</td><td colspan="2" class="win">'+dispDate(c.C7)+'</td></tr>');
+  rows.push(T('5.','Subscription towards AIS (GI) Scheme 1980','',''));
+  const blk=(r,k)=>T('',c['B'+r],c['C'+r],f2(c['D'+r]),{bc:'wc'});
+  rows.push(blk(9));rows.push(blk(10));rows.push(blk(11));
+  rows.push(T('','',c.C12,f2(c.D12),{cc:'wr wb',dc:'wb'}));
+  rows.push(T('6.','For Savings Fund (70% of Rs.120/- = Rs.84/-)','',''));
+  rows.push(blk(14));rows.push(blk(15));
+  rows.push(T('','',c.C16,f2(c.D16),{cc:'wr wb',dc:'wb'}));
+  rows.push(T('7.','For Insurance Fund (30% of Rs.120/- = Rs.36/-)','',''));
+  rows.push(blk(18));rows.push(blk(19));rows.push(blk(20));
+  rows.push(T('','',c.C21,f2(c.D21),{cc:'wr wb',dc:'wb'}));
+  rows.push('<tr><td class="wa">8.</td><td>'+esc(c.B22)+'</td><td></td><td class="wd win">'+f2(c.D22)+'</td></tr>');
+  rows.push(T('9.','Sanction of fund eligible for Payment (Rs.120/15) = 8 units','',f2(c.D23)));
+  rows.push(T('','Rounded off Amount:','',f0(c.D24),{dc:'wb'}));
+  rows.push('<tr><td colspan="4" class="wt wcenter">'+esc(c.A25)+'</td></tr>');
+  box.innerHTML='<div class="wscroll"><table class="wstbl">'+rows.join('')+'</table></div>';
+  return res;
+}
+function read(){return {name:$g('wsName').value.trim(),enrol:$g('wsEnrol').value,retire:$g('wsRetire').value,benMonth:$g('wsBenMonth').value,unit:$g('wsUnit').value}}
+function b64ToBuf(b){const s=atob(b),u=new Uint8Array(s.length);for(let i=0;i<s.length;i++)u[i]=s.charCodeAt(i);return u.buffer}
+async function download(){
+  const res=calc(read());if(!res.ok)return;
+  const btn=$g('wsDl');btn.disabled=true;
+  try{
+    const c=res.c,wb=new ExcelJS.Workbook();await wb.xlsx.load(b64ToBuf(TPL_B64));
+    const ws=wb.getWorksheet('AIS_GIS_Calculation')||wb.worksheets[0];
+    const dt=o=>new Date(Date.UTC(o.y,o.m-1,o.d));
+    ws.getCell('C4').value=c.C4;ws.getCell('C5').value=dt(c.C5);ws.getCell('C7').value=dt(c.C7);
+    ws.getCell('B22').value=c.B22;ws.getCell('D22').value=c.D22;
+    ws.eachRow(row=>row.eachCell(cell=>{
+      const a=cell.address,v=cell.value;
+      if(v&&typeof v==='object'&&v.formula!==undefined&&a!=='A25'){
+        let r=c[a];if(a==='C6')r=serial(c.C6.y,c.C6.m,c.C6.d);
+        cell.value={formula:v.formula,result:r};
+      }
+    }));
+    ws.getCell('A25').value=c.A25;
+    wb.calcProperties=wb.calcProperties||{};wb.calcProperties.fullCalcOnLoad=true;
+    const buf=await wb.xlsx.writeBuffer();
+    const nm=(c.C4||'Officer').replace(/[^A-Za-z0-9._ -]+/g,'').trim().replace(/\s+/g,'_')||'Officer';
+    const blob=new Blob([buf],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'});
+    const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='AIS_GIS_Working_Sheet_'+nm+'.xlsx';document.body.appendChild(a);a.click();
+    setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},1500);
+    if(window.notify)notify('Excel downloaded.');
+  }catch(e){console.error(e);if(window.notify)notify('Could not create the Excel file: '+(e.message||e));else alert('Could not create the Excel file: '+(e.message||e))}
+  btn.disabled=false;
+}
+function reset(){['wsName','wsEnrol','wsRetire','wsUnit'].forEach(i=>$g(i).value='');$g('wsBenMonth').value='2017-05';render()}
+function init(){
+  if(!$g('wsName'))return;
+  ['wsName','wsEnrol','wsRetire','wsBenMonth','wsUnit'].forEach(i=>{$g(i).addEventListener('input',render);$g(i).addEventListener('change',render)});
+  $g('wsDl').addEventListener('click',download);$g('wsReset').addEventListener('click',reset);render();
+}
+if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',init);else init();
+})();
+
+</script>
 </body></html>
 <style id="aisgis-instant-navigation-fix">
 /* Instant navigation: remove decorative delays from tabs and menu controls. */

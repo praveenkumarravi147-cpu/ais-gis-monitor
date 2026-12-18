@@ -5602,6 +5602,37 @@ function byIdRow(e0,o,pd,r){
       o.lines.push({path:h.p.path,txt:d,type:'paydrawn'});o.plain.push(h.p.path+': '+d);
       r.files.push({ref:e0.ref,key:o.gk,raw:'ID '+e0.pid,path:h.p.path,type:'paydrawn',label:'Pay Drawn (matched by Pensioner ID)',pages:h.p.an.n,payPg:ranges(h.pg),scanPg:'',err:''});
     });
+    /* PPO copy for ID rows: a scanned PDF whose file name carries this Pensioner ID (or scanned pages inside the Pay Drawn file itself) */
+    var idAl=String(e0.pidKey||'').replace(/[^A-Z0-9]/g,''),bk=[];
+    cands.forEach(function(p){
+      if(!p.an||p.an.err)return;
+      var isHit=hits.some(function(h){return h.p===p});
+      var nm=String(p.base||'').toUpperCase(),toks=nm.split(/[^A-Z0-9]+/).filter(Boolean).map(function(t){return /^\d+$/.test(t)?t.replace(/^0+(?=\d)/,''):t});
+      var nameHit=e0.pidSimple?toks.indexOf(e0.pidNorm)>=0:(idAl&&nm.replace(/[^A-Z0-9]/g,'').indexOf(idAl)>=0);
+      if(!nameHit&&!isHit)return;
+      var scan=[];p.an.pages.forEach(function(g,i){if(g.chars<TEXT_MIN)scan.push(i+1)});
+      if(scan.length)bk.push({p:p,pg:scan,how:isHit?'scanned page(s) inside the Pay Drawn file':'scanned PDF with this Pensioner ID in file name'});
+    });
+    if(!bk.length&&hits.length===1){
+      /* fallback by size, same idea as PPO-number rows: a different PDF with this ID in its name that is larger than the Pay Drawn file = PPO copy */
+      var hp=hits[0].p;
+      cands.forEach(function(p){
+        if(bk.length||p===hp||!p.an||p.an.err)return;
+        var nm=String(p.base||'').toUpperCase(),toks=nm.split(/[^A-Z0-9]+/).filter(Boolean).map(function(t){return /^\d+$/.test(t)?t.replace(/^0+(?=\d)/,''):t});
+        var nameHit=e0.pidSimple?toks.indexOf(e0.pidNorm)>=0:(idAl&&nm.replace(/[^A-Z0-9]/g,'').indexOf(idAl)>=0);
+        if(nameHit&&p.size>hp.size)bk.push({p:p,pg:[],how:'larger file with this Pensioner ID in file name (by size)'});
+      });
+    }
+    if(bk.length){
+      o.book=true;o.bookTxt=bk.map(function(b){return b.pg.length?'p.'+ranges(b.pg):'larger file (by size)'}).join('; ');
+      bk.forEach(function(b){
+        b.p.idHit=true;var d2='PPO copy — '+b.how+(b.pg.length?' p.'+ranges(b.pg):'');
+        o.lines.push({path:b.p.path,txt:d2,type:'ppobook'});o.plain.push(b.p.path+': '+d2);
+        r.files.push({ref:e0.ref,key:o.gk,raw:'ID '+e0.pid,path:b.p.path,type:'ppobook',label:'PPO copy (matched by Pensioner ID)',pages:b.p.an.n,payPg:'',scanPg:b.pg.length?ranges(b.pg):'',err:''});
+      });
+    }else{
+      var d3='PPO copy not found for Pensioner ID '+e0.pid+' — PPO copy PENDING';o.lines.push({path:'',txt:d3,type:'unmatched'});o.plain.push(d3);
+    }
     if(!e0.distCol&&hits[0].p.dist)o.dist=hits[0].p.dist;
     if(hits.length>1)r.pdDup.push({ref:e0.ref,key:'ID '+e0.pid,why:'Pensioner ID found in '+hits.length+' different PDFs',paths:hits.map(function(h){return h.p.path})});
   }else if(pend){o.status='reading';r.pending++}
@@ -5751,7 +5782,7 @@ function compute(){
       r.errors.push({ref:e.ref,where:'List',item:(e.ref?'#'+e.ref+' ':'')+'row '+e.row+(e.name?' ('+e.name+')':''),problem:'No number found in this entry'});
     }else{
       var k=per.get(e.ref+'|'+e.key);for(var f in k)if(f!=='ref')o[f]=k[f];
-      o.dup=xm.get(e.ref+'|'+e.key).length>1;o.cmp=AG?cmpStatus(e.status,o.status):'';
+      o.dup=xm.get(e.ref+'|'+e.key).length>1;o.cmp=AG?cmpStatus(e.status,o.status==='idok'?(o.book?'full':'pdonly'):o.status):'';
     }
     r.rows.push(o);
   });
@@ -5846,9 +5877,9 @@ function buildPlan(){
   var lab=new Map();
   r.rows.forEach(function(x){
     if(!x.key||x.status==='reading')return;
-    var L=WRITE_LBL[x.status];
+    var L=WRITE_LBL[x.status];if(x.status==='idok')L=x.book?WRITE_LBL.full:WRITE_LBL.pdonly;
     if(!L&&(x.status==='nopdf'||x.status==='idmiss')&&S.wNoPdf)L='PENDING- PAY DRAWN';
-    if(!L){if(x.status==='check'||x.status==='idok')plan.manual++;return}
+    if(!L){if(x.status==='check')plan.manual++;return}
     var sh=ag.refs.filter(function(q){return q.ref===x.ref})[0];if(!sh)return;
     if(sh.stat<0){if(plan.noStatus.indexOf(x.ref)<0)plan.noStatus.push(x.ref);return}
     if(nz(x.user)===nz(L)){plan.same++;return}
@@ -5885,7 +5916,7 @@ function drawWrite(){
   h+='<div class="ag-alert info">🎨 <b>How to tell them apart in the Google Sheet:</b> cells written by this page turn <b style="background:#c9daf8;color:#1155cc;padding:1px 8px;border-radius:4px">blue + bold</b> and carry a cell note “AUTO – written from web … date &amp; time”. Cells you type by hand stay normal. If you later edit an auto cell by hand, the blue mark is removed automatically.</div>';
   h+='<label class="ag-chk" style="flex-direction:row;gap:6px;font-weight:600"><input type="checkbox" id="agWNo"'+(S.wNoPdf?' checked':'')+'> Also mark pensioners with <b>no PDF</b> as “PENDING- PAY DRAWN”</label>';
   if(pl.noStatus.length)h+='<div class="ag-alert warn">⚠ No status column found in reference '+pl.noStatus.map(function(x){return '#'+x}).join(', #')+' — those rows are not updated.</div>';
-  if(pl.manual)h+='<div class="ag-alert info">ℹ '+pl.manual+' row(s) need a manual check (unclear PDF, or found only by Pensioner ID) — not changed.</div>';
+  if(pl.manual)h+='<div class="ag-alert info">ℹ '+pl.manual+' row(s) need a manual check (unclear PDF) — not changed.</div>';
   if(!pl.cells.length)h+='<div class="ag-alert ok">✔ Nothing to change — the sheet already shows the same status for all checked pensioners'+(pl.same?' ('+pl.same+' rows)':'')+'.</div>';
   else{
     h+='<div class="ag-alert info"><b>'+pl.cells.length+'</b> status cell(s) will change: '+Object.keys(cnt).map(function(k){return '<b>'+cnt[k]+'</b> → '+esc(k)}).join(' · ')+(pl.abs.length?' · <b>'+pl.abs.length+'</b> ABSTRACT 2 district row(s)':'')+(pl.same?' · '+pl.same+' already same':'')+'</div>';
@@ -6024,9 +6055,9 @@ function stat(l,v,c){return '<div class="ag-stat '+c+'"><small>'+l+'</small><str
 function stTxt(x){
   return {full:'<span class="st-ok">✔ Pay Drawn + PPO book</span>',pdonly:'<span class="st-warn">Pay Drawn ✔ · PPO book copy not found</span>',
     bookonly:'<span class="st-bad">✘ PAY DRAWN MISSING (PPO book only)</span>',nopdf:'<span class="st-bad">✘ No PDF found</span>',
-    check:'<span class="st-bad">⚠ Check manually</span>',idok:'<span class="st-ok">✔ Pay Drawn found by Pensioner ID</span>',idmiss:'<span class="st-bad">✘ Pensioner ID not found in PDFs</span>',reading:'⏳ Reading…',error:'<span class="st-bad">✘ Error</span>'}[x.status]||'';
+    check:'<span class="st-bad">⚠ Check manually</span>',idok:(x.book?'<span class="st-ok">✔ Pay Drawn + PPO copy (by Pensioner ID)</span>':'<span class="st-ok">✔ Pay Drawn found by Pensioner ID</span> <span class="st-warn">· PPO copy pending</span>'),idmiss:'<span class="st-bad">✘ Pensioner ID not found in PDFs</span>',reading:'⏳ Reading…',error:'<span class="st-bad">✘ Error</span>'}[x.status]||'';
 }
-function mineLbl(st){return {full:'SUBMITTED',pdonly:'PENDING- PPO COPY',bookonly:'PENDING- PAY DRAWN',nopdf:'PENDING- PAY DRAWN',check:'CHECK',idok:'SUBMITTED (Pay Drawn found by Pensioner ID)',idmiss:'PENDING- PAY DRAWN'}[st]||''}
+function mineLbl(st){return {full:'SUBMITTED',pdonly:'PENDING- PPO COPY',bookonly:'PENDING- PAY DRAWN',nopdf:'PENDING- PAY DRAWN',check:'CHECK',idok:'SUBMITTED / PENDING- PPO COPY (found by Pensioner ID)',idmiss:'PENDING- PAY DRAWN'}[st]||''}
 function yn(ok,txt){return ok?'<span class="st-ok">✔</span> '+esc(txt):'<span class="st-bad">✘</span>'}
 function cmpTxt(x){
   if(!x.cmp||x.cmp==='')return '';
@@ -6044,7 +6075,7 @@ function drillHtml(){
   var h='<div class="ag-drill"><h4><span>'+esc(d.d)+' · #'+esc(d.r)+' — '+DR_T[d.k]+' ('+L.length+')</span><button type="button" class="btn" id="agDrillX">✕ Close</button></h4>';
   h+=L.length?'<div class="ag-tw"><table><thead><tr><th>#</th><th>PPO number</th><th>Pensioner ID</th><th>Name</th><th>Pay Drawn</th><th>PPO copy</th><th>What was found</th></tr></thead><tbody>'+L.map(function(x,i){
     var rd=x.status==='reading';
-    return '<tr><td>'+(i+1)+'</td><td><b>'+esc(x.raw||'—')+'</b></td><td>'+esc(x.pid||'')+'</td><td>'+esc(x.name||'')+'</td><td>'+(rd?'…':yn(x.pay,x.payTxt))+'</td><td>'+(rd?'…':x.byId?'<span class="ag-cap">n/a</span>':yn(x.book,x.bookTxt))+'</td><td>'+((x.lines||[]).map(function(l){return esc((l.path||'').split(/[\\/]/).pop())+(l.path?' → ':'')+esc(l.txt)}).join('<br>')||'<span class="st-bad">No PDF found</span>')+'</td></tr>';
+    return '<tr><td>'+(i+1)+'</td><td><b>'+esc(x.raw||'—')+'</b></td><td>'+esc(x.pid||'')+'</td><td>'+esc(x.name||'')+'</td><td>'+(rd?'…':yn(x.pay,x.payTxt))+'</td><td>'+(rd?'…':(x.byId&&x.status!=='idok')?'<span class="ag-cap">n/a</span>':yn(x.book,x.bookTxt))+'</td><td>'+((x.lines||[]).map(function(l){return esc((l.path||'').split(/[\\/]/).pop())+(l.path?' → ':'')+esc(l.txt)}).join('<br>')||'<span class="st-bad">No PDF found</span>')+'</td></tr>';
   }).join('')+'</tbody></table></div>':'<div class="ag-cap">Nothing in this list.</div>';
   return h+'</div>';
 }
@@ -6070,7 +6101,7 @@ function drawTable(){
     L=f(L,function(x){return x.raw+' '+x.name+' '+(x.dist||'')+' '+(x.plain||[]).join(' ')});
     head=AG?['#','Ref','Row','District','PPO number','Pensioner ID','Name','Pay Drawn','PPO book copy','Result','Your mark','What was found inside the PDF(s)']:['#','Row / No.','PPO number','Pay Drawn','PPO book copy','Result','What was found inside the PDF(s)'];
     rows=L.map(function(x,i){
-      var base=[x.status==='reading'?'…':yn(x.pay,x.payTxt),x.status==='reading'?'…':x.byId?'<span class="ag-cap">n/a (no PPO number)</span>':yn(x.book,x.bookTxt),stTxt(x)];
+      var base=[x.status==='reading'?'…':yn(x.pay,x.payTxt),x.status==='reading'?'…':(x.byId&&x.status!=='idok')?'<span class="ag-cap">n/a (no PPO number)</span>':yn(x.book,x.bookTxt),stTxt(x)];
       var det=(x.lines||[]).map(function(l){return esc(l.path.split(/[\\/]/).pop())+' → '+esc(l.txt)}).join('<br>');
       var ppo='<b>'+esc(x.raw||'—')+'</b>'+(x.dup?' <span class="ag-cap">(repeated)</span>':'');
       return AG?[i+1,'#'+x.ref,x.row,esc(x.dist||''),ppo,esc(x.pid||''),esc(x.name)].concat(base,[(x.user?esc(x.user)+'<br>':'')+cmpTxt(x),det]):[i+1,x.row,ppo].concat(base,[det]);

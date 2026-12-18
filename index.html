@@ -963,6 +963,7 @@ html.dark-mode #wsheet select.wsin{background-color:#16233a}
 <input type="file" id="agFilesIn" accept=".pdf,application/pdf" multiple hidden>
 <div id="agPdfInfo" class="ag-info"></div>
 <div id="agPdfAlert"></div>
+<div id="agStage"></div>
 </div>
 </div>
 <div id="agPrev"></div>
@@ -5224,6 +5225,17 @@ html.dark-mode #agaudit .ag-prog{background:#13213a;border-color:#2c3e5c;color:#
 #agaudit .ag-gs .ag-search{max-width:none;margin-bottom:0}
 #agaudit .ag-alt{margin-top:10px}#agaudit .ag-alt summary{cursor:pointer;font-weight:700;color:var(--muted);font-size:calc(12px*var(--fs,1));margin-bottom:8px}
 html.dark-mode #agaudit .ag-gs .ag-search{background:#16233a;color:#e6edf7;border-color:#2c3e5c}
+#agaudit a.ag-num{color:var(--blue);font-weight:800;text-decoration:underline;cursor:pointer;padding:2px 6px}
+#agaudit .ag-drill{border:2px solid var(--blue);border-radius:12px;padding:12px;margin-bottom:12px;background:#f6faff}
+#agaudit .ag-drill h4{margin:0 0 8px;display:flex;justify-content:space-between;gap:8px;align-items:center;font-size:calc(14px*var(--fs,1))}
+#agaudit .ag-stage{margin-top:10px;border:1px solid #bcd7fb;background:#eef6ff;border-radius:10px;padding:10px 12px;font-size:calc(13px*var(--fs,1));color:#1e3a5f}
+#agaudit .ag-stage.done{background:#e7f6ef;border-color:#a9dcc3;color:#0d5f40}
+#agaudit .ag-stage div{margin:3px 0}
+#agaudit .ag-stage i{display:block;height:6px;border-radius:4px;background:#d3e3fb;margin:5px 0;overflow:hidden}
+#agaudit .ag-stage i b{display:block;height:100%;background:var(--blue)}
+#agaudit .ag-stage small{display:block;word-break:break-all;opacity:.85}
+html.dark-mode #agaudit .ag-drill,html.dark-mode #agaudit .ag-stage{background:#13213a;border-color:#2c3e5c;color:#cfe0f7}
+html.dark-mode #agaudit .ag-stage.done{background:#10301f;border-color:#1f6b45;color:#b8ecd0}
 @media(max-width:900px){#agaudit .ag-grid{grid-template-columns:1fr}}
 </style>
 
@@ -5464,7 +5476,8 @@ function addFiles(list){
     if(seen[id])return;seen[id]=1;
     add.push({file:f,path:path,name:f.name,size:f.size,isPdf:/\.pdf$/i.test(f.name),err:'',base:f.name.replace(/\.[^.]*$/,''),an:null,busy:false,ref:'',dist:''});
   });
-  return checkPdfs(add).then(function(){S.pdfs=S.pdfs.concat(add);S.userTab=false;renderAll()});
+  S.st=S.st||{t0:Date.now()};S.st.phase='check';S.st.added=add.length;S.st.t1=0;drawStage();
+  return checkPdfs(add).then(function(){S.pdfs=S.pdfs.concat(add);S.st.phase='read';S.userTab=false;renderAll()});
 }
 async function checkPdfs(arr){
   var todo=arr.filter(function(p){return p.isPdf});
@@ -5490,6 +5503,7 @@ function readEntry(en){
   });
 }
 async function onDropPdf(dt){
+  S.st={phase:'tree',t0:Date.now()};drawStage();
   var items=dt.items?[].slice.call(dt.items):[],ents=[];
   if(items.length&&items[0].webkitGetAsEntry){
     items.forEach(function(it){var e=it.kind==='file'&&it.webkitGetAsEntry();if(e)ents.push(e)});
@@ -5605,6 +5619,14 @@ function sizeCheck(fs,infos,e0,o,r){
   }
   if(!o.book&&!lg.pay&&lg.type!=='error'){o.book=true;o.bookBySize=true}
 }
+function altKeys(base){
+  var b=String(base||'').toUpperCase(),out=[],w=(b.trim().split(/\s+/)[0]||'');
+  function add(x){if(x&&out.indexOf(x)<0)out.push(x)}
+  add(w);var m=/^([A-Z]*\d+)/.exec(w);if(m)add(m[1]);
+  var t=b.split(/[^A-Z0-9]+/).filter(Boolean);
+  if(t[0])add(t[0]);if(t[1])add(t[0]+t[1]);if(t[2])add(t[0]+t[1]+t[2]);
+  return out;
+}
 function startAnalysis(){
   if(S.workers>0)return;
   var id=++S.runId;
@@ -5620,10 +5642,11 @@ function startAnalysis(){
   async function work(){
     var p;
     while(id===S.runId&&(p=next())){
-      p.busy=true;await analyse(p);p.busy=false;
+      p.busy=true;if(S.st)S.st.cur=p.path;await analyse(p);p.busy=false;
       if(id!==S.runId)break;
       S.prog.done++;ticks++;
       var t=$('agProgTxt');if(t){t.textContent='Reading inside PDFs… '+S.prog.done+' / '+S.prog.total;$('agProgBar').style.width=(100*S.prog.done/S.prog.total)+'%'}
+      drawStage();
       if(ticks%60===0)renderAll(false,true);
     }
     finish();
@@ -5655,12 +5678,21 @@ function compute(){
   var xm=groupBy(ents,function(e){return e.key?e.ref+'|'+e.key:''});
   var refsByKey=new Map();
   ents.forEach(function(e){if(!e.key)return;var a=refsByKey.get(e.key);if(!a)refsByKey.set(e.key,a=[]);if(a.indexOf(e.ref)<0)a.push(e.ref)});
-  var pm=new Map();
+  var pm=new Map(),byAl=new Map();
+  if(S.mode==='first')xm.forEach(function(l,g){var e=l[0];if(e.byId)return;var al=String(e.key).replace(/[^A-Z0-9]/g,'');if(!al)return;var x=byAl.get(al);if(!x)byAl.set(al,x=[]);x.push(g)});
   pd.forEach(function(p){
     p.key=keyOf(p.base,true);p.gks=[];p.idHit=false;p.needId=false;if(AG)pathInfo(p);
     if(!p.key)return;
     var refs=AG?(p.ref?[p.ref]:(refsByKey.get(p.key)||[])):[''];
     refs.forEach(function(r){var g=r+'|'+p.key;if(xm.has(g)){p.gks.push(g);var a=pm.get(g);if(a)a.push(p);else pm.set(g,[p])}});
+    if(!p.gks.length&&S.mode==='first'){
+      var cks=altKeys(p.base);
+      for(var ci=0;ci<cks.length;ci++){
+        var gl=byAl.get(cks[ci].replace(/[^A-Z0-9]/g,''));if(!gl)continue;
+        gl=gl.filter(function(g){return !p.ref||g.split('|')[0]===p.ref});
+        if(gl.length){gl.forEach(function(g){p.gks.push(g);var a=pm.get(g);if(a)a.push(p);else pm.set(g,[p])});p.key=cks[ci];break}
+      }
+    }
   });
   var r={ents:ents,pdfs:pd,xm:xm,pm:pm,rows:[],exDup:[],pdDup:[],extra:[],errors:[],files:[],conflicts:[],pending:0,AG:AG};
   var per=new Map();
@@ -5693,6 +5725,7 @@ function compute(){
         else if(c.type==='paydrawn')d='Pay Drawn p.'+ranges(c.payPg)+(c.txtPg.length>c.payPg.length?' (other readable pages: '+ranges(c.txtPg.filter(function(x){return c.payPg.indexOf(x)<0}))+')':'');
         else if(c.type==='ppobook')d='PPO book copy (scanned) p.'+ranges(c.scanPg);
         else d='Readable text but PPO number not found (p.'+ranges(c.txtPg)+')'+(c.scanPg.length?' · scanned p.'+ranges(c.scanPg):'');
+        if(fs.length===1){if(c.type==='paydrawn')d+=' — only 1 PDF: it is Pay Drawn, so PPO copy is PENDING';else if(c.type==='ppobook')d+=' — only 1 PDF: it is the PPO copy, so Pay Drawn is PENDING'}
         if(c.role)d+=' ['+c.role+']';
         o.lines.push({path:c.p.path,txt:d,type:c.type});o.plain.push(c.p.path+': '+d);
         r.files.push({ref:e0.ref,key:gk,raw:e0.raw,path:c.p.path,type:c.type,label:(TYPE_LBL[c.type]||'')+(c.role?' · '+c.role:''),pages:c.pages||(c.p.an&&c.p.an.n)||'',payPg:c.payPg?ranges(c.payPg):'',scanPg:c.scanPg?ranges(c.scanPg):'',err:c.err||''});
@@ -5794,7 +5827,34 @@ function renderPreview(){
   h+='</tbody></table></div><div class="ag-cap">Total '+tot+' rows · '+totU+' unique PPO numbers (counted per reference). PDFs without a #n reference folder in their path: '+pd.filter(function(p){return !p.ref}).length+'.</div></div>';
   box.innerHTML=h;
 }
-function renderAll(noCompute,keepSearch){
+function drawStage(){
+  var el=$('agStage');if(!el)return;var st=S.st;
+  if(!st||!st.phase){el.innerHTML='';return}
+  var pd=S.pdfs.filter(function(p){return p.isPdf}),oth=S.pdfs.length-pd.length;
+  var bad=pd.filter(function(p){return p.err}).length;
+  var toRead=pd.filter(function(p){return !p.err&&(p.needId||(p.gks&&p.gks.length))}),done=toRead.filter(function(p){return p.an}).length,total=toRead.length;
+  var pages=0,unread=0;toRead.forEach(function(p){if(p.an){if(p.an.err)unread++;else pages+=p.an.read||0}});
+  var h='',fin=false,hasSrc=hasSource();
+  if(st.phase==='tree'){h='<div>⏳ <b>Step 1 of 4</b> — reading the folders…</div>'}
+  else if(st.phase==='check'){h='<div>✔ <b>Step 1</b> — folders read: '+(st.added||0)+' files</div><div>⏳ <b>Step 2 of 4</b> — checking that every PDF is a valid file…</div>'}
+  else{
+    h='<div>✔ <b>Step 1</b> — folders read: <b>'+pd.length+'</b> PDF files'+(oth?' ('+oth+' other files ignored)':'')+'</div>'+
+      '<div>✔ <b>Step 2</b> — PDF files checked'+(bad?': <span class="st-bad">'+bad+' damaged / empty</span>':': all valid')+'</div>';
+    if(!hasSrc){h+='<div>⏳ <b>Step 3</b> — waiting for PPO numbers. Fetch the Google Sheet (or paste numbers); PDFs are read as soon as they match.</div>'}
+    else if(!total){h+='<div>⚠ <b>Step 3</b> — no PDF matched a PPO number / Pensioner ID of the sheet, so nothing was read. Check the “Extra PDFs” list.</div>'}
+    else if(done<total||S.workers>0){
+      fin=false;h+='<div>⏳ <b>Step 3 of 4</b> — reading inside PDFs: <b>'+done+' / '+total+'</b><i><b style="width:'+(100*done/total)+'%"></b></i>'+(st.cur?'<small>Now reading: '+esc(st.cur)+'</small>':'')+'</div><div>⏸ <b>Step 4</b> — comparing with the sheet (starts after reading)</div>';
+    }else{
+      fin=true;if(!st.t1)st.t1=Date.now();
+      h+='<div>✔ <b>Step 3</b> — read inside <b>'+total+'</b> PDFs ('+pages+' pages)'+(unread?': <span class="st-bad">'+unread+' could not be read</span>':'')+'</div>'+
+        '<div>✔ <b>Step 4</b> — compared with the sheet. <b>READING COMPLETE</b> in '+Math.max(1,Math.round((st.t1-st.t0)/1000))+' sec — results are shown below.</div>';
+    }
+  }
+  if(!fin)st.t1=0;
+  el.innerHTML='<div class="ag-stage'+(fin?' done':'')+'">'+h+'</div>';
+}
+function renderAll(a,b){renderAll0(a,b);drawStage()}
+function renderAll0(noCompute,keepSearch){
   var sv=keepSearch&&$('agSearch')?$('agSearch').value:'';
   var AG=agActive(),ents=hasSource()?sourceEntries():null;
   if(ents){
@@ -5880,6 +5940,20 @@ function cmpTxt(x){
   if(x.cmp==='blank')return '<span class="ag-cap">not marked</span>';
   return '<span class="st-bad">≠ you marked '+esc(x.user)+'; check says '+esc(mineLbl(x.status))+'</span>';
 }
+var DR_T={all:'All PPO numbers',pay:'Pay Drawn received',book:'PPO copy received',pp:'Pay Drawn PENDING',pb:'PPO copy PENDING'};
+function drillHtml(){
+  var d=S.drill,r=S.res,seen={},L=[];if(!d||!r)return '';
+  r.rows.forEach(function(x){
+    if(x.dist!==d.d||String(x.ref)!==String(d.r)||!x.key||seen[x.key])return;seen[x.key]=1;
+    if(d.k==='all'||(d.k==='pay'&&x.pay)||(d.k==='book'&&x.book)||(d.k==='pp'&&!x.pay)||(d.k==='pb'&&!x.book))L.push(x);
+  });
+  var h='<div class="ag-drill"><h4><span>'+esc(d.d)+' · #'+esc(d.r)+' — '+DR_T[d.k]+' ('+L.length+')</span><button type="button" class="btn" id="agDrillX">✕ Close</button></h4>';
+  h+=L.length?'<div class="ag-tw"><table><thead><tr><th>#</th><th>PPO number</th><th>Pensioner ID</th><th>Name</th><th>Pay Drawn</th><th>PPO copy</th><th>What was found</th></tr></thead><tbody>'+L.map(function(x,i){
+    var rd=x.status==='reading';
+    return '<tr><td>'+(i+1)+'</td><td><b>'+esc(x.raw||'—')+'</b></td><td>'+esc(x.pid||'')+'</td><td>'+esc(x.name||'')+'</td><td>'+(rd?'…':yn(x.pay,x.payTxt))+'</td><td>'+(rd?'…':x.byId?'<span class="ag-cap">n/a</span>':yn(x.book,x.bookTxt))+'</td><td>'+((x.lines||[]).map(function(l){return esc((l.path||'').split(/[\\/]/).pop())+(l.path?' → ':'')+esc(l.txt)}).join('<br>')||'<span class="st-bad">No PDF found</span>')+'</td></tr>';
+  }).join('')+'</tbody></table></div>':'<div class="ag-cap">Nothing in this list.</div>';
+  return h+'</div>';
+}
 function drawTable(){
   var r=S.res;if(!r)return;
   var AG=r.AG,q=($('agSearch').value||'').trim().toLowerCase(),v=S.view,head,rows,rf=S.refSel;
@@ -5889,7 +5963,8 @@ function drawTable(){
   if(v==='abs'){
     var LA=f(r.abs.filter(inRef),function(x){return x.dist+' #'+x.ref});
     head=['#','District','Ref','COUNT','Pay Drawn ✔','PPO ✔','Pay Drawn pending','PPO pending','Your ABSTRACT 2 (count / PD✔ / PPO✔ / PD pend / PPO pend)','Check'];
-    rows=LA.map(function(x,i){var u=x.u;return [i+1,'<b>'+esc(x.dist)+'</b>','#'+x.ref,x.c,x.pay,x.book,x.pp,x.pb,
+    function nm(x,k,n){return n?'<a class="ag-num" data-k="'+k+'" data-d="'+esc(x.dist)+'" data-r="'+esc(x.ref)+'" title="Tap to see the list">'+n+'</a>':n}
+    rows=LA.map(function(x,i){var u=x.u;return [i+1,'<b>'+esc(x.dist)+'</b>','#'+x.ref,nm(x,'all',x.c),nm(x,'pay',x.pay),nm(x,'book',x.book),nm(x,'pp',x.pp),nm(x,'pb',x.pb),
       u?u.map(function(n){return n==null?'–':n}).join(' / '):'–',
       x.cmp==='same'?'<span class="st-same">✔ same</span>':x.cmp==='diff'?'<span class="st-bad">≠ '+esc(x.dtxt)+'</span>':'<span class="ag-cap">not filled in your abstract</span>']});
   }else if(v==='refs'){
@@ -5930,6 +6005,12 @@ function drawTable(){
     shown.map(function(c){return '<tr>'+c.map(function(x){return '<td>'+x+'</td>'}).join('')+'</tr>'}).join('')+'</tbody></table></div>'+
     (total>LIMIT?'<div class="ag-cap">Showing first '+LIMIT+' of '+total+' rows. Download the Excel result for the full list.</div>':'')
     :'<div class="ag-alert ok">✔ Nothing here — no issues in this list.</div>';
+  if(v==='abs'&&S.drill)$('agTable').insertAdjacentHTML('afterbegin',drillHtml());
+  $('agTable').onclick=function(e){
+    var a=e.target.closest&&e.target.closest('a.ag-num');
+    if(a){e.preventDefault();S.drill={k:a.dataset.k,d:a.dataset.d,r:a.dataset.r};drawTable();var dv=$('agTable').querySelector('.ag-drill');if(dv&&dv.scrollIntoView)dv.scrollIntoView({block:'nearest'});return}
+    if(e.target.id==='agDrillX'){S.drill=null;drawTable()}
+  };
 }
 
 /* ---------- download ---------- */
@@ -5970,8 +6051,8 @@ $('agXlBtn').onclick=function(){$('agXlIn').value='';$('agXlIn').click()};
 $('agXlIn').onchange=function(){loadExcel(this.files[0])};
 $('agDirBtn').onclick=function(){$('agDirIn').value='';$('agDirIn').click()};
 $('agFilesBtn').onclick=function(){$('agFilesIn').value='';$('agFilesIn').click()};
-$('agDirIn').onchange=function(){addFiles([].slice.call(this.files).map(function(f){return {file:f,path:f.webkitRelativePath}}))};
-$('agFilesIn').onchange=function(){addFiles([].slice.call(this.files).map(function(f){return {file:f}}))};
+$('agDirIn').onchange=function(){S.st={phase:'tree',t0:Date.now()};drawStage();addFiles([].slice.call(this.files).map(function(f){return {file:f,path:f.webkitRelativePath}}))};
+$('agFilesIn').onchange=function(){S.st={phase:'tree',t0:Date.now()};drawStage();addFiles([].slice.call(this.files).map(function(f){return {file:f}}))};
 $('agTabX').onclick=function(){setSrc('excel')};
 $('agTabP').onclick=function(){setSrc('paste');$('agPaste').focus()};
 var pt=null;
@@ -5988,7 +6069,7 @@ try{var gsv=localStorage.getItem('agGsUrl');if(gsv)$('agGsUrl').value=gsv}catch(
 $('agDl').onclick=download;
 $('agClear').onclick=function(){
   S.runId++;S.workers=0;S.prog={done:0,total:0};S.pdfErr='';
-  S.wb=null;S.ag=null;S.dk={};S.dl=[];S.xlName='';S.pasteTxt='';S.pdfs=[];S.res=null;S.view='';S.refSel='';S.userTab=false;
+  S.st=null;S.drill=null;S.wb=null;S.ag=null;S.dk={};S.dl=[];S.xlName='';S.pasteTxt='';S.pdfs=[];S.res=null;S.view='';S.refSel='';S.userTab=false;
   $('agXlIn').value='';$('agDirIn').value='';$('agFilesIn').value='';$('agPaste').value='';
   $('agXlOpts').style.display='none';$('agXlAlert').innerHTML='';$('agGsMsg').innerHTML='';S.skipped=0;
   renderAll(true);

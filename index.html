@@ -932,15 +932,21 @@ html.dark-mode #wsheet select.wsin{background-color:#16233a}
 <section class="view" id="personal"><div id="prHead"></div><div class="prtabs" id="prSub"></div><div id="prTop"></div><div id="prList"></div></section>
 
 <section class="view" id="agaudit">
-<div class="ag-note">🔒 <b>Temporary check only.</b> Excel, pasted numbers and PDFs are read inside your browser only — nothing is uploaded or saved to the cloud. Refresh the page or press <b>Clear all</b> and everything is gone.</div>
-<div class="ag-note ag-how"><b>How it checks:</b> The PPO number is the <b>first word of the PDF file name</b> (e.g. <i>A11138 DT COIMBATORE.pdf</i>). Then each PDF is opened and every page is read. A page with readable text that contains the PPO number is <b>Pay Drawn</b>. A page with no readable text (scanned image) is the <b>PPO book copy</b>. One PDF may hold both (merged) — each page is judged separately.</div>
+<div class="ag-note">🔒 <b>Temporary check only.</b> The Google Sheet is only <b>read</b> (never changed) and your PDFs are read inside your browser only — nothing is uploaded or saved to the cloud. Refresh the page or press <b>Clear all</b> and everything is gone.</div>
+<div class="ag-note ag-how"><b>How it checks:</b> (1) The PPO number is the <b>first word of the PDF file name</b> (e.g. <i>A11138 DT COIMBATORE.pdf</i>). (2) If two PDFs have the same PPO number, the <b>smaller file = Pay Drawn</b> and the <b>larger file = PPO copy</b> — then both are opened to confirm. (3) Inside each PDF every page is read: a readable page that contains the PPO number is <b>Pay Drawn</b>; a page with no readable text (scanned image) is the <b>PPO copy</b>. One PDF may hold both (merged) — each page is judged separately. (4) If a sheet row has <b>no PPO number</b>, its <b>Pensioner ID</b> is searched inside the Pay Drawn pages of the PDFs of that reference / district. (5) Reference (#1, #2…) and district are read from the folder names.</div>
 <div class="ag-grid">
 <div class="ag-card">
 <h3><span class="ag-step">1</span> PPO numbers (source list)</h3>
-<div class="ag-seg"><button type="button" id="agTabX" class="active">▦ Excel file</button><button type="button" id="agTabP">✎ Paste numbers</button></div>
+<div class="ag-seg"><button type="button" id="agTabX" class="active">☁ Google Sheet</button><button type="button" id="agTabP">✎ Paste numbers</button></div>
 <div id="agPaneX">
-<div class="ag-drop" id="agXlDrop" tabindex="0"><div class="ag-ico">▦</div><div><strong>Drag &amp; drop Excel file here</strong><small>.xlsx · .xls · .csv — your ABSTRACT_DATA_DRIVEN workbook (sheets #1…#13) or any list with PPO numbers</small></div><button type="button" class="btn primary" id="agXlBtn">Browse Excel</button></div>
+<div class="ag-gs"><label>Google Sheet link<input type="url" id="agGsUrl" class="ag-search" placeholder="https://docs.google.com/spreadsheets/d/…/edit" autocomplete="off"></label>
+<div class="ag-btns"><button type="button" class="btn primary" id="agGsBtn">⇩ Fetch from Google Sheet</button></div></div>
+<small class="ag-cap" style="display:block">Sheet must be shared as <b>Anyone with the link → Viewer</b>. All tabs (#1, #2 … and ABSTRACT 2) are read in one go. Press Fetch again any time to reload the latest data.</small>
+<div id="agGsMsg"></div>
+<details class="ag-alt"><summary>Fetch not working? Use a downloaded Excel file instead</summary>
+<div class="ag-drop" id="agXlDrop" tabindex="0"><div class="ag-ico">▦</div><div><strong>Drag &amp; drop Excel file here</strong><small>.xlsx · .xls · .csv — File → Download → Microsoft Excel from your Google Sheet</small></div><button type="button" class="btn primary" id="agXlBtn">Browse Excel</button></div>
 <input type="file" id="agXlIn" accept=".xlsx,.xls,.xlsm,.csv" hidden>
+</details>
 <div class="ag-opts" id="agXlOpts" style="display:none"><label>Sheet<select id="agSheet"></select></label><label>PPO number column<select id="agCol"></select></label><label class="ag-chk"><input type="checkbox" id="agHdr"> First row is heading</label></div>
 </div>
 <div id="agPaneP" style="display:none">
@@ -961,6 +967,7 @@ html.dark-mode #wsheet select.wsin{background-color:#16233a}
 </div>
 <div id="agPrev"></div>
 <div class="ag-card ag-bar">
+<label>Check scope<select id="agScope"><option value="dragged">Only the reference / district folders I dragged</option><option value="all">Whole Google Sheet (all references)</option></select></label>
 <label>Match file name by<select id="agMode"><option value="first">First word of file name = PPO number (e.g. A11138 DT COIMBATORE)</option><option value="exact">Whole file name = PPO number</option><option value="num">Numbers only (ignore letters, spaces, leading zeros)</option></select></label>
 <div class="ag-btns"><button type="button" class="btn" id="agClear">✕ Clear all</button><button type="button" class="btn primary" id="agDl" disabled>⇩ Download result (Excel)</button></div>
 </div>
@@ -1550,7 +1557,7 @@ function save(){
   if(cloudReady&&canEditData()){clearTimeout(cloudWriteTimer);cloudWriteTimer=setTimeout(pushSharedData,500);}
 }
 function load(){try{db={...db,...JSON.parse(localStorage.getItem(DB)||'{}')}}catch(e){}}
-function go(v){if(!canEditData()&&['master','upload','review','backup','users','storage','recycle'].includes(v))return;if((v==='users'||v==='audit')&&!isSuperAdminUser())return;document.querySelectorAll('.view').forEach(x=>x.classList.toggle('active',x.id===v));document.querySelectorAll('.nav button').forEach(x=>x.classList.toggle('active',x.dataset.view===v));let t={dashboard:['Dashboard overview','One permanent master register · cumulative monthly reconciliation'],master:['Master Data Management','Upload IAS / IPS / IFS once · replace only when the official list changes'],upload:['Monthly Upload & Reconciliation','Upload salary-month deduction details only'],subs:['District Submissions','District / PAO-wise monthly AISGIS status · IAS, IPS and IFS counts'],review:['Match Review','Manually confirm ambiguous officer-name matches'],wsheet:['Working Sheet','AIS (GIS) settlement working sheet · enter the inputs, view the result and download Excel'],history:['Officer History & Reports','Month-wise payment status, district reports, upload corrections and arrears remarks'],backup:['Backup & Restore','Download or restore the complete portal data'],storage:['Storage Size','Total, used and available cloud space'],recycle:['Recycle Bin','Restore or permanently delete removed records'],audit:['Audit Log','Record of uploads, matches, deletions and access changes'],users:['User Access Management','Approve Google accounts and assign Admin / Viewer roles'],itfiling:['IT Filing Monitoring','Form 24G (monthly) and Form 24Q (quarterly) TDS filing status of PAOs / DTs'],agaudit:['AG AUDIT','Check PPO numbers against PDFs · finds Pay Drawn and PPO book pages inside each PDF · files are temporary, nothing is saved'],personal:['Personal Register','Tapal entries of the K1 and K2 seats · entry, fetch from Excel and follow-up']};$('title').textContent=t[v][0];$('subtitle').textContent=t[v][1];renderAll();if(v==='users')refreshUsers();if(v==='backup')renderBackup();if(window.itfAfterGo)window.itfAfterGo(v)}
+function go(v){if(!canEditData()&&['master','upload','review','backup','users','storage','recycle'].includes(v))return;if((v==='users'||v==='audit')&&!isSuperAdminUser())return;document.querySelectorAll('.view').forEach(x=>x.classList.toggle('active',x.id===v));document.querySelectorAll('.nav button').forEach(x=>x.classList.toggle('active',x.dataset.view===v));let t={dashboard:['Dashboard overview','One permanent master register · cumulative monthly reconciliation'],master:['Master Data Management','Upload IAS / IPS / IFS once · replace only when the official list changes'],upload:['Monthly Upload & Reconciliation','Upload salary-month deduction details only'],subs:['District Submissions','District / PAO-wise monthly AISGIS status · IAS, IPS and IFS counts'],review:['Match Review','Manually confirm ambiguous officer-name matches'],wsheet:['Working Sheet','AIS (GIS) settlement working sheet · enter the inputs, view the result and download Excel'],history:['Officer History & Reports','Month-wise payment status, district reports, upload corrections and arrears remarks'],backup:['Backup & Restore','Download or restore the complete portal data'],storage:['Storage Size','Total, used and available cloud space'],recycle:['Recycle Bin','Restore or permanently delete removed records'],audit:['Audit Log','Record of uploads, matches, deletions and access changes'],users:['User Access Management','Approve Google accounts and assign Admin / Viewer roles'],itfiling:['IT Filing Monitoring','Form 24G (monthly) and Form 24Q (quarterly) TDS filing status of PAOs / DTs'],agaudit:['AG AUDIT','Fetch the Google Sheet · check PPO number / Pensioner ID against Pay Drawn and PPO copy PDFs, read inside each PDF · files are temporary, nothing is saved'],personal:['Personal Register','Tapal entries of the K1 and K2 seats · entry, fetch from Excel and follow-up']};$('title').textContent=t[v][0];$('subtitle').textContent=t[v][1];renderAll();if(v==='users')refreshUsers();if(v==='backup')renderBackup();if(window.itfAfterGo)window.itfAfterGo(v)}
 document.querySelectorAll('.nav button').forEach(b=>{if(b.dataset.view)b.onclick=()=>{if(b.dataset.itab&&window.itfSetTab)window.itfSetTab(b.dataset.itab);go(b.dataset.view)}});
 function norm(s){return String(s??'').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/\([^)]*\)/g,' ').replace(/\b(dr|thiru|tmt|selvi|shri|sri|smt|mr|mrs|ms|miss|kumari)\b/g,' ').replace(/[^a-z0-9]/g,' ').replace(/\s+/g,' ').trim()}
 function core(s){return norm(s).split(' ').filter(t=>t.length>1).join(' ')}
@@ -5212,12 +5219,17 @@ html.dark-mode #agaudit .ag-prog{background:#13213a;border-color:#2c3e5c;color:#
 #agaudit .ag-sel label{display:flex;flex-direction:column;gap:4px;font-size:calc(12px*var(--fs,1));font-weight:700;color:var(--muted)}
 #agaudit .ag-sel .ag-search{margin-bottom:0}
 #agaudit .st-same{color:var(--green);font-weight:800}
+#agaudit .ag-gs{display:flex;gap:10px;flex-wrap:wrap;align-items:end;margin-bottom:6px}
+#agaudit .ag-gs label{display:flex;flex-direction:column;gap:4px;font-size:calc(12px*var(--fs,1));font-weight:700;color:var(--muted);flex:1 1 260px}
+#agaudit .ag-gs .ag-search{max-width:none;margin-bottom:0}
+#agaudit .ag-alt{margin-top:10px}#agaudit .ag-alt summary{cursor:pointer;font-weight:700;color:var(--muted);font-size:calc(12px*var(--fs,1));margin-bottom:8px}
+html.dark-mode #agaudit .ag-gs .ag-search{background:#16233a;color:#e6edf7;border-color:#2c3e5c}
 @media(max-width:900px){#agaudit .ag-grid{grid-template-columns:1fr}}
 </style>
 
 <script id="ag-js">
 /* ===== AG AUDIT =====
-   1) PPO numbers: your ABSTRACT_DATA_DRIVEN workbook (sheets #1..#13 + ABSTRACT 2), any single Excel column, or pasted numbers.
+   1) PPO numbers / Pensioner IDs: fetched from your Google Sheet link (tabs #1..#13 + ABSTRACT 2), or a downloaded Excel copy, or pasted numbers.
    2) PDF folders dragged from your computer: reference (#n) and district come from the folder names,
       PPO number = first word of the file name.
    3) Every matched PDF is opened and read page by page: readable text with the PPO number = Pay Drawn,
@@ -5227,7 +5239,7 @@ html.dark-mode #agaudit .ag-prog{background:#13213a;border-color:#2c3e5c;color:#
 'use strict';
 var $=function(i){return document.getElementById(i)};
 if(!$('agaudit'))return;
-var S={src:'excel',pasteTxt:'',wb:null,xlName:'',sheet:'',col:0,hdr:false,ag:null,pdfs:[],mode:'first',view:'',refSel:'',userTab:false,
+var S={scope:'dragged',skipped:0,src:'excel',pasteTxt:'',wb:null,xlName:'',sheet:'',col:0,hdr:false,ag:null,pdfs:[],mode:'first',view:'',refSel:'',userTab:false,
   res:null,runId:0,workers:0,prog:{done:0,total:0},pdfErr:'',dk:{},dl:[]};
 var LIMIT=2000,MAXP=120,TEXT_MIN=25;
 function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})}
@@ -5275,12 +5287,47 @@ function readSheet(ws){
   return {rows:XLSX.utils.sheet_to_json(ws,{header:1,raw:true,defval:'',blankrows:true}),r0:rg.s.r,c0:rg.s.c,ncol:Math.min(rg.e.c-rg.s.c+1,300)};
 }
 async function loadExcel(file){
-  if(!file)return;
-  if(!window.XLSX){say('Excel reader not loaded. Check internet and refresh.','error');return}
+  if(!file)return false;
+  var b;try{b=await file.arrayBuffer()}catch(e){$('agXlAlert').innerHTML='<div class="ag-alert">❌ Cannot read this file: '+esc(e.message||e)+'</div>';return false}
+  return loadBook(b,file.name);
+}
+function gsUrl(u){
+  u=String(u||'').trim();var m=/\/spreadsheets\/d\/e\/([\w-]+)/.exec(u);
+  if(m)return 'https://docs.google.com/spreadsheets/d/e/'+m[1]+'/pub?output=xlsx';
+  m=/\/spreadsheets\/d\/([\w-]+)/.exec(u);
+  if(m)return 'https://docs.google.com/spreadsheets/d/'+m[1]+'/export?format=xlsx';
+  if(/^[\w-]{25,}$/.test(u))return 'https://docs.google.com/spreadsheets/d/'+u+'/export?format=xlsx';
+  return '';
+}
+async function fetchSheet(){
+  var url=($('agGsUrl').value||'').trim(),box=$('agGsMsg'),btn=$('agGsBtn');
+  if(!url){box.innerHTML='<div class="ag-alert warn">Paste the Google Sheet link first.</div>';return}
+  var u=gsUrl(url);
+  if(!u){box.innerHTML='<div class="ag-alert">❌ This is not a Google Sheets link. It should look like https://docs.google.com/spreadsheets/d/…</div>';return}
+  btn.disabled=true;box.innerHTML='<div class="ag-alert info">⏳ Fetching Google Sheet…</div>';
   try{
-    var wb=XLSX.read(await file.arrayBuffer(),{type:'array'});
-    S.xlName=file.name;
-    var refNames=wb.SheetNames.filter(function(n){return /#\s*\d+\s*\(\s*AENQ/i.test(n)});
+    var resp=await fetch(u,{credentials:'omit',redirect:'follow'});
+    if(!resp.ok)throw new Error('HTTP '+resp.status);
+    var buf=await resp.arrayBuffer(),hd=new Uint8Array(buf.slice(0,2));
+    if(!(hd[0]===0x50&&hd[1]===0x4B))throw new Error('NOTXLSX');
+    var ok=await loadBook(buf,'Google Sheet');
+    if(ok){
+      try{localStorage.setItem('agGsUrl',url)}catch(e){}
+      var t=new Date(),p2=function(n){return String(n).padStart(2,'0')};
+      box.innerHTML='<div class="ag-alert ok">✔ Google Sheet fetched at '+p2(t.getHours())+':'+p2(t.getMinutes())+':'+p2(t.getSeconds())+' — '+(S.ag?S.ag.refs.length+' reference sheet(s) read':'sheet read')+'. Press Fetch again to reload latest data.</div>';
+    }else box.innerHTML='';
+  }catch(e){
+    var m=(e&&e.message)||String(e);
+    box.innerHTML='<div class="ag-alert">❌ Could not fetch the Google Sheet'+(m==='NOTXLSX'?' (Google returned a sign-in page, not the data)':m.indexOf('HTTP')===0?' ('+esc(m)+')':'')+'.<ul><li>Open the sheet → <b>Share</b> → General access → <b>Anyone with the link</b> → <b>Viewer</b>.</li><li>The link must be of a real <b>Google Sheet</b> (an .xlsx file only stored in Drive must be opened and saved as Google Sheets).</li><li>Check your internet connection and try again.</li><li>Fallback: download the sheet as Excel and use “Fetch not working?” below.</li></ul></div>';
+  }
+  btn.disabled=false;
+}
+async function loadBook(buf,name){
+  if(!window.XLSX){say('Excel reader not loaded. Check internet and refresh.','error');return false}
+  try{
+    var wb=XLSX.read(buf,{type:'array'});
+    S.xlName=name;
+    var refNames=wb.SheetNames.filter(function(n){return /#\s*\d+/.test(n)&&!/abstract/i.test(n)});
     if(refNames.length){S.ag=parseAG(wb,refNames);S.wb=null;$('agXlOpts').style.display='none';$('agXlAlert').innerHTML=''}
     else{
       S.ag=null;var data={};
@@ -5288,11 +5335,11 @@ async function loadExcel(file){
       S.wb=data;S.sheet=wb.SheetNames.find(function(n){return data[n].rows.length})||wb.SheetNames[0];
       fillSheetOpts();autoColumn();$('agXlOpts').style.display='flex';
     }
-    S.userTab=false;setSrc('excel',true);renderAll();
+    S.userTab=false;setSrc('excel',true);renderAll();return true;
   }catch(e){
     S.wb=null;S.ag=null;$('agXlOpts').style.display='none';
-    $('agXlAlert').innerHTML='<div class="ag-alert">❌ Cannot read this Excel file: '+esc(e.message||e)+'</div>';
-    renderAll(true);
+    $('agXlAlert').innerHTML='<div class="ag-alert">❌ Cannot read this sheet / Excel file: '+esc(e.message||e)+'</div>';
+    renderAll(true);return false;
   }
 }
 function parseAG(wb,refNames){
@@ -5314,14 +5361,16 @@ function parseAG(wb,refNames){
   }
   /* reference sheets */
   var sheets=refNames.map(function(n){
-    var d=readSheet(wb.Sheets[n]),h=(d.rows[0]||[]).map(function(x){return cellText(x).toLowerCase()});
+    var d=readSheet(wb.Sheets[n]),hr=0,PPOH=/^ppo[\s_.]*(number|no\.?|num|nos?)?$/,PIDH=/pensioner[\s_.]*(id|no|number|code)|^pen[\s_.]*(id|no)$|^pid$/;
+    for(var q=0;q<Math.min(d.rows.length,10);q++){if((d.rows[q]||[]).some(function(x){var t=cellText(x).toLowerCase();return PPOH.test(t)||PIDH.test(t)})){hr=q;break}}
+    var h=(d.rows[hr]||[]).map(function(x){return cellText(x).toLowerCase()});
     var rf=/#\s*(\d+)/.exec(n)[1];
     function idx(list){for(var i=0;i<list.length;i++){var k=h.indexOf(list[i]);if(k>=0)return k}return -1}
-    var ppo=h.findIndex(function(x){return /^ppo[\s_]*(number|no\.?|num)$/.test(x)});if(ppo<0)ppo=h.indexOf('ppo');
+    var ppo=h.findIndex(function(x){return PPOH.test(x)});var pid=h.findIndex(function(x){return PIDH.test(x)});
     var nm=h.findIndex(function(x){return /pensioner[\s_]*name/.test(x)});
     var st=-1,bs=0;
-    for(var c=0;c<d.ncol;c++){var cnt=0;for(var i=1;i<d.rows.length;i++)if(/^\s*(submitted|pending)/i.test(cellText((d.rows[i]||[])[c])))cnt++;if(cnt>bs){bs=cnt;st=c}}
-    return {ref:rf,sheet:n.trim(),label:n.trim(),d:d,ppo:ppo,name:nm,dist:idx(['district','enrich_district','dt']),tr:idx(['enrich_treasury','enrich_treasuries','treasury']),stat:st,ents:[]};
+    for(var c=0;c<d.ncol;c++){var cnt=0;for(var i=hr+1;i<d.rows.length;i++)if(/^\s*(submitted|pending)/i.test(cellText((d.rows[i]||[])[c])))cnt++;if(cnt>bs){bs=cnt;st=c}}
+    return {ref:rf,sheet:n.trim(),label:n.trim(),d:d,hr:hr,ppo:ppo,pid:pid,name:nm,dist:idx(['district','enrich_district','dt']),tr:idx(['enrich_treasury','enrich_treasuries','treasury']),stat:st,ents:[]};
   });
   /* treasury -> district dictionary learned from sheets that have both */
   var tc={};
@@ -5336,12 +5385,15 @@ function parseAG(wb,refNames){
   Object.keys(tc).forEach(function(k){var b='',bc=0;for(var d in tc[k])if(tc[k][d]>bc){bc=tc[k][d];b=d}ag.tmap.set(k,b)});
   sheets.forEach(function(s){
     var rows=s.d.rows;
-    for(var i=1;i<rows.length;i++){
+    for(var i=s.hr+1;i<rows.length;i++){
       var r=rows[i]||[];
-      var e={ref:s.ref,refLabel:s.label,row:s.d.r0+i+1,raw:s.ppo>=0?cellText(r[s.ppo]):'',name:s.name>=0?cellText(r[s.name]):'',
+      var e={ref:s.ref,refLabel:s.label,row:s.d.r0+i+1,raw:s.ppo>=0?cellText(r[s.ppo]):'',pid:s.pid>=0?cellText(r[s.pid]):'',name:s.name>=0?cellText(r[s.name]):'',
         status:s.stat>=0?cellText(r[s.stat]):'',distCol:s.dist>=0,dist0:''};
-      if(s.ppo<0){if(!r.some(function(x){return cellText(x)!==''}))continue;e.raw='';e.noPpo=true}
-      else if(e.raw==='')continue;
+      if(e.raw===''){
+        if(e.pid!=='')e.byId=true;
+        else if(s.ppo>=0)continue;
+        else{if(!r.some(function(x){return cellText(x)!==''}))continue;e.noPpo=true}
+      }
       if(s.dist>=0)e.dist0=canonDist(r[s.dist]);
       if(!e.dist0&&s.tr>=0){
         var tv=cellText(r[s.tr]);
@@ -5355,6 +5407,7 @@ function parseAG(wb,refNames){
     ag.refs.push(s);
   });
   ag.refs.sort(function(a,b){return +a.ref-+b.ref});
+  if(!an){var seenD={};ag.refs.forEach(function(s){s.ents.forEach(function(e){if(e.dist0&&!seenD[e.dist0]){seenD[e.dist0]=1;S.dk[dkey(e.dist0)]=e.dist0;S.dl.push(e.dist0)}})})}
   return ag;
 }
 function fillSheetOpts(){$('agSheet').innerHTML=Object.keys(S.wb).map(function(n){return '<option value="'+esc(n)+'"'+(n===S.sheet?' selected':'')+'>'+esc(n)+'</option>'}).join('')}
@@ -5376,7 +5429,9 @@ function agActive(){return !!(S.ag&&S.src==='excel')}
 function hasSource(){return S.src==='paste'?!!S.pasteTxt.trim():!!(S.wb||S.ag)}
 function sourceEntries(){
   if(S.src==='paste'){return S.pasteTxt.split(/[\s,;]+/).filter(Boolean).map(function(t,i){return {ref:'',row:i+1,raw:t,key:keyOf(t)}})}
-  if(S.ag){var out=[];S.ag.refs.forEach(function(s){if(s.ppo<0)return;s.ents.forEach(function(e){e.key=keyOf(e.raw);out.push(e)})});return out}
+  if(S.ag){var out=[];S.ag.refs.forEach(function(s){if(s.ppo<0&&s.pid<0)return;s.ents.forEach(function(e){
+    if(e.byId){e.pidKey=String(e.pid).replace(/\s+/g,'').toUpperCase();e.pidSimple=/^[A-Z0-9]+$/.test(e.pidKey);e.pidNorm=/^\d+$/.test(e.pidKey)?e.pidKey.replace(/^0+(?=\d)/,''):e.pidKey;e.key='ID:'+e.pidNorm}
+    else e.key=keyOf(e.raw);out.push(e)})});return out}
   if(!S.wb)return null;
   var d=S.wb[S.sheet],out2=[];
   for(var i=S.hdr?1:0;i<d.rows.length;i++){
@@ -5394,9 +5449,11 @@ function setSrc(v,quiet){
 /* ---------- PDF files ---------- */
 function pathInfo(p){
   if(p._pi&&p._piDk===Object.keys(S.dk).length)return;
-  var segs=p.path.split(/[\\/]/),ref='',ri=-1,dist='';
-  for(var i=0;i<segs.length;i++){var m=/#\s*(\d+)\s*\(\s*AENQ/i.exec(segs[i]);if(m){ref=m[1];ri=i;break}}
-  if(ri>=0)for(var j=ri+1;j<segs.length-1;j++){var m2=/^\s*\d+\s*\.\s*(.+?)\s*$/.exec(segs[j]);if(m2){dist=canonDist(m2[1]);break}}
+  var dirs=p.path.split(/[\\/]/).filter(Boolean).slice(0,-1),ref='',ri=-1,dist='',i,m;
+  for(i=0;i<dirs.length;i++){m=/#\s*(\d+)/.exec(dirs[i])||/(?:^|[^a-z])ref(?:erence)?[\s._-]*(\d+)/i.exec(dirs[i]);if(m){ref=m[1];ri=i;break}}
+  function nm(x){return x.replace(/^\s*\d+\s*[.\-)]\s*/,'').trim()}
+  if(ri>=0){if(ri+1<dirs.length)dist=canonDist(nm(dirs[ri+1]))}
+  else{for(i=0;i<dirs.length;i++){var n=nm(dirs[i]),k=dkey(n);if(k&&(S.dk[k]||ALIAS[k])){dist=canonDist(n);break}}}
   p.ref=ref;p.dist=dist;p._pi=1;p._piDk=Object.keys(S.dk).length;
 }
 function addFiles(list){
@@ -5497,11 +5554,62 @@ function classify(p,e){
   return {type:type,pay:payPg.length>0,book:scanPg.length>0,payPg:payPg,scanPg:scanPg,txtPg:txtPg,pages:an.n,read:an.read};
 }
 var TYPE_LBL={paydrawn:'Pay Drawn',ppobook:'PPO book copy (scanned)',merged:'Merged: PPO book scan + Pay Drawn',unmatched:'Readable text, but PPO number not found inside',error:'Cannot read',pending:'Reading…'};
+/* ---------- Pensioner ID (rows with no PPO number) ---------- */
+function pgToks(g){if(!g.toks){g.toks=new Set((g.text.match(/[A-Z0-9]+/g)||[]).map(function(t){return /^\d+$/.test(t)?t.replace(/^0+(?=\d)/,''):t}))}return g.toks}
+function pidIn(g,e){return e.pidSimple?pgToks(g).has(e.pidNorm):findPPO(g.text,'',e.pidKey)}
+var idCache=null;
+function idCands(e,pd){
+  var k=(e.ref||'')+'|'+(e.dist0||'');if(!idCache)idCache={};if(idCache[k])return idCache[k];
+  var l=pd.filter(function(p){return !p.err&&(!p.ref||!e.ref||p.ref===e.ref)});
+  if(e.dist0){var sd=l.filter(function(p){return p.dist===e.dist0});if(sd.length)l=sd}
+  return idCache[k]=l;
+}
+function byIdRow(e0,o,pd,r){
+  var cands=idCands(e0,pd),hits=[],pend=0;
+  cands.forEach(function(p){
+    if(!p.an){p.needId=true;pend++;return}
+    if(p.an.err)return;
+    var pg=[];p.an.pages.forEach(function(g,i){if(g.chars>=TEXT_MIN&&pidIn(g,e0))pg.push(i+1)});
+    if(pg.length)hits.push({p:p,pg:pg});
+  });
+  if(hits.length){
+    o.status='idok';o.pay=true;o.payTxt=hits.map(function(h){return 'p.'+ranges(h.pg)}).join('; ');
+    hits.forEach(function(h){
+      h.p.idHit=true;var d='Pensioner ID '+e0.pid+' found — Pay Drawn p.'+ranges(h.pg);
+      o.lines.push({path:h.p.path,txt:d,type:'paydrawn'});o.plain.push(h.p.path+': '+d);
+      r.files.push({ref:e0.ref,key:o.gk,raw:'ID '+e0.pid,path:h.p.path,type:'paydrawn',label:'Pay Drawn (matched by Pensioner ID)',pages:h.p.an.n,payPg:ranges(h.pg),scanPg:'',err:''});
+    });
+    if(!e0.distCol&&hits[0].p.dist)o.dist=hits[0].p.dist;
+    if(hits.length>1)r.pdDup.push({ref:e0.ref,key:'ID '+e0.pid,why:'Pensioner ID found in '+hits.length+' different PDFs',paths:hits.map(function(h){return h.p.path})});
+  }else if(pend){o.status='reading';r.pending++}
+  else{
+    o.status='idmiss';
+    var d2=cands.length?'Pensioner ID '+e0.pid+' not found inside any of the '+cands.length+' PDF(s) of this reference/district':'No PDF loaded for this reference/district';
+    o.lines.push({path:'',txt:d2,type:'error'});o.plain.push(d2);
+  }
+}
+/* two PDFs, same PPO number: smaller file = Pay Drawn, larger file = PPO copy — then confirmed by reading inside */
+function sizeCheck(fs,infos,e0,o,r){
+  if(fs.length!==2)return;
+  var a=infos[0],b=infos[1],nm=function(c){return c.p.path.split(/[\\/]/).pop()};
+  if(a.p.size===b.p.size){r.conflicts.push({ref:e0.ref,raw:e0.raw,why:'Both PDFs have the same size, so the size hint (smaller = Pay Drawn) cannot decide — result is from reading inside only',paths:[a.p.path,b.p.path]});return}
+  var sm=a.p.size<b.p.size?a:b,lg=sm===a?b:a;
+  sm.role='smaller file → Pay Drawn';lg.role='larger file → PPO copy';
+  if(!sm.pay){
+    var why;
+    if(lg.pay)why='Size says the smaller file ('+nm(sm)+') is Pay Drawn, but the Pay Drawn page with this PPO number is inside the larger file ('+nm(lg)+') — the two files may be swapped';
+    else if(sm.type==='unmatched')why='Smaller file ('+nm(sm)+') is Pay Drawn by size, but this PPO number is NOT found inside it — wrong PPO number or wrong file';
+    else if(sm.type==='error')why='Smaller file ('+nm(sm)+') could not be read: '+sm.err;
+    else why='Smaller file ('+nm(sm)+') is Pay Drawn by size, but it is a scanned PDF — Pay Drawn cannot be confirmed inside';
+    r.conflicts.push({ref:e0.ref,raw:e0.raw,why:why,paths:[sm.p.path,lg.p.path]});
+  }
+  if(!o.book&&!lg.pay&&lg.type!=='error'){o.book=true;o.bookBySize=true}
+}
 function startAnalysis(){
   if(S.workers>0)return;
   var id=++S.runId;
-  function next(){return S.pdfs.find(function(p){return p.isPdf&&!p.err&&!p.an&&!p.busy&&p.gks&&p.gks.length})}
-  var pend=S.pdfs.filter(function(p){return p.isPdf&&!p.err&&!p.an&&p.gks&&p.gks.length}).length;
+  function next(){return S.pdfs.find(function(p){return p.isPdf&&!p.err&&!p.an&&!p.busy&&(p.needId||p.gks&&p.gks.length)})}
+  var pend=S.pdfs.filter(function(p){return p.isPdf&&!p.err&&!p.an&&(p.needId||p.gks&&p.gks.length)}).length;
   if(!pend)return;
   S.prog={done:0,total:pend};
   var N=4,ticks=0;
@@ -5528,38 +5636,48 @@ function groupBy(arr,fn){var m=new Map();arr.forEach(function(x){var k=fn(x);if(
 function uCat(s){s=cellText(s);if(!s)return '';if(/^submitted/i.test(s))return 'full';if(/pending/i.test(s)){if(/ppo/i.test(s))return 'pdonly';if(/pay/i.test(s))return 'pdmiss';return 'pend'}return 'other'}
 function cmpStatus(u,mine){
   var c=uCat(u);if(!c||c==='other')return 'blank';
+  if(mine==='reading')return '';
+  if(mine==='idok')return c==='pdmiss'?'diff':'same';
+  if(mine==='idmiss')return (c==='pdmiss'||c==='pend')?'same':'diff';
   var m=(mine==='bookonly'||mine==='nopdf'||mine==='check')?'pdmiss':mine;if(m==='reading')return '';
   if(c==='pend')return m==='full'?'diff':'same';
   return c===m?'same':'diff';
 }
 function compute(){
-  var AG=agActive(),ents=sourceEntries()||[];
+  var AG=agActive(),ents0=sourceEntries()||[],ents=ents0;
   var pd=S.pdfs.filter(function(p){return p.isPdf});
+  var lr={},ld={},anyRef=false,anyDist=false;idCache=null;
+  if(AG){
+    pd.forEach(function(p){pathInfo(p);if(p.ref){lr[p.ref]=1;anyRef=true}else if(p.dist){ld[p.dist]=1;anyDist=true}});
+    if(S.scope==='dragged'&&(anyRef||anyDist))ents=ents0.filter(function(e){return lr[e.ref]||(anyDist&&e.dist0&&ld[e.dist0])});
+  }
+  S.skipped=ents0.length-ents.length;
   var xm=groupBy(ents,function(e){return e.key?e.ref+'|'+e.key:''});
   var refsByKey=new Map();
   ents.forEach(function(e){if(!e.key)return;var a=refsByKey.get(e.key);if(!a)refsByKey.set(e.key,a=[]);if(a.indexOf(e.ref)<0)a.push(e.ref)});
   var pm=new Map();
   pd.forEach(function(p){
-    p.key=keyOf(p.base,true);p.gks=[];if(AG)pathInfo(p);
+    p.key=keyOf(p.base,true);p.gks=[];p.idHit=false;p.needId=false;if(AG)pathInfo(p);
     if(!p.key)return;
     var refs=AG?(p.ref?[p.ref]:(refsByKey.get(p.key)||[])):[''];
     refs.forEach(function(r){var g=r+'|'+p.key;if(xm.has(g)){p.gks.push(g);var a=pm.get(g);if(a)a.push(p);else pm.set(g,[p])}});
   });
-  var r={ents:ents,pdfs:pd,xm:xm,pm:pm,rows:[],exDup:[],pdDup:[],extra:[],errors:[],files:[],pending:0,AG:AG};
+  var r={ents:ents,pdfs:pd,xm:xm,pm:pm,rows:[],exDup:[],pdDup:[],extra:[],errors:[],files:[],conflicts:[],pending:0,AG:AG};
   var per=new Map();
   xm.forEach(function(list,gk){
-    var e0=list[0],fs=pm.get(gk),o={gk:gk,ref:e0.ref,status:'',pay:false,book:false,payTxt:'',bookTxt:'',lines:[],plain:[]};
+    var e0=list[0],fs=pm.get(gk),o={gk:gk,ref:e0.ref,status:'',pay:false,book:false,payTxt:'',bookTxt:'',lines:[],plain:[],byId:!!e0.byId,pid:e0.pid||''};
     var pdist=fs&&fs.map(function(p){return p.dist}).filter(Boolean)[0];
     o.dist=AG?(e0.distCol?e0.dist0:(pdist||e0.dist0||'UNASSIGNED')):'';
+    if(e0.byId){byIdRow(e0,o,pd,r);per.set(gk,o);return}
     if(!fs){o.status='nopdf'}
     else{
       var infos=fs.map(function(p){var c=classify(p,e0);c.p=p;return c});
       if(infos.some(function(c){return c.type==='pending'})){o.status='reading';r.pending++}
       else{
         var payF=infos.filter(function(c){return c.pay}),bookF=infos.filter(function(c){return c.book});
-        o.pay=payF.length>0;o.book=bookF.length>0;
+        o.pay=payF.length>0;o.book=bookF.length>0;sizeCheck(fs,infos,e0,o,r);
         o.payTxt=payF.map(function(c){return 'p.'+ranges(c.payPg)}).join('; ');
-        o.bookTxt=bookF.map(function(c){return 'p.'+ranges(c.scanPg)}).join('; ');
+        o.bookTxt=bookF.map(function(c){return 'p.'+ranges(c.scanPg)}).join('; ')||(o.bookBySize?'larger file (by size)':'');
         var unclear=infos.some(function(c){return c.type==='unmatched'||c.type==='error'});
         o.status=o.pay&&o.book?'full':o.pay?'pdonly':unclear?'check':o.book?'bookonly':'check';
         var paths=fs.map(function(p){return p.path});
@@ -5575,14 +5693,15 @@ function compute(){
         else if(c.type==='paydrawn')d='Pay Drawn p.'+ranges(c.payPg)+(c.txtPg.length>c.payPg.length?' (other readable pages: '+ranges(c.txtPg.filter(function(x){return c.payPg.indexOf(x)<0}))+')':'');
         else if(c.type==='ppobook')d='PPO book copy (scanned) p.'+ranges(c.scanPg);
         else d='Readable text but PPO number not found (p.'+ranges(c.txtPg)+')'+(c.scanPg.length?' · scanned p.'+ranges(c.scanPg):'');
+        if(c.role)d+=' ['+c.role+']';
         o.lines.push({path:c.p.path,txt:d,type:c.type});o.plain.push(c.p.path+': '+d);
-        r.files.push({ref:e0.ref,key:gk,raw:e0.raw,path:c.p.path,type:c.type,label:TYPE_LBL[c.type]||'',pages:c.pages||(c.p.an&&c.p.an.n)||'',payPg:c.payPg?ranges(c.payPg):'',scanPg:c.scanPg?ranges(c.scanPg):'',err:c.err||''});
+        r.files.push({ref:e0.ref,key:gk,raw:e0.raw,path:c.p.path,type:c.type,label:(TYPE_LBL[c.type]||'')+(c.role?' · '+c.role:''),pages:c.pages||(c.p.an&&c.p.an.n)||'',payPg:c.payPg?ranges(c.payPg):'',scanPg:c.scanPg?ranges(c.scanPg):'',err:c.err||''});
         if(c.type==='error')r.errors.push({ref:e0.ref,where:'PDF',item:c.p.path,problem:c.err});
       });
     }
     per.set(gk,o);
   });
-  if(AG)S.ag.refs.filter(function(x){return x.ppo<0}).forEach(function(x){r.errors.push({ref:x.ref,where:'List',item:x.label+' ('+x.ents.length+' rows)',problem:'This reference sheet has no PPO number column — it cannot be checked by PPO'})});
+  if(AG)S.ag.refs.filter(function(x){return x.ppo<0&&x.pid<0&&!(S.scope==='dragged'&&anyRef&&!lr[x.ref])}).forEach(function(x){r.errors.push({ref:x.ref,where:'List',item:x.label+' ('+x.ents.length+' rows)',problem:'This reference sheet has no PPO number column and no Pensioner ID column — it cannot be checked'})});
   ents.forEach(function(e){
     var o={row:e.row,raw:e.raw,ref:e.ref,refLabel:e.refLabel||'',name:e.name||'',user:e.status||'',key:e.key,dup:false};
     if(!e.key){
@@ -5597,7 +5716,7 @@ function compute(){
   xm.forEach(function(a){if(a.length>1)r.exDup.push({ref:a[0].ref,raw:a[0].raw,count:a.length,rows:a.map(function(x){return x.row}).join(', ')})});
   pd.forEach(function(p){
     if(!p.key)r.errors.push({ref:p.ref,where:'PDF',item:p.path,problem:'No PPO number in file name'});
-    else if(!p.gks.length){
+    else if(!p.gks.length&&!p.idHit){
       var why=AG&&p.ref?((refsByKey.get(p.key)||[]).length?'PPO number is in reference #'+refsByKey.get(p.key).join(', #')+' but not in #'+p.ref:'PPO number not in any reference sheet'):'';
       if(AG&&!p.ref)why='Folder path has no reference (#n) — PPO number not in any sheet';
       if(AG&&p.ref){var sh=S.ag.refs.filter(function(x){return x.ref===p.ref})[0];if(sh&&sh.ppo<0)why='Reference #'+p.ref+' sheet has no PPO column — cannot be matched'}
@@ -5606,13 +5725,13 @@ function compute(){
     if(p.err)r.errors.push({ref:p.ref,where:'PDF',item:p.path,problem:p.err});
   });
   S.pdfs.filter(function(p){return !p.isPdf}).forEach(function(p){r.errors.push({ref:'',where:'Folder',item:p.path,problem:'Not a PDF file (ignored)'})});
-  var cnt={full:0,pdonly:0,bookonly:0,nopdf:0,check:0,reading:0};
+  var cnt={full:0,pdonly:0,bookonly:0,nopdf:0,check:0,reading:0,idok:0,idmiss:0};
   per.forEach(function(o){cnt[o.status]++});
   r.cnt=cnt;
   var cb=0,diff=0;per.forEach(function(o){if(o.book)cb++});
   r.rows.forEach(function(x){if(x.cmp==='diff')diff++});
-  r.s={listTotal:ents.length,unique:xm.size,pdfTotal:pd.length,payOK:cnt.full+cnt.pdonly,bookOK:cb,
-    payMissing:cnt.bookonly+cnt.nopdf+cnt.check,nopdf:cnt.nopdf,extra:r.extra.length,exDup:r.exDup.length,pdDup:r.pdDup.length,errors:r.errors.length,diff:diff};
+  r.s={listTotal:ents.length,unique:xm.size,pdfTotal:pd.length,payOK:cnt.full+cnt.pdonly+cnt.idok,bookOK:cb,
+    payMissing:cnt.bookonly+cnt.nopdf+cnt.check+cnt.idmiss,nopdf:cnt.nopdf,extra:r.extra.length,exDup:r.exDup.length,pdDup:r.pdDup.length,errors:r.errors.length,conflict:r.conflicts.length,idTotal:ents.filter(function(e){return e.byId}).length,diff:diff};
   if(AG){
     var A=new Map();
     per.forEach(function(o){
@@ -5626,6 +5745,7 @@ function compute(){
     });
     S.ag.user.forEach(function(u,k){
       if(seen[k]||u[0]==null||u[0]===0)return;
+      if(S.scope==='dragged'&&(anyRef||anyDist)&&!(lr[k.split('|')[1]]||ld[k.split('|')[0]]))return;
       var p=k.split('|');r.abs.push({dist:p[0],ref:p[1],c:0,pay:0,book:0,pp:0,pb:0,u:u});
     });
     var order={};S.dl.forEach(function(d,i){order[d]=i});
@@ -5639,11 +5759,11 @@ function compute(){
         a.cmp=d.length?'diff':'same';a.dtxt=d.join(', ');
       }
     });
-    r.refs=S.ag.refs.map(function(s){
-      var rows=r.rows.filter(function(x){return x.ref===s.ref}),keys=new Set(),c={full:0,pdonly:0,pdmiss:0,nopdf:0,reading:0};
-      rows.forEach(function(x){if(!x.key||keys.has(x.key))return;keys.add(x.key);if(x.status==='full')c.full++;else if(x.status==='pdonly')c.pdonly++;else if(x.status==='reading')c.reading++;else{c.pdmiss++;if(x.status==='nopdf')c.nopdf++}});
+    r.refs=S.ag.refs.filter(function(s){return !(S.scope==='dragged'&&anyRef)||lr[s.ref]}).map(function(s){
+      var rows=r.rows.filter(function(x){return x.ref===s.ref}),keys=new Set(),c={full:0,pdonly:0,pdmiss:0,nopdf:0,reading:0,idok:0};
+      rows.forEach(function(x){if(!x.key||keys.has(x.key))return;keys.add(x.key);if(x.status==='full')c.full++;else if(x.status==='pdonly')c.pdonly++;else if(x.status==='idok')c.idok++;else if(x.status==='reading')c.reading++;else{c.pdmiss++;if(x.status==='nopdf')c.nopdf++}});
       var pf=pd.filter(function(p){return p.ref===s.ref});
-      return {ref:s.ref,label:s.label,ppoCol:s.ppo>=0,rows:rows.length,unique:keys.size,full:c.full,pdonly:c.pdonly,pdmiss:c.pdmiss,nopdf:c.nopdf,pdfs:pf.length,
+      return {ref:s.ref,label:s.label,ppoCol:s.ppo>=0,rows:rows.length,unique:keys.size,full:c.full,pdonly:c.pdonly,idok:c.idok,pdmiss:c.pdmiss,nopdf:c.nopdf,pdfs:pf.length,
         extra:pf.filter(function(p){return !p.gks.length}).length,diff:rows.filter(function(x){return x.cmp==='diff'}).length};
     });
     r.s.abDiff=r.abs.filter(function(a){return a.cmp==='diff'}).length;
@@ -5662,14 +5782,14 @@ function renderPreview(){
   if(!agActive()){box.innerHTML='';return}
   var ag=S.ag,pd=S.pdfs.filter(function(p){return p.isPdf});
   pd.forEach(function(p){pathInfo(p)});
-  var h='<div class="ag-card ag-prev"><h4>Preview — reference sheets found in your workbook'+(ag.hasAbs?' · ABSTRACT 2 read ('+S.dl.length+' districts)':' · ABSTRACT 2 not found')+'</h4><div class="ag-tw"><table><thead><tr><th>Ref</th><th>Sheet</th><th>PPO column</th><th>Rows</th><th>Unique PPO</th><th>You marked: submitted / pending</th><th>PDFs in folder</th><th>Districts in folder</th></tr></thead><tbody>';
+  var h='<div class="ag-card ag-prev"><h4>Preview — reference sheets found in your workbook'+(ag.hasAbs?' · ABSTRACT 2 read ('+S.dl.length+' districts)':' · ABSTRACT 2 not found')+'</h4><div class="ag-tw"><table><thead><tr><th>Ref</th><th>Sheet</th><th>PPO / Pensioner ID column</th><th>Rows</th><th>Unique PPO</th><th>You marked: submitted / pending</th><th>PDFs in folder</th><th>Districts in folder</th></tr></thead><tbody>';
   var tot=0,totU=0;
   ag.refs.forEach(function(s){
     var u=new Set(),sub=0,pen=0;
     s.ents.forEach(function(e){if(e.raw)u.add(e.raw.toUpperCase().replace(/\s+/g,''));var c=uCat(e.status);if(c==='full')sub++;else if(c)pen++});
     var pf=pd.filter(function(p){return p.ref===s.ref}),ds={};pf.forEach(function(p){ds[p.dist||'?']=1});
     tot+=s.ents.length;totU+=u.size;
-    h+='<tr><td><b>#'+s.ref+'</b></td><td>'+esc(s.label)+'</td><td>'+(s.ppo>=0?'<span class="st-ok">✔ '+esc(cellText(s.d.rows[0][s.ppo]))+'</span>':'<span class="st-bad">✘ none — cannot be checked by PPO</span>')+'</td><td>'+s.ents.length+'</td><td>'+(s.ppo>=0?u.size:'—')+'</td><td>'+sub+' / '+pen+'</td><td>'+(pf.length||'—')+'</td><td>'+(Object.keys(ds).length?esc(Object.keys(ds).length+' ('+Object.keys(ds).slice(0,4).join(', ')+(Object.keys(ds).length>4?'…':'')+')'):'—')+'</td></tr>';
+    h+='<tr><td><b>#'+s.ref+'</b></td><td>'+esc(s.label)+'</td><td>'+(s.ppo>=0?'<span class="st-ok">✔ '+esc(cellText(s.d.rows[s.hr][s.ppo]))+'</span>':'<span class="st-warn">no PPO column</span>')+(s.pid>=0?' · <span class="st-ok">ID: '+esc(cellText(s.d.rows[s.hr][s.pid]))+'</span>':(s.ppo<0?' <span class="st-bad">✘ cannot be checked</span>':''))+'</td><td>'+s.ents.length+'</td><td>'+(s.ppo>=0?u.size:'—')+'</td><td>'+sub+' / '+pen+'</td><td>'+(pf.length||'—')+'</td><td>'+(Object.keys(ds).length?esc(Object.keys(ds).length+' ('+Object.keys(ds).slice(0,4).join(', ')+(Object.keys(ds).length>4?'…':'')+')'):'—')+'</td></tr>';
   });
   h+='</tbody></table></div><div class="ag-cap">Total '+tot+' rows · '+totU+' unique PPO numbers (counted per reference). PDFs without a #n reference folder in their path: '+pd.filter(function(p){return !p.ref}).length+'.</div></div>';
   box.innerHTML=h;
@@ -5682,9 +5802,9 @@ function renderAll(noCompute,keepSearch){
     xm.forEach(function(a){if(a.length>1)d.push({raw:a[0].raw,count:a.length,rows:a.map(function(x){return x.row}).join(', ')})});
     var empty=ents.filter(function(e){return !e.key}).length;
     if(AG){
-      var noP=S.ag.refs.filter(function(s){return s.ppo<0});
-      $('agXlInfo').innerHTML='<b>'+esc(S.xlName)+'</b> · AG workbook detected: <b>'+S.ag.refs.length+'</b> reference sheets · <b>'+ents.filter(function(e){return e.key}).length+'</b> PPO numbers';
-      $('agXlAlert').innerHTML=(noP.length?'<div class="ag-alert warn">⚠ '+noP.map(function(s){return '#'+s.ref}).join(', ')+' ha'+(noP.length>1?'ve':'s')+' no PPO number column, so it cannot be checked.</div>':'')+
+      var noP=S.ag.refs.filter(function(s){return s.ppo<0&&s.pid<0});
+      $('agXlInfo').innerHTML='<b>'+esc(S.xlName)+'</b> · <b>'+S.ag.refs.length+'</b> reference sheets · <b>'+ents.filter(function(e){return e.key&&!e.byId}).length+'</b> PPO numbers · <b>'+ents.filter(function(e){return e.byId}).length+'</b> rows without PPO (checked by Pensioner ID)';
+      $('agXlAlert').innerHTML=(noP.length?'<div class="ag-alert warn">⚠ '+noP.map(function(s){return '#'+s.ref}).join(', ')+' ha'+(noP.length>1?'ve':'s')+' no PPO number / Pensioner ID column, so it cannot be checked.</div>':'')+
         (d.length?'<div class="ag-alert info">ℹ '+d.length+' PPO numbers repeat inside a reference sheet (counted once per reference).</div>':'');
     }else{
       $('agXlInfo').innerHTML=S.src==='paste'?'Pasted list · <b>'+ents.length+'</b> PPO numbers read':'<b>'+esc(S.xlName)+'</b> · sheet <b>'+esc(S.sheet)+'</b> · <b>'+ents.length+'</b> PPO numbers read';
@@ -5713,7 +5833,7 @@ function renderAll(noCompute,keepSearch){
   S.res=compute();$('agDl').disabled=false;
   startAnalysis();
   var r=S.res,s=r.s,c=r.cnt,reading=r.pending>0||S.workers>0;
-  var perfect=!reading&&s.payMissing===0&&s.extra===0&&(AG||s.exDup===0)&&s.pdDup===0&&s.errors===0&&(!AG||(s.diff===0&&s.abDiff===0));
+  var perfect=!reading&&s.payMissing===0&&s.extra===0&&(AG||s.exDup===0)&&s.pdDup===0&&s.errors===0&&s.conflict===0&&(!AG||(s.diff===0&&s.abDiff===0));
   var h='';
   if(S.pdfErr)h+='<div class="ag-alert">❌ '+esc(S.pdfErr)+'. PDF contents could not be read, so Pay Drawn / PPO book cannot be decided.</div>';
   if(reading&&!S.pdfErr)h+='<div class="ag-prog"><span id="agProgTxt">Reading inside PDFs… '+S.prog.done+' / '+S.prog.total+'</span><i><b id="agProgBar" style="width:'+(S.prog.total?100*S.prog.done/S.prog.total:0)+'%"></b></i></div>';
@@ -5723,16 +5843,17 @@ function renderAll(noCompute,keepSearch){
     stat('Pay Drawn ✔',s.payOK,'g')+stat('PPO book copy ✔',s.bookOK,'g')+
     stat('Pay Drawn MISSING',s.payMissing,s.payMissing?'r':'g')+stat('No PDF at all',s.nopdf,s.nopdf?'r':'g')+
     stat('Extra PDF (not in list)',s.extra,s.extra?'r':'g')+stat(AG?'Repeats in sheets':'Repeated in list',s.exDup,s.exDup&&!AG?'r':'')+
-    stat('Duplicate PDFs (same type)',s.pdDup,s.pdDup?'r':'g')+stat('Errors',s.errors,s.errors?'r':'g')+
+    stat('Duplicate PDFs (same type)',s.pdDup,s.pdDup?'r':'g')+stat('Size vs inside conflict',s.conflict,s.conflict?'r':'g')+stat('Rows checked by Pensioner ID',s.idTotal,'')+stat('Errors',s.errors,s.errors?'r':'g')+
     (AG?stat('Differ from your marks',s.diff,s.diff?'a':'g')+stat('Abstract rows differ',s.abDiff,s.abDiff?'a':'g'):'')+'</div>';
+  if(AG&&S.skipped)h+='<div class="ag-alert info">ℹ Scope: only the dragged reference / district folders are checked. <b>'+S.skipped+'</b> sheet rows of other references / districts are left out — choose “Whole Google Sheet” below to include them.</div>';
   var nR=function(st){return r.rows.filter(function(x){return x.status===st}).length};
   var tabs=[];
   if(AG)tabs.push(['abs','District abstract',r.abs.length],['refs','Reference summary',r.refs.length]);
   tabs.push(['all','All PPO numbers',r.rows.length],['full','Pay Drawn + PPO book ✔',nR('full')],['pdonly','Pay Drawn only',nR('pdonly')],
-    ['bookonly','Pay Drawn MISSING',nR('bookonly')],['nopdf','No PDF',nR('nopdf')],['check','Check manually',nR('check')]);
+    ['bookonly','Pay Drawn MISSING',nR('bookonly')],['nopdf','No PDF',nR('nopdf')],['check','Check manually',nR('check')],['idok','Pay Drawn by Pensioner ID ✔',nR('idok')],['idmiss','Pensioner ID not found',nR('idmiss')]);
   if(AG)tabs.push(['diff','Differs from your marks',s.diff]);
-  tabs.push(['files','PDF analysis',r.files.length],['exdup','Repeated in '+(AG?'sheet':'list'),s.exDup],['pddup','Duplicate PDFs',s.pdDup],['extra','Extra PDFs',s.extra],['err','Errors',s.errors]);
-  var hotSet={bookonly:1,nopdf:1,check:1,diff:1,pddup:1,extra:1,err:1};
+  tabs.push(['files','PDF analysis',r.files.length],['conflict','Size vs inside conflict',s.conflict],['exdup','Repeated in '+(AG?'sheet':'list'),s.exDup],['pddup','Duplicate PDFs',s.pdDup],['extra','Extra PDFs',s.extra],['err','Errors',s.errors]);
+  var hotSet={bookonly:1,nopdf:1,check:1,idmiss:1,conflict:1,diff:1,pddup:1,extra:1,err:1};
   if(!AG)hotSet.exdup=1;
   if(!S.view||!tabs.some(function(t){return t[0]===S.view}))S.view=AG?'abs':'all';
   if(!S.userTab&&!reading){var first=AG?null:tabs.filter(function(t){return hotSet[t[0]]&&t[2]>0})[0];S.view=AG?'abs':(first?first[0]:'all')}
@@ -5749,9 +5870,9 @@ function stat(l,v,c){return '<div class="ag-stat '+c+'"><small>'+l+'</small><str
 function stTxt(x){
   return {full:'<span class="st-ok">✔ Pay Drawn + PPO book</span>',pdonly:'<span class="st-warn">Pay Drawn ✔ · PPO book copy not found</span>',
     bookonly:'<span class="st-bad">✘ PAY DRAWN MISSING (PPO book only)</span>',nopdf:'<span class="st-bad">✘ No PDF found</span>',
-    check:'<span class="st-bad">⚠ Check manually</span>',reading:'⏳ Reading…',error:'<span class="st-bad">✘ Error</span>'}[x.status]||'';
+    check:'<span class="st-bad">⚠ Check manually</span>',idok:'<span class="st-ok">✔ Pay Drawn found by Pensioner ID</span>',idmiss:'<span class="st-bad">✘ Pensioner ID not found in PDFs</span>',reading:'⏳ Reading…',error:'<span class="st-bad">✘ Error</span>'}[x.status]||'';
 }
-function mineLbl(st){return {full:'SUBMITTED',pdonly:'PENDING- PPO COPY',bookonly:'PENDING- PAY DRAWN',nopdf:'PENDING- PAY DRAWN',check:'CHECK'}[st]||''}
+function mineLbl(st){return {full:'SUBMITTED',pdonly:'PENDING- PPO COPY',bookonly:'PENDING- PAY DRAWN',nopdf:'PENDING- PAY DRAWN',check:'CHECK',idok:'SUBMITTED (Pay Drawn found by Pensioner ID)',idmiss:'PENDING- PAY DRAWN'}[st]||''}
 function yn(ok,txt){return ok?'<span class="st-ok">✔</span> '+esc(txt):'<span class="st-bad">✘</span>'}
 function cmpTxt(x){
   if(!x.cmp||x.cmp==='')return '';
@@ -5764,7 +5885,7 @@ function drawTable(){
   var AG=r.AG,q=($('agSearch').value||'').trim().toLowerCase(),v=S.view,head,rows,rf=S.refSel;
   function inRef(x){return !AG||!rf||x.ref===rf||x.ref===''&&false}
   function f(list,fn){return q?list.filter(function(x){return fn(x).toLowerCase().indexOf(q)>=0}):list}
-  var stView={all:null,full:'full',pdonly:'pdonly',bookonly:'bookonly',nopdf:'nopdf',check:'check'};
+  var stView={all:null,full:'full',pdonly:'pdonly',bookonly:'bookonly',nopdf:'nopdf',check:'check',idok:'idok',idmiss:'idmiss'};
   if(v==='abs'){
     var LA=f(r.abs.filter(inRef),function(x){return x.dist+' #'+x.ref});
     head=['#','District','Ref','COUNT','Pay Drawn ✔','PPO ✔','Pay Drawn pending','PPO pending','Your ABSTRACT 2 (count / PD✔ / PPO✔ / PD pend / PPO pend)','Check'];
@@ -5773,21 +5894,24 @@ function drawTable(){
       x.cmp==='same'?'<span class="st-same">✔ same</span>':x.cmp==='diff'?'<span class="st-bad">≠ '+esc(x.dtxt)+'</span>':'<span class="ag-cap">not filled in your abstract</span>']});
   }else if(v==='refs'){
     var LR=f(r.refs.filter(function(x){return !rf||x.ref===rf}),function(x){return x.label});
-    head=['Ref','Sheet','PPO numbers (unique)','PDFs in folder','Pay Drawn + PPO book','Pay Drawn only','Pay Drawn MISSING','of which no PDF','Extra PDFs','Differ from your marks'];
-    rows=LR.map(function(x){return ['<b>#'+x.ref+'</b>',esc(x.label),x.ppoCol?x.unique:'<span class="st-bad">no PPO column</span>',x.pdfs,x.full,x.pdonly,x.pdmiss?'<span class="st-bad">'+x.pdmiss+'</span>':0,x.nopdf,x.extra,x.diff]});
+    head=['Ref','Sheet','PPO numbers (unique)','PDFs in folder','Pay Drawn + PPO book','Pay Drawn only','Pay Drawn by Pensioner ID','Pay Drawn MISSING','of which no PDF','Extra PDFs','Differ from your marks'];
+    rows=LR.map(function(x){return ['<b>#'+x.ref+'</b>',esc(x.label),x.ppoCol?x.unique:'<span class="ag-cap">no PPO column</span>',x.pdfs,x.full,x.pdonly,x.idok,x.pdmiss?'<span class="st-bad">'+x.pdmiss+'</span>':0,x.nopdf,x.extra,x.diff]});
   }else if(v in stView||v==='diff'){
     var L=r.rows.filter(function(x){return inRef(x)&&(v==='diff'?x.cmp==='diff':(!stView[v]||x.status===stView[v]))});
     L=f(L,function(x){return x.raw+' '+x.name+' '+(x.dist||'')+' '+(x.plain||[]).join(' ')});
-    head=AG?['#','Ref','Row','District','PPO number','Name','Pay Drawn','PPO book copy','Result','Your mark','What was found inside the PDF(s)']:['#','Row / No.','PPO number','Pay Drawn','PPO book copy','Result','What was found inside the PDF(s)'];
+    head=AG?['#','Ref','Row','District','PPO number','Pensioner ID','Name','Pay Drawn','PPO book copy','Result','Your mark','What was found inside the PDF(s)']:['#','Row / No.','PPO number','Pay Drawn','PPO book copy','Result','What was found inside the PDF(s)'];
     rows=L.map(function(x,i){
-      var base=[x.status==='reading'?'…':yn(x.pay,x.payTxt),x.status==='reading'?'…':yn(x.book,x.bookTxt),stTxt(x)];
+      var base=[x.status==='reading'?'…':yn(x.pay,x.payTxt),x.status==='reading'?'…':x.byId?'<span class="ag-cap">n/a (no PPO number)</span>':yn(x.book,x.bookTxt),stTxt(x)];
       var det=(x.lines||[]).map(function(l){return esc(l.path.split(/[\\/]/).pop())+' → '+esc(l.txt)}).join('<br>');
       var ppo='<b>'+esc(x.raw||'—')+'</b>'+(x.dup?' <span class="ag-cap">(repeated)</span>':'');
-      return AG?[i+1,'#'+x.ref,x.row,esc(x.dist||''),ppo,esc(x.name)].concat(base,[(x.user?esc(x.user)+'<br>':'')+cmpTxt(x),det]):[i+1,x.row,ppo].concat(base,[det]);
+      return AG?[i+1,'#'+x.ref,x.row,esc(x.dist||''),ppo,esc(x.pid||''),esc(x.name)].concat(base,[(x.user?esc(x.user)+'<br>':'')+cmpTxt(x),det]):[i+1,x.row,ppo].concat(base,[det]);
     });
   }else if(v==='files'){
     var LF=f(r.files.filter(inRef),function(x){return x.raw+' '+x.path+' '+x.label});head=AG?['#','Ref','PPO number','PDF file','Pages','What it is','Pay Drawn pages','Scanned pages']:['#','PPO number','PDF file','Pages','What it is','Pay Drawn pages','Scanned pages'];
     rows=LF.map(function(x,i){var t=x.type==='error'?'<span class="st-bad">'+esc(x.err)+'</span>':esc(x.label);var a=[i+1];if(AG)a.push('#'+x.ref);return a.concat(['<b>'+esc(x.raw)+'</b>',esc(x.path),x.pages,t,esc(x.payPg),esc(x.scanPg)])});
+  }else if(v==='conflict'){
+    var L6=f(r.conflicts.filter(inRef),function(x){return x.raw+' '+x.why+' '+x.paths.join(' ')});head=AG?['#','Ref','PPO number','Problem (smaller file = Pay Drawn, larger = PPO copy)','Files']:['#','PPO number','Problem (smaller file = Pay Drawn, larger = PPO copy)','Files'];
+    rows=L6.map(function(x,i){var a=[i+1];if(AG)a.push('#'+x.ref);return a.concat(['<b>'+esc(x.raw)+'</b>','<span class="st-bad">'+esc(x.why)+'</span>',x.paths.map(esc).join('<br>')])});
   }else if(v==='exdup'){
     var L2=f(r.exDup.filter(inRef),function(x){return x.raw+' '+x.rows});head=AG?['#','Ref','PPO number','Times repeated','Rows']:['#','PPO number','Times repeated','Rows / positions'];
     rows=L2.map(function(x,i){var a=[i+1];if(AG)a.push('#'+x.ref);return a.concat(['<b>'+esc(x.raw)+'</b>','<span class="st-warn">'+x.count+'×</span>',esc(x.rows)])});
@@ -5813,21 +5937,22 @@ function download(){
   var r=S.res;if(!r||!window.XLSX)return;
   var AG=r.AG,wb=XLSX.utils.book_new(),s=r.s;
   function add(n,a){XLSX.utils.book_append_sheet(wb,XLSX.utils.json_to_sheet(a.length?a:[{Result:'Nothing found'}]),n)}
-  var lbl={full:'Pay Drawn + PPO book',pdonly:'Pay Drawn only (PPO book copy not found)',bookonly:'PAY DRAWN MISSING (PPO book only)',nopdf:'No PDF found',check:'Check manually',reading:'Not finished reading',error:'Error'};
-  var sum=[['Source',S.src==='paste'?'Pasted list':S.xlName],['PPO numbers in list',s.listTotal],['Unique PPO numbers',s.unique],['PDF files',s.pdfTotal],['Pay Drawn found',s.payOK],['PPO book copy found',s.bookOK],['Pay Drawn MISSING',s.payMissing],['No PDF at all',s.nopdf],['Extra PDF (not in list)',s.extra],['Repeated in list/sheet',s.exDup],['Duplicate PDFs (same type)',s.pdDup],['Errors',s.errors]];
+  var lbl={idok:'Pay Drawn found by Pensioner ID',idmiss:'Pensioner ID NOT found in PDFs',full:'Pay Drawn + PPO book',pdonly:'Pay Drawn only (PPO book copy not found)',bookonly:'PAY DRAWN MISSING (PPO book only)',nopdf:'No PDF found',check:'Check manually',reading:'Not finished reading',error:'Error'};
+  var sum=[['Source',S.src==='paste'?'Pasted list':S.xlName],['PPO numbers in list',s.listTotal],['Unique PPO numbers',s.unique],['PDF files',s.pdfTotal],['Pay Drawn found',s.payOK],['PPO book copy found',s.bookOK],['Pay Drawn MISSING',s.payMissing],['No PDF at all',s.nopdf],['Extra PDF (not in list)',s.extra],['Repeated in list/sheet',s.exDup],['Duplicate PDFs (same type)',s.pdDup],['Size vs inside conflicts',s.conflict],['Rows checked by Pensioner ID',s.idTotal],['Errors',s.errors]];
   if(AG)sum.push(['Differ from your marks',s.diff],['ABSTRACT 2 rows differ',s.abDiff]);
   add('Summary',sum.map(function(x){return {Item:x[0],Value:x[1]}}));
   if(AG){
     add('District abstract',r.abs.map(function(a){var u=a.u||[];return {'District':a.dist,'Ref':'#'+a.ref,'COUNT':a.c,'Pay Drawn submitted':a.pay,'PPO submitted':a.book,'Pay Drawn pending':a.pp,'PPO pending':a.pb,'Your COUNT':u[0]==null?'':u[0],'Your Pay Drawn submitted':u[1]==null?'':u[1],'Your PPO submitted':u[2]==null?'':u[2],'Your Pay Drawn pending':u[3]==null?'':u[3],'Your PPO pending':u[4]==null?'':u[4],'Check':a.cmp==='same'?'same':a.cmp==='diff'?'differs: '+a.dtxt:'not filled'}}));
     add('Reference summary',r.refs.map(function(x){return {'Ref':'#'+x.ref,'Sheet':x.label,'PPO column':x.ppoCol?'yes':'NO','Unique PPO':x.unique,'PDFs in folder':x.pdfs,'Pay Drawn + PPO book':x.full,'Pay Drawn only':x.pdonly,'Pay Drawn MISSING':x.pdmiss,'No PDF':x.nopdf,'Extra PDFs':x.extra,'Differ from your marks':x.diff}}));
   }
-  var base=function(x){var o={};if(AG){o['Ref']='#'+x.ref;o['Row']=x.row;o['District']=x.dist||'';o['Name']=x.name}else o['Row / No.']=x.row;o['PPO number']=x.raw;return o};
+  var base=function(x){var o={};if(AG){o['Ref']='#'+x.ref;o['Row']=x.row;o['District']=x.dist||'';o['Name']=x.name;o['Pensioner ID']=x.pid||''}else o['Row / No.']=x.row;o['PPO number']=x.raw;return o};
   add('PPO result',r.rows.map(function(x){var o=base(x);o['Pay Drawn']=x.pay?'Yes':'No';o['Pay Drawn pages']=x.payTxt||'';o['PPO book copy']=x.book?'Yes':'No';o['PPO book pages']=x.bookTxt||'';o['Result']=lbl[x.status]||'';if(AG){o['Your mark']=x.user||'';o['Same as your mark']=x.cmp==='same'?'Yes':x.cmp==='diff'?'NO':'';}o['Repeated in list']=x.dup?'Yes':'';o['Details']=(x.plain||[]).join(' | ');return o}));
-  add('Pay Drawn missing',r.rows.filter(function(x){return x.status==='bookonly'||x.status==='nopdf'||x.status==='check'}).map(function(x){var o=base(x);o['Result']=lbl[x.status];if(AG)o['Your mark']=x.user||'';o['Details']=(x.plain||[]).join(' | ');return o}));
+  add('Pay Drawn missing',r.rows.filter(function(x){return x.status==='bookonly'||x.status==='nopdf'||x.status==='check'||x.status==='idmiss'}).map(function(x){var o=base(x);o['Result']=lbl[x.status];if(AG)o['Your mark']=x.user||'';o['Details']=(x.plain||[]).join(' | ');return o}));
   add('PDF analysis',r.files.map(function(x){return {'Ref':x.ref?'#'+x.ref:'','PPO number':x.raw,'PDF file':x.path,'Pages':x.pages,'What it is':x.err||x.label,'Pay Drawn pages':x.payPg,'Scanned pages':x.scanPg}}));
   add('Extra PDF',r.extra.map(function(p){return {'Ref':p.ref?'#'+p.ref:'','File':p.path,'Why':p.why||'','Size':p.size}}));
   add('Repeated in list',r.exDup.map(function(x){return {'Ref':x.ref?'#'+x.ref:'','PPO number':x.raw,'Times':x.count,'Rows':x.rows}}));
   add('Duplicate PDFs',r.pdDup.map(function(x){return {'Ref':x.ref?'#'+x.ref:'','PPO number':x.key,'Problem':x.why,'Files':x.paths.join(' | ')}}));
+  add('Size vs inside conflict',r.conflicts.map(function(x){return {'Ref':x.ref?'#'+x.ref:'','PPO number':x.raw,'Problem':x.why,'Files':x.paths.join(' | ')}}));
   add('Errors',r.errors.map(function(x){return {'Where':x.where,'Item':x.item,'Problem':x.problem}}));
   var d=new Date(),p=function(n){return String(n).padStart(2,'0')};
   XLSX.writeFile(wb,'AG_AUDIT_result_'+d.getFullYear()+p(d.getMonth()+1)+p(d.getDate())+'_'+p(d.getHours())+p(d.getMinutes())+'.xlsx');
@@ -5856,12 +5981,16 @@ $('agSheet').onchange=function(){S.sheet=this.value;autoColumn();renderAll()};
 $('agCol').onchange=function(){S.col=+this.value;var f=cellText((S.wb[S.sheet].rows[0]||[])[S.col]);S.hdr=!!f&&!/\d/.test(f);$('agHdr').checked=S.hdr;renderAll()};
 $('agHdr').onchange=function(){S.hdr=this.checked;renderAll()};
 $('agMode').onchange=function(){S.mode=this.value;S.userTab=false;renderAll()};
+$('agScope').onchange=function(){S.scope=this.value;S.userTab=false;renderAll()};
+$('agGsBtn').onclick=fetchSheet;
+$('agGsUrl').addEventListener('keydown',function(e){if(e.key==='Enter')fetchSheet()});
+try{var gsv=localStorage.getItem('agGsUrl');if(gsv)$('agGsUrl').value=gsv}catch(e){}
 $('agDl').onclick=download;
 $('agClear').onclick=function(){
   S.runId++;S.workers=0;S.prog={done:0,total:0};S.pdfErr='';
   S.wb=null;S.ag=null;S.dk={};S.dl=[];S.xlName='';S.pasteTxt='';S.pdfs=[];S.res=null;S.view='';S.refSel='';S.userTab=false;
   $('agXlIn').value='';$('agDirIn').value='';$('agFilesIn').value='';$('agPaste').value='';
-  $('agXlOpts').style.display='none';$('agXlAlert').innerHTML='';
+  $('agXlOpts').style.display='none';$('agXlAlert').innerHTML='';$('agGsMsg').innerHTML='';S.skipped=0;
   renderAll(true);
 };
 window.agAuditState=S; /* held in memory only */

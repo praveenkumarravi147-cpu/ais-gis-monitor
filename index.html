@@ -973,6 +973,7 @@ html.dark-mode #wsheet select.wsin{background-color:#16233a}
 <div class="ag-btns"><button type="button" class="btn" id="agClear">✕ Clear all</button><button type="button" class="btn primary" id="agDl" disabled>⇩ Download result (Excel)</button></div>
 </div>
 <div id="agResult"></div>
+<div id="agWrite"></div>
 </section>
 
 <section class="view" id="itfiling">
@@ -5236,6 +5237,11 @@ html.dark-mode #agaudit .ag-gs .ag-search{background:#16233a;color:#e6edf7;borde
 #agaudit .ag-stage small{display:block;word-break:break-all;opacity:.85}
 html.dark-mode #agaudit .ag-drill,html.dark-mode #agaudit .ag-stage{background:#13213a;border-color:#2c3e5c;color:#cfe0f7}
 html.dark-mode #agaudit .ag-stage.done{background:#10301f;border-color:#1f6b45;color:#b8ecd0}
+#agaudit .ag-wr input[type=text],#agaudit .ag-wr input[type=password]{padding:8px;border:1px solid var(--line);border-radius:8px;background:#fff;color:var(--ink);width:100%}
+#agaudit .ag-wr textarea{width:100%;font:12px/1.4 monospace;border:1px solid var(--line);border-radius:8px;padding:8px;background:#fff;color:var(--ink)}
+#agaudit .ag-wr label{display:flex;flex-direction:column;gap:4px;font-size:calc(12px*var(--fs,1));font-weight:700;color:var(--muted);flex:1 1 240px}
+#agaudit .ag-wr .ag-sel{margin:10px 0}
+html.dark-mode #agaudit .ag-wr input,html.dark-mode #agaudit .ag-wr textarea,html.dark-mode #agaudit .ag-wr{background:#16233a;color:#e6edf7;border-color:#2c3e5c}
 @media(max-width:900px){#agaudit .ag-grid{grid-template-columns:1fr}}
 </style>
 
@@ -5300,6 +5306,7 @@ function readSheet(ws){
 }
 async function loadExcel(file){
   if(!file)return false;
+  S.gsId='';
   var b;try{b=await file.arrayBuffer()}catch(e){$('agXlAlert').innerHTML='<div class="ag-alert">❌ Cannot read this file: '+esc(e.message||e)+'</div>';return false}
   return loadBook(b,file.name);
 }
@@ -5314,7 +5321,7 @@ function gsUrl(u){
 async function fetchSheet(){
   var url=($('agGsUrl').value||'').trim(),box=$('agGsMsg'),btn=$('agGsBtn');
   if(!url){box.innerHTML='<div class="ag-alert warn">Paste the Google Sheet link first.</div>';return}
-  var u=gsUrl(url);
+  var u=gsUrl(url),mid=/\/spreadsheets\/d\/(?!e\/)([\w-]+)/.exec(url);
   if(!u){box.innerHTML='<div class="ag-alert">❌ This is not a Google Sheets link. It should look like https://docs.google.com/spreadsheets/d/…</div>';return}
   btn.disabled=true;box.innerHTML='<div class="ag-alert info">⏳ Fetching Google Sheet…</div>';
   try{
@@ -5323,6 +5330,7 @@ async function fetchSheet(){
     var buf=await resp.arrayBuffer(),hd=new Uint8Array(buf.slice(0,2));
     if(!(hd[0]===0x50&&hd[1]===0x4B))throw new Error('NOTXLSX');
     var ok=await loadBook(buf,'Google Sheet');
+    S.gsId=ok&&mid?mid[1]:'';
     if(ok){
       try{localStorage.setItem('agGsUrl',url)}catch(e){}
       var t=new Date(),p2=function(n){return String(n).padStart(2,'0')};
@@ -5355,19 +5363,19 @@ async function loadBook(buf,name){
   }
 }
 function parseAG(wb,refNames){
-  var ag={refs:[],user:new Map(),tmap:new Map()};
+  var ag={refs:[],user:new Map(),urow:new Map(),absSheet:'',tmap:new Map()};
   /* ABSTRACT 2: district list + your own numbers */
   var an=wb.SheetNames.filter(function(n){return /^\s*abstract\s*2\s*$/i.test(n)})[0];
   S.dk={};S.dl=[];
   if(an){
-    var ab=readSheet(wb.Sheets[an]).rows,dist='';
+    var abd=readSheet(wb.Sheets[an]),ab=abd.rows,dist='';ag.absSheet=an;
     for(var i=2;i<ab.length;i++){
       var r=ab[i];if(cellText(r[1]))dist=cellText(r[1]).toUpperCase();
       if(!dist||dist==='PPO')continue;
       var m=/#\s*(\d+)/.exec(cellText(r[2]));if(!m)continue;
       if(S.dl.indexOf(dist)<0){S.dl.push(dist);S.dk[dkey(dist)]=dist}
       var v=[3,4,5,6,7].map(function(c){var t=cellText(r[c]);return t===''||isNaN(+t)?null:+t});
-      ag.user.set(dist+'|'+m[1],v);
+      ag.user.set(dist+'|'+m[1],v);ag.urow.set(dist+'|'+m[1],{row:abd.r0+i+1,col:abd.c0+4});
     }
     ag.hasAbs=true;
   }
@@ -5382,7 +5390,8 @@ function parseAG(wb,refNames){
     var nm=h.findIndex(function(x){return /pensioner[\s_]*name/.test(x)});
     var st=-1,bs=0;
     for(var c=0;c<d.ncol;c++){var cnt=0;for(var i=hr+1;i<d.rows.length;i++)if(/^\s*(submitted|pending)/i.test(cellText((d.rows[i]||[])[c])))cnt++;if(cnt>bs){bs=cnt;st=c}}
-    return {ref:rf,sheet:n.trim(),label:n.trim(),d:d,hr:hr,ppo:ppo,pid:pid,name:nm,dist:idx(['district','enrich_district','dt']),tr:idx(['enrich_treasury','enrich_treasuries','treasury']),stat:st,ents:[]};
+    if(st<0)st=h.findIndex(function(x){return /status/.test(x)});
+    return {ref:rf,raw:n,sheet:n.trim(),label:n.trim(),d:d,hr:hr,ppo:ppo,pid:pid,name:nm,dist:idx(['district','enrich_district','dt']),tr:idx(['enrich_treasury','enrich_treasuries','treasury']),stat:st,ents:[]};
   });
   /* treasury -> district dictionary learned from sheets that have both */
   var tc={};
@@ -5827,6 +5836,89 @@ function renderPreview(){
   h+='</tbody></table></div><div class="ag-cap">Total '+tot+' rows · '+totU+' unique PPO numbers (counted per reference). PDFs without a #n reference folder in their path: '+pd.filter(function(p){return !p.ref}).length+'.</div></div>';
   box.innerHTML=h;
 }
+/* ---------- write result back to the Google Sheet (through your own free Apps Script) ---------- */
+var WRITE_LBL={full:'SUBMITTED',pdonly:'PENDING- PPO COPY',bookonly:'PENDING- PAY DRAWN'};
+function nz(x){return String(x==null?'':x).toUpperCase().replace(/\s+/g,'')}
+function lblCat(t){t=nz(t);if(!t)return null;if(t.indexOf('SUBMITTED')===0)return 'S';if(t.indexOf('PENDING')>=0){if(t.indexOf('PPO')>=0)return 'PP';return 'PD'}return null}
+function buildPlan(){
+  var r=S.res,ag=S.ag,plan={cells:[],abs:[],manual:0,noStatus:[],same:0};
+  if(!r||!ag)return plan;
+  var lab=new Map();
+  r.rows.forEach(function(x){
+    if(!x.key||x.status==='reading')return;
+    var L=WRITE_LBL[x.status];
+    if(!L&&(x.status==='nopdf'||x.status==='idmiss')&&S.wNoPdf)L='PENDING- PAY DRAWN';
+    if(!L){if(x.status==='check'||x.status==='idok')plan.manual++;return}
+    var sh=ag.refs.filter(function(q){return q.ref===x.ref})[0];if(!sh)return;
+    if(sh.stat<0){if(plan.noStatus.indexOf(x.ref)<0)plan.noStatus.push(x.ref);return}
+    if(nz(x.user)===nz(L)){plan.same++;return}
+    var chk=null;
+    if(sh.ppo>=0&&x.raw)chk={col:sh.d.c0+sh.ppo+1,val:x.raw};else if(sh.pid>=0&&x.pid)chk={col:sh.d.c0+sh.pid+1,val:x.pid};
+    plan.cells.push({ref:x.ref,dist:x.dist,sheet:sh.raw||sh.label,row:x.row,col:sh.d.c0+sh.stat+1,value:L,old:x.user||'',ppo:x.raw||('ID '+x.pid),name:x.name||'',chk:chk});
+    lab.set(x.ref+'|'+x.row,L);
+  });
+  var touched={};plan.cells.forEach(function(c){if(c.dist)touched[c.dist+'|'+c.ref]=1});
+  Object.keys(touched).forEach(function(k){
+    var pr=k.split('|'),ur=ag.urow.get(k),old=ag.user.get(k);if(!ur)return;
+    var sh=ag.refs.filter(function(q){return q.ref===pr[1]})[0],n=0,pd=0,po=0,pdp=0,pop=0;
+    sh.ents.forEach(function(e){
+      if(e.dist0!==pr[0])return;n++;
+      var t=lab.get(e.ref+'|'+e.row);if(t==null)t=e.status;var c=lblCat(t);
+      if(c==='S'){pd++;po++}else if(c==='PP'){pd++;pop++}else if(c==='PD'){pdp++;pop++}
+    });
+    var nv=[n,pd,po,pdp,pop];
+    if(old&&nv.every(function(v,i){return (old[i]==null?0:old[i])===v}))return;
+    plan.abs.push({dist:pr[0],ref:pr[1],sheet:ag.absSheet,row:ur.row,col:ur.col,values:nv,old:old});
+  });
+  return plan;
+}
+var AS_CODE=['var SECRET = "CHANGE-THIS-SECRET";','function doPost(e) {','  var out = {ok:false};','  try {','    var d = JSON.parse(e.postData.contents);','    if (d.key !== SECRET) throw new Error("Wrong key");','    var ss = SpreadsheetApp.getActiveSpreadsheet();','    if (d.id && d.id !== ss.getId()) throw new Error("This script is not in the expected Google Sheet");','    var lock = LockService.getScriptLock(); lock.waitLock(20000);','    var done = 0, skipped = [];','    (d.cells || []).forEach(function(c) {','      var sh = ss.getSheetByName(c.sheet);','      if (!sh) { skipped.push(c.sheet + " not found"); return; }','      if (c.chk) {','        var cur = String(sh.getRange(c.row, c.chk.col).getDisplayValue()).toUpperCase().replace(/\\s+/g, "");','        if (cur !== String(c.chk.val).toUpperCase().replace(/\\s+/g, "")) { skipped.push(c.sheet + " row " + c.row + " has changed - not updated"); return; }','      }','      sh.getRange(c.row, c.col).setValue(c.value); done++;','    });','    (d.abstract || []).forEach(function(a) {','      var sh = ss.getSheetByName(a.sheet);','      if (!sh) { skipped.push(a.sheet + " not found"); return; }','      a.values.forEach(function(v, i) {','        var cell = sh.getRange(a.row, a.col + i);','        if (cell.getFormula()) { skipped.push(a.sheet + " row " + a.row + " has a formula - left as is"); return; }','        cell.setValue(v); done++;','      });','    });','    SpreadsheetApp.flush(); lock.releaseLock();','    out = {ok:true, written:done, skipped:skipped};','  } catch (err) { out = {ok:false, error:String(err)}; }','  return ContentService.createTextOutput(JSON.stringify(out)).setMimeType(ContentService.MimeType.JSON);','}'].join('\n');
+function drawWrite(){
+  var el=$('agWrite');if(!el)return;
+  var can=typeof canEditData==='function'?canEditData():true;
+  if(!S.gsId||!S.ag||!S.res||!can||S.workers>0||S.res.pending>0){S.wSig='';el.innerHTML='';return}
+  var pl=buildPlan(),sig=pl.cells.map(function(c){return c.ref+'|'+c.row+'|'+c.value}).join(';')+'#'+pl.abs.map(function(a){return a.dist+a.ref+a.values.join(',')}).join(';')+'#'+pl.manual+'#'+(S.wNoPdf?1:0)+'#'+pl.noStatus.join(',');
+  S.plan=pl;if(sig===S.wSig&&el.innerHTML)return;S.wSig=sig;
+  var cnt={};pl.cells.forEach(function(c){cnt[c.value]=(cnt[c.value]||0)+1});
+  var h='<div class="ag-card ag-wr"><h3><span class="ag-step">3</span> Update the Google Sheet with this result</h3>';
+  h+='<div class="ag-cap">Only pensioners that have a PDF in what you dragged are changed. Their <b>status column</b> in the reference sheet and the <b>ABSTRACT 2</b> numbers of that district are updated. Nothing is written until you press the button.</div>';
+  h+='<label class="ag-chk" style="flex-direction:row;gap:6px;font-weight:600"><input type="checkbox" id="agWNo"'+(S.wNoPdf?' checked':'')+'> Also mark pensioners with <b>no PDF</b> as “PENDING- PAY DRAWN”</label>';
+  if(pl.noStatus.length)h+='<div class="ag-alert warn">⚠ No status column found in reference '+pl.noStatus.map(function(x){return '#'+x}).join(', #')+' — those rows are not updated.</div>';
+  if(pl.manual)h+='<div class="ag-alert info">ℹ '+pl.manual+' row(s) need a manual check (unclear PDF, or found only by Pensioner ID) — not changed.</div>';
+  if(!pl.cells.length)h+='<div class="ag-alert ok">✔ Nothing to change — the sheet already shows the same status for all checked pensioners'+(pl.same?' ('+pl.same+' rows)':'')+'.</div>';
+  else{
+    h+='<div class="ag-alert info"><b>'+pl.cells.length+'</b> status cell(s) will change: '+Object.keys(cnt).map(function(k){return '<b>'+cnt[k]+'</b> → '+esc(k)}).join(' · ')+(pl.abs.length?' · <b>'+pl.abs.length+'</b> ABSTRACT 2 district row(s)':'')+(pl.same?' · '+pl.same+' already same':'')+'</div>';
+    h+='<div class="ag-tw"><table><thead><tr><th>Ref</th><th>Sheet row</th><th>PPO / ID</th><th>Name</th><th>Now in sheet</th><th>Will become</th></tr></thead><tbody>'+pl.cells.slice(0,300).map(function(c){return '<tr><td>#'+esc(c.ref)+'</td><td>'+c.row+'</td><td><b>'+esc(c.ppo)+'</b></td><td>'+esc(c.name)+'</td><td>'+(esc(c.old)||'<span class="ag-cap">blank</span>')+'</td><td><b>'+esc(c.value)+'</b></td></tr>'}).join('')+'</tbody></table></div>'+(pl.cells.length>300?'<div class="ag-cap">Showing first 300 of '+pl.cells.length+'.</div>':'');
+    if(pl.abs.length)h+='<div class="ag-tw" style="margin-top:10px"><table><thead><tr><th>ABSTRACT 2 — district</th><th>Ref</th><th>Now (count / PD✔ / PPO✔ / PD pend / PPO pend)</th><th>Will become</th></tr></thead><tbody>'+pl.abs.map(function(a){return '<tr><td><b>'+esc(a.dist)+'</b></td><td>#'+esc(a.ref)+'</td><td>'+(a.old?a.old.map(function(n){return n==null?'–':n}).join(' / '):'–')+'</td><td><b>'+a.values.join(' / ')+'</b></td></tr>'}).join('')+'</tbody></table></div>';
+    h+='<div class="ag-sel"><label>Apps Script web app URL<input type="text" id="agWUrl" value="'+esc(S.wUrl||'')+'" placeholder="https://script.google.com/macros/s/…/exec" autocomplete="off"></label><label>Secret key<input type="password" id="agWKey" value="'+esc(S.wKey||'')+'" autocomplete="off"></label></div>';
+    h+='<div class="ag-btns"><button type="button" class="btn primary" id="agWGo">✎ Write to Google Sheet</button></div>';
+  }
+  h+='<div id="agWMsg"></div>';
+  h+='<details class="ag-alt"><summary>One-time setup (free): create the Apps Script that lets this page write to your sheet</summary><ol class="ag-cap"><li>Open your Google Sheet → <b>Extensions → Apps Script</b>.</li><li>Delete the sample code, paste the code below, and change <b>CHANGE-THIS-SECRET</b> to your own secret word.</li><li><b>Deploy → New deployment → Web app</b>: Execute as <b>Me</b>, Who has access <b>Anyone</b> → Deploy → allow permissions.</li><li>Copy the <b>Web app URL</b> here, with the same secret word. After changing the code, use Deploy → Manage deployments → Edit → New version.</li></ol><textarea id="agWCode" rows="10" readonly>'+esc(AS_CODE)+'</textarea><div class="ag-btns" style="margin-top:6px"><button type="button" class="btn" id="agWCopy">⧉ Copy code</button></div></details></div>';
+  el.innerHTML=h;
+}
+async function writeSheet(){
+  var pl=S.plan,box=$('agWMsg'),url=($('agWUrl').value||'').trim(),key=$('agWKey').value||'';
+  if(!pl||!pl.cells.length)return;
+  if(!/^https:\/\/script\.google\.com\//.test(url)){box.innerHTML='<div class="ag-alert warn">Paste the Apps Script <b>Web app URL</b> (starts with https://script.google.com/) and your secret key.</div>';return}
+  if(!key){box.innerHTML='<div class="ag-alert warn">Enter the secret key.</div>';return}
+  if(!confirm('Write '+pl.cells.length+' status cell(s) and '+pl.abs.length+' ABSTRACT 2 row(s) to your Google Sheet?'))return;
+  S.wUrl=url;S.wKey=key;try{localStorage.setItem('agWUrl',url);localStorage.setItem('agWKey',key)}catch(e){}
+  var body=JSON.stringify({key:key,id:S.gsId,cells:pl.cells.map(function(c){return {sheet:c.sheet,row:c.row,col:c.col,value:c.value,chk:c.chk}}),abstract:pl.abs.map(function(a){return {sheet:a.sheet,row:a.row,col:a.col,values:a.values}})});
+  var go=$('agWGo');go.disabled=true;box.innerHTML='<div class="ag-alert info">⏳ Writing to Google Sheet…</div>';
+  var hdr={'Content-Type':'text/plain;charset=utf-8'};
+  try{
+    var resp=await fetch(url,{method:'POST',headers:hdr,body:body,redirect:'follow'}),j=await resp.json();
+    if(!j.ok)throw new Error(j.error||'Script refused');
+    box.innerHTML='<div class="ag-alert ok">✔ Google Sheet updated — <b>'+j.written+'</b> cell(s) written.'+((j.skipped||[]).length?'<ul>'+j.skipped.map(function(x){return '<li>'+esc(x)+'</li>'}).join('')+'</ul>':'')+' Press <b>Fetch from Google Sheet</b> again to reload and confirm.</div>';
+  }catch(e){
+    var m=(e&&e.message)||String(e);
+    if(/Wrong key|not in the expected|refused/.test(m)){box.innerHTML='<div class="ag-alert">❌ '+esc(m)+'</div>';go.disabled=false;return}
+    try{await fetch(url,{method:'POST',mode:'no-cors',headers:hdr,body:body});box.innerHTML='<div class="ag-alert warn">The data was sent, but the browser could not read the reply. Press <b>Fetch from Google Sheet</b> again to confirm the sheet changed. If it did not, check the web app URL, “Who has access: Anyone” and the secret key.</div>'}
+    catch(e2){box.innerHTML='<div class="ag-alert">❌ Could not reach the Apps Script URL: '+esc((e2&&e2.message)||e2)+'</div>'}
+  }
+  go.disabled=false;
+}
 function drawStage(){
   var el=$('agStage');if(!el)return;var st=S.st;
   if(!st||!st.phase){el.innerHTML='';return}
@@ -5853,7 +5945,7 @@ function drawStage(){
   if(!fin)st.t1=0;
   el.innerHTML='<div class="ag-stage'+(fin?' done':'')+'">'+h+'</div>';
 }
-function renderAll(a,b){renderAll0(a,b);drawStage()}
+function renderAll(a,b){renderAll0(a,b);drawStage();drawWrite()}
 function renderAll0(noCompute,keepSearch){
   var sv=keepSearch&&$('agSearch')?$('agSearch').value:'';
   var AG=agActive(),ents=hasSource()?sourceEntries():null;
@@ -6062,6 +6154,10 @@ $('agSheet').onchange=function(){S.sheet=this.value;autoColumn();renderAll()};
 $('agCol').onchange=function(){S.col=+this.value;var f=cellText((S.wb[S.sheet].rows[0]||[])[S.col]);S.hdr=!!f&&!/\d/.test(f);$('agHdr').checked=S.hdr;renderAll()};
 $('agHdr').onchange=function(){S.hdr=this.checked;renderAll()};
 $('agMode').onchange=function(){S.mode=this.value;S.userTab=false;renderAll()};
+try{S.wUrl=localStorage.getItem('agWUrl')||'';S.wKey=localStorage.getItem('agWKey')||''}catch(e){}
+$('agWrite').addEventListener('click',function(e){var id=e.target&&e.target.id;if(id==='agWGo')writeSheet();else if(id==='agWCopy'){var t=$('agWCode');t.select();try{document.execCommand('copy')}catch(x){}}});
+$('agWrite').addEventListener('change',function(e){if(e.target.id==='agWNo'){S.wNoPdf=e.target.checked;S.wSig='';drawWrite()}});
+$('agWrite').addEventListener('input',function(e){if(e.target.id==='agWUrl')S.wUrl=e.target.value;if(e.target.id==='agWKey')S.wKey=e.target.value});
 $('agScope').onchange=function(){S.scope=this.value;S.userTab=false;renderAll()};
 $('agGsBtn').onclick=fetchSheet;
 $('agGsUrl').addEventListener('keydown',function(e){if(e.key==='Enter')fetchSheet()});
@@ -6069,7 +6165,7 @@ try{var gsv=localStorage.getItem('agGsUrl');if(gsv)$('agGsUrl').value=gsv}catch(
 $('agDl').onclick=download;
 $('agClear').onclick=function(){
   S.runId++;S.workers=0;S.prog={done:0,total:0};S.pdfErr='';
-  S.st=null;S.drill=null;S.wb=null;S.ag=null;S.dk={};S.dl=[];S.xlName='';S.pasteTxt='';S.pdfs=[];S.res=null;S.view='';S.refSel='';S.userTab=false;
+  S.st=null;S.drill=null;S.wSig='';S.wb=null;S.ag=null;S.dk={};S.dl=[];S.xlName='';S.pasteTxt='';S.pdfs=[];S.res=null;S.view='';S.refSel='';S.userTab=false;
   $('agXlIn').value='';$('agDirIn').value='';$('agFilesIn').value='';$('agPaste').value='';
   $('agXlOpts').style.display='none';$('agXlAlert').innerHTML='';$('agGsMsg').innerHTML='';S.skipped=0;
   renderAll(true);

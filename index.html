@@ -1568,7 +1568,9 @@ function go(v){if(!canEditData()&&['master','upload','review','backup','users','
 document.querySelectorAll('.nav button').forEach(b=>{if(b.dataset.view)b.onclick=()=>{if(b.dataset.itab&&window.itfSetTab)window.itfSetTab(b.dataset.itab);go(b.dataset.view)}});
 function norm(s){return String(s??'').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/\([^)]*\)/g,' ').replace(/\b(dr|thiru|tmt|selvi|shri|sri|smt|mr|mrs|ms|miss|kumari)\b/g,' ').replace(/[^a-z0-9]/g,' ').replace(/\s+/g,' ').trim()}
 function core(s){return norm(s).split(' ').filter(t=>t.length>1).join(' ')}
-function sim(a,b){a=core(a);b=core(b);if(!a||!b)return 0;if(a===b)return 100;let A=a.split(' '),B=b.split(' '),common=A.filter(x=>B.includes(x)).length;let tok=200*common/(A.length+B.length);let x=a,y=b;if(x.length>y.length)[x,y]=[y,x];let p=Array.from({length:x.length+1},(_,i)=>i);for(let j=1;j<=y.length;j++){let c=[j];for(let i=1;i<=x.length;i++)c[i]=Math.min(c[i-1]+1,p[i]+1,p[i-1]+(x[i-1]===y[j-1]?0:1));p=c}return Math.max(tok,100*(1-p[x.length]/Math.max(a.length,b.length)))}
+function initOk(a,b){const ta=norm(a).split(' ').filter(Boolean),tb=norm(b).split(' ').filter(Boolean),fl=x=>x.map(t=>t[0]),bad=(x,y)=>x.filter(t=>t.length===1).some(i=>!fl(y).includes(i))&&y.some(t=>!x.includes(t));return !(bad(ta,tb)||bad(tb,ta))}
+function sim(a,b){const v=sim0(a,b);return initOk(a,b)?v:Math.min(v,65)}
+function sim0(a,b){a=core(a);b=core(b);if(!a||!b)return 0;if(a===b)return 100;let A=a.split(' '),B=b.split(' '),common=A.filter(x=>B.includes(x)).length;let tok=200*common/(A.length+B.length);let x=a,y=b;if(x.length>y.length)[x,y]=[y,x];let p=Array.from({length:x.length+1},(_,i)=>i);for(let j=1;j<=y.length;j++){let c=[j];for(let i=1;i<=x.length;i++)c[i]=Math.min(c[i-1]+1,p[i]+1,p[i-1]+(x[i-1]===y[j-1]?0:1));p=c}return Math.max(tok,100*(1-p[x.length]/Math.max(a.length,b.length)))}
 function idNorm(v){return String(v??'').toLowerCase().replace(/[^a-z0-9]/g,'')}
 function readRows(file){return file.arrayBuffer().then(buf=>{let wb=XLSX.read(buf,{type:'array',cellDates:true});return XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]],{header:1,defval:'',raw:false})})}
 function findHeader(rows){for(let i=0;i<Math.min(20,rows.length);i++){let h=rows[i].map(norm);if(h.some(x=>x==='name'||x.includes('officer name')||x.includes('name of the ais officer'))&&(h.some(x=>x.includes('service')||x.includes('gpf')||x.includes('ifhrms')||x.includes('ias id'))))return {i,h:rows[i].map(x=>String(x??''))}}throw Error('Header row not found. The workbook must contain a Name column and officer details.')}
@@ -1630,7 +1632,7 @@ function deleteMaster(service){
 }
 
 ['ias','ips','ifs'].forEach(s=>$(s+'File').onchange=e=>$(s+'Name').textContent=e.target.files[0]?.name||'No file selected');
-function parseMonths(v){if(v instanceof Date&&!isNaN(v))return [v.getFullYear()+'-'+String(v.getMonth()+1).padStart(2,'0')];let s=String(v??'').trim();if(!s)return [];let out=[];let re=/(Jan(?:uary)?|Feb(?:ruary)?|Mar(?:ch)?|Apr(?:il)?|May|Jun(?:e)?|Jul(?:y)?|Aug(?:ust)?|Sep(?:tember)?|Oct(?:ober)?|Nov(?:ember)?|Dec(?:ember)?)\s*[-\/ ]?\s*(20\d{2}|\d{2})/ig;let m;while((m=re.exec(s))){let mm=['jan','feb','mar','apr','may','jun','jul','aug','sep','oct','nov','dec'].findIndex(x=>m[1].toLowerCase().startsWith(x))+1;let yy=Number(m[2]);if(yy<100)yy+=2000;out.push(yy+'-'+String(mm).padStart(2,'0'))}if(!out.length){let d=new Date(s);if(!isNaN(d)&&(/[0-9]{4}/.test(s)||/[0-9]{1,2}[\/.-][0-9]{1,2}[\/.-][0-9]{2,4}/.test(s)))out.push(d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0'))}return [...new Set(out)]}
+function parseMonths(v){if(v instanceof Date&&!isNaN(v))return [v.getFullYear()+'-'+String(v.getMonth()+1).padStart(2,'0')];let s=String(v??'').trim();if(!s)return [];let out=[];let re=/(Jan(?:uary)?|Feb(?:ruary)?|Mar(?:ch)?|Apr(?:il)?|May|Jun(?:e)?|Jul(?:y)?|Aug(?:ust)?|Sep(?:tember)?|Oct(?:ober)?|Nov(?:ember)?|Dec(?:ember)?)\s*[-\/ ]?\s*(20\d{2}|\d{2})/ig;let m;while((m=re.exec(s))){let mm=['jan','feb','mar','apr','may','jun','jul','aug','sep','oct','nov','dec'].findIndex(x=>m[1].toLowerCase().startsWith(x))+1;let yy=Number(m[2]);if(yy<100)yy+=2000;out.push(yy+'-'+String(mm).padStart(2,'0'))}if(!out.length){let q;if(q=/^(\d{1,2})[\/.\-](\d{1,2})[\/.\-](\d{2}|\d{4})$/.exec(s)){let mo=+q[2],yy=+q[3];if(yy<100)yy+=2000;if(mo>=1&&mo<=12)out.push(yy+'-'+String(mo).padStart(2,'0'))}else if(q=/^(\d{4})-(\d{2})(?:-\d{2})?$/.exec(s)){out.push(q[1]+'-'+q[2])}}if(!out.length){let d=new Date(s);if(!isNaN(d)&&(/[0-9]{4}/.test(s)||/[0-9]{1,2}[\/.-][0-9]{1,2}[\/.-][0-9]{2,4}/.test(s)))out.push(d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0'))}return [...new Set(out)]}
 function pickVal(h,r,keys){let j=ix(h,keys);return j>=0?String(r[j]??''):''}
 function subsHeaderScore(v,kind){
   const n=norm(v),has=(...w)=>w.some(x=>n.includes(norm(x)));
@@ -5016,7 +5018,7 @@ function calc(inp){
     B20:B11,C20:'0 years x '+p2(M)+' months x Rs.36',D20,
     C21:'Total ('+(n0+mid+M)+' months x Rs.36)',D21,
     B22:benLabel(inp.benMonth),D22:unit,D23,D24,
-    A25:'(Rs.'+f0(D24)+'/- (Rupees '+inWords(D24)+' Only)'
+    A25:'(Rs.'+f0(D24)+'/- (Rupees '+inWords(D24)+' Only))'
   };
   return {ok:true,c};
 }
@@ -5112,13 +5114,13 @@ function buildDocx(c){
     wCell(W2,['','0 years  x  '+p2(c.n0)+' months x Rs.36\t=  '+f0(c.D9)+'/-',yrs(120,c.D10),'(  '+c.mid+' months  )','0 years  x  '+p2(c.M)+' months x Rs.120\t=  '+f0(c.D11)+'/-',dash,c.C12+'\t'+f0(c.D12)+'/-'],{tab:TAB})+'</w:tr>');
   // 6
   rows.push('<w:tr><w:trPr><w:cantSplit/></w:trPr>'+wCell(W1,['6. For Savings Fund','70% of Rs.120/-      =    Rs.84/-',c.B14,'',c.B15,'',''])+
-    wCell(W2,['','',yrs(84,c.D14),'('+c.mid+' Months)','0 years  x  '+p2(c.M)+' months x Rs.84\t=  '+f0(c.D15)+'/-',dash,(c.mid+c.M)+' months x Rs.84\t'+f0(c.D16)+'/-'],{tab:TAB})+'</w:tr>');
+    wCell(W2,['','',yrs(84,c.D14),'('+c.mid+' Months)','0 years  x  '+p2(c.M)+' months x Rs.84\t=  '+f0(c.D15)+'/-',dash,c.C16+'\t'+f0(c.D16)+'/-'],{tab:TAB})+'</w:tr>');
   // 7
   rows.push('<w:tr><w:trPr><w:cantSplit/></w:trPr>'+wCell(W1,['7. For Insurance Fund','30% of Rs.120/-      =    Rs.36/-',c.B18,c.B19,'',c.B20,'',''])+
     wCell(W2,['','','0 years  x  '+p2(c.n0)+' months x Rs.36\t=  '+f0(c.D18)+'/-',yrs(36,c.D19),'(  '+c.mid+' months  )','0 years  x  '+p2(c.M)+' months x Rs.36\t=  '+f0(c.D20)+'/-',dash,c.C21+'\t'+f0(c.D21)+'/-'],{tab:TAB})+'</w:tr>');
-  row([c.B22.replace('benefits per unit (','benefits per unit  (').replace('As per','8. As per')],['Rs.'+c.D22],{jc:'center',mid:1,after:0});
-  const words=c.A25.replace(/^\(Rs\.([\d,]+)\/- \(Rupees /,'(Rs.$1/- Rupees ').replace(/\)$/,'');
-  row(['9. Sanction of fund eligible for Payment (Rs.120/15)  =  8 units'],['Rs.'+c.D22+' x 8 = '+c.D23.toFixed(2)+'/-','Rs.'+f0(c.D24)+'/-(Rounded off)'],{b:1,jc:'center',mid:1});
+  row([c.B22.replace('benefits per unit (','benefits per unit  (').replace('As per','8. As per')],['Rs.'+(+c.D22).toFixed(2)],{jc:'center',mid:1,after:0});
+  const words=c.A25.replace(/^\(Rs\.([\d,]+)\/- \(Rupees /,'(Rs.$1/- Rupees ').replace(/\)\)$/,'');
+  row(['9. Sanction of fund eligible for Payment (Rs.120/15)  =  8 units'],['Rs.'+(+c.D22).toFixed(2)+' x 8 = '+c.D23.toFixed(2)+'/-','Rs.'+f0(c.D24)+'/-(Rounded off)'],{b:1,jc:'center',mid:1});
   rows.push('<w:tr><w:trPr><w:cantSplit/></w:trPr>'+wCell(W1+W2,[words+')'],{b:1,jc:'center',mid:1,span:2,after:0})+'</w:tr>');
   const body=
     wPara('WORKING SHEET FOR THE SETTLEMENT OF SAVINGS-CUM-INSURANCE FUND',{b:1,sz:22,jc:'center',after:0})+

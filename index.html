@@ -728,6 +728,11 @@ html.dark-mode .authbar .authstatus{background:#203249;border-color:#3b4e65;colo
 .wstbl td{border:1px solid #333;padding:5px 8px;vertical-align:middle}.wstbl .wa{width:34px;text-align:center}.wstbl .wd{text-align:right;width:130px;white-space:nowrap}
 .wstbl .wt{font-weight:700;text-align:center;padding:10px}.wstbl .wb{font-weight:700}.wstbl .wr{text-align:right}.wstbl .wc{text-align:center}
 .wstbl .win{background:#ffffcc}.wstbl .wauto{background:#f0f0f0}.wstbl .wcenter{height:34px}
+/* Working sheet: always paper-style (white cells, dark text) so dark-mode row striping never hides text */
+.wstbl td{background:#fff;color:#102b46}.wstbl .win{background:#ffffcc}.wstbl .wauto{background:#f0f0f0}
+html.dark-mode .wstbl,html.dark-mode .wstbl tbody,html.dark-mode .wstbl tr,html.dark-mode .wstbl tbody tr:nth-child(even),html.dark-mode .wstbl tbody tr:nth-child(odd),html.dark-mode .wstbl tbody tr:hover{background:#fff;color:#102b46}
+html.dark-mode .wstbl td{background:#fff;color:#102b46;border-color:#333!important}
+html.dark-mode .wstbl td.win{background:#ffffcc;color:#102b46}html.dark-mode .wstbl td.wauto{background:#f0f0f0;color:#102b46}
 
 /* Working sheet — premium inputs */
 #wsheet .wsform{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:18px 16px;margin-top:6px}

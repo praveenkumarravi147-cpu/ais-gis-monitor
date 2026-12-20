@@ -4225,6 +4225,7 @@ function perBar(){return '<div class="prf" style="justify-content:flex-end;margi
 var TYPES=['FILE','LINK FILE','PDL'],STAT=['Active file','Closed file','NA'];
 var HEAD=['S.NO','TAPAL RECEIVED DATE','TAPAL NUMBER','SUBJECT','CATEGORY','FILE / LINK FILE / PDL','SOURCE TAPAL NO. (IF LINKED)','ACTION DATE','NEXT ACTION DATE','STATUS','CLOSED DATE'];
 function key(v){return String(v==null?'':v).toUpperCase().replace(/[^A-Z0-9]/g,'')}
+function dkey(v){return String(v==null?'':v).toUpperCase().replace(/\s+/g,'').replace(/[\\.\-]/g,'/').replace(/[^A-Z0-9\/]/g,'')}
 function pick(list,v){return list.filter(function(x){return key(x)===key(v)})[0]||''}
 function subj(v){var s=String(v==null?'':v).trim();return /^(137|275)(\.0)?$/.test(s)?'PDL '+parseInt(s,10):s}
 /* old-style sheet: loans are always left out; K1 keeps only AISGIS, SGSP, PDL 137, PDL 275 */
@@ -4258,7 +4259,7 @@ function plus30(d){if(!d)return '';var p=d.split('-');return ymd(new Date(+p[0],
 function older3(d){return !!d&&d<=ymd(addM(new Date(),-3))}
 /* one file = all tapals having the same file number; the latest tapal decides its status */
 function files(k){var m={};allRows(k).slice().sort(function(a,b){return a.date.localeCompare(b.date)}).forEach(function(r){var key=r.link||r.no,f=m[key]||(m[key]={no:key,date:r.date,subject:r.subject,cat:r.cat,count:0,action:'',next:''});f.count++;f.status=r.status;if(r.action&&r.action>=f.action){f.action=r.action;f.next=plus30(r.action)}});return Object.keys(m).map(function(x){return m[x]})}
-function active(k){return files(k).filter(function(f){return f.status!=='Closed file'&&f.status!=='NA'})}
+function active(k){return files(k).filter(function(f){return f.status==='Active file'})}
 /* FILES / ARREAR / CLOSED: only tapal entries marked FILE, using that entry's own status */
 function fileNo(r,k){return !r.no?'':!r.date?r.no:r.no.indexOf('/')>-1?r.no:r.no+'/'+k+'/'+r.date.slice(0,4)}
 function seatFiles(k,tab){return allRows(k).filter(function(r){if(r.type!=='FILE')return false;var closed=r.status==='Closed file',act=r.status==='Active file';return tab==='closed'?closed:act&&(tab!=='arrear'||older3(r.date))}).sort(function(a,b){return a.date.localeCompare(b.date)})}
@@ -4336,9 +4337,9 @@ function drawTabs(){var rem=S.seat==='REM',sp=g('prSub'),mn=g('prMenu');
  sp.innerHTML=main.map(function(t){return '<button type="button" data-sub="'+t[0]+'" class="'+(S.tab===t[0]?'active':'')+'">'+t[1]+'</button>'}).join('')+'<button type="button" data-mm class="'+((inMore||S.mm)?'active':'')+'" title="More tabs" aria-label="More tabs">More'+(nb?' <span style="color:#c0392b">⚠</span>':'')+(S.mm?' ▴':' ▾')+'</button>';
  mn.innerHTML=S.mm?'<div class="prtabs">'+more.map(function(t){return '<button type="button" data-sub="'+t[0]+'" class="'+(S.tab===t[0]?'active':'')+'">'+t[1]+'</button>'}).join('')+'</div>':''}
 /* double entry = same tapal number (ignoring spaces/symbols/case) in the same year, same seat */
-function dupMap(k){var g={},o={};rows(k).forEach(function(r){if(!r.no)return;var x=key(r.no)+'|'+r.date.slice(0,4);(g[x]||(g[x]=[])).push(r)});
+function dupMap(k){var g={},o={};rows(k).forEach(function(r){if(!r.no)return;var x=dkey(r.no)+'|'+r.date.slice(0,4);(g[x]||(g[x]=[])).push(r)});
  Object.keys(g).forEach(function(x){var a=g[x];if(a.length>1){var same=a.every(function(r){return r.date===a[0].date});a.forEach(function(r){o[r.id]='DOUBLE x'+a.length+(same?' (same date)':'')})}});return o}
-function xlist(k){var D=dupMap(k),g={};rows(k).forEach(function(r){if(D[r.id])(g[key(r.no)+'|'+r.date.slice(0,4)]||(g[key(r.no)+'|'+r.date.slice(0,4)]=[])).push(r)});return Object.keys(g).map(function(x){return g[x]})}
+function xlist(k){var D=dupMap(k),g={};rows(k).forEach(function(r){if(D[r.id])(g[dkey(r.no)+'|'+r.date.slice(0,4)]||(g[dkey(r.no)+'|'+r.date.slice(0,4)]=[])).push(r)});return Object.keys(g).map(function(x){return g[x]})}
 function crossHTML(k){var X=xlist(k),n=0,b=[];X.forEach(function(a,i){a.forEach(function(r){n++;b.push([i+1,fd(r.date),'<b>'+E(r.no)+'</b>',wrap(r.subject),E(r.cat),E(r.type),E(r.status),can()&&!locked(S.seat)?'<button type="button" class="btn" data-del="'+r.id+'">✕</button>':''])})});
  if(!X.length)return '<div class="notice info">✓ No double entries in '+k+' ('+rows(k).length+' tapal entries checked).</div><p class="small">Double entry = the same tapal number entered more than once in the same year.</p>';
  return '<div class="notice warn">⚠ '+X.length+' tapal numbers are entered more than once ('+n+' entries). Check and delete the extra entry.</div>'+table(['GROUP','RECEIVED DATE','TAPAL NUMBER','SUBJECT','CATEGORY','FILE TYPE','STATUS',''],b)}
@@ -4696,7 +4697,7 @@ function ymd(d){return d.getFullYear()+'-'+p2(d.getMonth()+1)+'-'+p2(d.getDate()
 function eom(L,n){return ymd(new Date(L.getFullYear(),L.getMonth()-n+1,0))}
 function fd(d){return d?d.split('-').reverse().join('-'):''}
 function bucket(ds,L){return ds<=eom(L,12)?'y1':ds<=eom(L,6)?'m6':ds<=eom(L,3)?'m3':'b3'}
-function seat(k){var t=(typeof db!=='undefined'&&db.tapal)?db.tapal:null;return t?(t[k]||[]).concat(t[k+'@2027-28']||[]):[]}
+function seat(k){var t=(typeof db!=='undefined'&&db.tapal)?db.tapal:null;if(!t)return [];var a=(t[k]||[]).slice();Object.keys(t).forEach(function(x){if(x.indexOf(k+'@')===0&&Array.isArray(t[x]))a=a.concat(t[x])});return a}
 function card(k){
  var r=seat(k),L=new Date(),L2=new Date(L.getFullYear(),L.getMonth()+1,0),A=ymd(L2),o={y1:0,m6:0,m3:0,b3:0},act=0,clo=0,files=0;
  r.forEach(function(x){if(x.type!=='FILE')return;files++;if(x.status==='Closed file')clo++;

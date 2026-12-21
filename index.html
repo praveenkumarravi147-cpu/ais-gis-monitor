@@ -938,7 +938,7 @@ html.dark-mode #wsheet select.wsin{background-color:#16233a}
 
 <section class="view" id="agaudit">
 <div class="ag-note">🔒 <b>Temporary check only.</b> The Google Sheet is only <b>read</b> (never changed) and your PDFs are read inside your browser only — nothing is uploaded or saved to the cloud. Refresh the page or press <b>Clear all</b> and everything is gone.</div>
-<div class="ag-note ag-how"><b>How it checks:</b> (1) The PPO number is the <b>first word of the PDF file name</b> (e.g. <i>A11138 DT COIMBATORE.pdf</i>). (2) If two PDFs have the same PPO number, the <b>smaller file = Pay Drawn</b> and the <b>larger file = PPO copy</b> — then both are opened to confirm. (3) Inside each PDF every page is read: a readable page that contains the PPO number is <b>Pay Drawn</b>; a page with no readable text (scanned image) is the <b>PPO copy</b>. One PDF may hold both (merged) — each page is judged separately. (4) If a sheet row has <b>no PPO number</b>, its <b>Pensioner ID</b> is searched inside the Pay Drawn pages of the PDFs of that reference / district. (5) Reference (#1, #2…) and district are read from the folder names.</div>
+<div class="ag-note ag-how"><b>How it checks:</b> (1) The PPO number is searched in the <b>whole PDF file name</b> (e.g. <i>A11138 DT COIMBATORE.pdf</i>, <i>DH-TF46275.pdf</i>, <i>PAYDRAWN-TF46275.pdf</i>). (2) If two PDFs have the same PPO number, the <b>smaller file = Pay Drawn</b> and the <b>larger file = PPO copy</b> — then both are opened to confirm. (3) Inside each PDF every page is read: a readable page that contains the PPO number is <b>Pay Drawn</b>; a page with no readable text (scanned image) is the <b>PPO copy</b>. One PDF may hold both (merged) — each page is judged separately. (4) If a sheet row has <b>no PPO number</b>, its <b>Pensioner ID</b> is searched inside the Pay Drawn pages of the PDFs of that reference / district. (5) Reference (#1, #2…) and district are read from the folder names.</div>
 <div class="ag-grid">
 <div class="ag-card">
 <h3><span class="ag-step">1</span> PPO numbers (source list)</h3>
@@ -974,7 +974,7 @@ html.dark-mode #wsheet select.wsin{background-color:#16233a}
 <div id="agPrev"></div>
 <div class="ag-card ag-bar">
 <label>Check scope<select id="agScope"><option value="dragged">Only the reference / district folders I dragged</option><option value="all">Whole Google Sheet (all references)</option></select></label>
-<label>Match file name by<select id="agMode"><option value="first">First word of file name = PPO number (e.g. A11138 DT COIMBATORE)</option><option value="exact">Whole file name = PPO number</option><option value="num">Numbers only (ignore letters, spaces, leading zeros)</option></select></label>
+<label>Match file name by<select id="agMode"><option value="first">PPO number anywhere in file name (e.g. DH-TF46275)</option><option value="exact">Whole file name = PPO number</option><option value="num">Numbers only (ignore letters, spaces, leading zeros)</option></select></label>
 <div class="ag-btns"><button type="button" class="btn" id="agClear">✕ Clear all</button><button type="button" class="btn primary" id="agDl" disabled>⇩ Download result (Excel)</button></div>
 </div>
 <div id="agResult"></div>
@@ -5679,6 +5679,12 @@ function altKeys(base){
   add(w);var m=/^([A-Z]*\d+)/.exec(w);if(m)add(m[1]);
   var t=b.split(/[^A-Z0-9]+/).filter(Boolean);
   if(t[0])add(t[0]);if(t[1])add(t[0]+t[1]);if(t[2])add(t[0]+t[1]+t[2]);
+  /* whole file name: PPO number may be anywhere, e.g. DH-TF46275, PAYDRAWN-TF46275 */
+  for(var len=Math.min(4,t.length);len>0;len--)for(var i=t.length-len;i>=0;i--){
+    var c=t.slice(i,i+len).join('');
+    if(/\d/.test(c)&&!/^\d{1,4}$/.test(c))add(c);
+    var g=/^(?:PAYDRAWN|DH|PPO|PD)([A-Z]*\d+[A-Z]?)$/.exec(c);if(g)add(g[1]);
+  }
   return out;
 }
 function startAnalysis(){
@@ -6015,7 +6021,8 @@ function renderAll0(noCompute,keepSearch){
   }
   var pd=S.pdfs.filter(function(p){return p.isPdf}),oth=S.pdfs.length-pd.length;
   if(S.pdfs.length){
-    pd.forEach(function(p){p.key=keyOf(p.base,true);if(AG)pathInfo(p)});
+    var known=new Set((ents||[]).map(function(e){return e.key?String(e.key).replace(/[^A-Z0-9]/g,''):''}).filter(Boolean));
+    pd.forEach(function(p){p.key=keyOf(p.base,true);if(S.mode==='first'){var hit=altKeys(p.base).find(function(k){return known.has(k.replace(/[^A-Z0-9]/g,''))});if(hit)p.key=hit}if(AG)pathInfo(p)});
     var pm=groupBy(pd,function(p){return p.key?pdfGroupKey(p):''}),two=0,more=[];
     pm.forEach(function(a){if(a.length===2)two++;else if(a.length>2)more.push({raw:a[0].base,count:a.length})});
     var tot=pd.reduce(function(a,p){return a+p.size},0);

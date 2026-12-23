@@ -908,7 +908,7 @@ html.dark-mode #wsheet select.wsin{background-color:#16233a}
 <div class="field"><label>Table of benefits per unit <em>Rs.</em></label><input type="number" id="wsUnit" class="wsin" min="0" step="0.01" placeholder="e.g. 28727.55"></div>
 </div>
 <div class="small" style="margin-top:6px">Type the two dates as <b>DD MM YYYY</b> with a space, <b>.</b>, <b>-</b> or <b>/</b> in between (for example 5.9.1993, 05/09/1993 or 05 09 1993, or 05091993). It is converted to <b>DD-MM-YYYY</b> automatically.</div>
-<div style="margin-top:12px;display:flex;gap:8px;flex-wrap:wrap"><button class="btn primary" id="wsDl" type="button" disabled>⇩ Download Excel</button><button class="btn primary" id="wsDw" type="button" disabled>⇩ Download Word</button><button class="btn" id="wsReset" type="button">Clear</button></div>
+<div style="margin-top:12px;display:flex;gap:8px;flex-wrap:wrap"><button class="btn primary" id="wsDl" type="button" disabled>⇩ Download Excel</button><button class="btn primary" id="wsDw" type="button" disabled>⇩ Download Word</button><button class="btn primary" id="wsCp" type="button" title="Copy the working sheet, then paste into Word with Ctrl+V" disabled>📋 Copy for Word</button><button class="btn" id="wsReset" type="button">Clear</button></div>
 <div id="wsOut" style="margin-top:16px"></div></div></section>
 <section class="view edit-only" id="storage"></section><section class="view edit-only" id="recycle"></section><section class="view" id="audit"><div class="panel"><div class="panelhead"><h2>Audit log (latest 200)</h2><button class="btn" onclick="loadAudit()">Refresh</button></div><p class="small">Who uploaded, matched, deleted or changed access, and when. Visible to the Super Admin only.</p><div class="tablewrap"><table><thead><tr><th>Time</th><th>User</th><th>Action</th><th>Details</th></tr></thead><tbody id="auditBody"></tbody></table></div></div></section>
 <section class="view" id="history">
@@ -5029,8 +5029,8 @@ const esc=s=>String(s).replace(/[&<>"]/g,x=>({'&':'&amp;','<':'&lt;','>':'&gt;',
 function dispDate(o){return dmy(o.y,o.m,o.d,'-')}
 function render(){
   const inp=read(),res=calc(inp),box=$g('wsOut'),btn=$g('wsDl');
-  if(!res.ok){box.innerHTML='<div class="notice '+(res.soft?'info':'warn')+'">'+esc(res.err)+'</div>';btn.disabled=true;$g('wsDw').disabled=true;return res}
-  btn.disabled=false;$g('wsDw').disabled=false;const c=res.c;
+  if(!res.ok){box.innerHTML='<div class="notice '+(res.soft?'info':'warn')+'">'+esc(res.err)+'</div>';btn.disabled=true;$g('wsDw').disabled=true;$g('wsCp').disabled=true;return res}
+  btn.disabled=false;$g('wsDw').disabled=false;$g('wsCp').disabled=false;const c=res.c;
   const T=(a,b,cc,d,o)=>{o=o||{};return '<tr'+(o.rh?' style="height:'+o.rh+'"':'')+'><td class="wa">'+esc(a)+'</td><td class="'+(o.bc||'')+'">'+esc(b)+'</td><td class="'+(o.cc||'')+'">'+esc(cc)+'</td><td class="wd '+(o.dc||'')+'">'+esc(d)+'</td></tr>'};
   const rows=[];
   rows.push('<tr><td colspan="4" class="wt">WORKING SHEET FOR THE SETTLEMENT OF SAVINGS-CUM-INSURANCE FUND<br>UNDER ALL INDIA SERVICES (GROUP INSURANCE) SCHEME OF 1980</td></tr>');
@@ -5130,6 +5130,7 @@ function buildDocx(c){
     '<w:tbl><w:tblPr><w:tblW w:w="'+(W1+W2)+'" w:type="dxa"/><w:tblLayout w:type="fixed"/><w:tblCellMar><w:top w:w="70" w:type="dxa"/><w:left w:w="140" w:type="dxa"/><w:bottom w:w="70" w:type="dxa"/><w:right w:w="140" w:type="dxa"/></w:tblCellMar></w:tblPr><w:tblGrid><w:gridCol w:w="'+W1+'"/><w:gridCol w:w="'+W2+'"/></w:tblGrid>'+rows.join('')+'</w:tbl>'+
     '<w:p/><w:sectPr><w:pgSz w:w="11906" w:h="16838"/><w:pgMar w:top="1440" w:right="1440" w:bottom="1440" w:left="1440" w:header="708" w:footer="708" w:gutter="0"/></w:sectPr>';
   const NS='xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"';
+  buildDocx.body=body;
   return zipStore([
     {name:'[Content_Types].xml',data:'<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/word/document.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.document.main+xml"/></Types>'},
     {name:'_rels/.rels',data:'<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="word/document.xml"/></Relationships>'},
@@ -5146,6 +5147,67 @@ function downloadWord(){
     if(window.notify)notify('Word document downloaded.');
   }catch(e){console.error(e);if(window.notify)notify('Could not create the Word file: '+(e.message||e))}
 }
+// ---- Copy for Word: HTML made from the same layout as the .docx, so both always match ----
+function docxToHtml(body){
+  const W='http://schemas.openxmlformats.org/wordprocessingml/2006/main';
+  const doc=new DOMParser().parseFromString('<w:body xmlns:w="'+W+'">'+body+'</w:body>','application/xml');
+  const all=(n,t)=>Array.from(n.getElementsByTagNameNS(W,t));
+  const one=(n,t)=>all(n,t)[0];
+  const val=(n,a)=>n?n.getAttributeNS(W,a||'val'):null;
+  const pt=v=>(+v/20)+'pt';
+  const text=[];
+  const para=p=>{
+    const pr=one(p,'pPr'),sp=pr&&one(pr,'spacing'),ind=pr&&one(pr,'ind'),jc=pr&&one(pr,'jc'),tabs=pr&&one(pr,'tabs');
+    let size=10,bold=false,inner='',plain='';
+    all(p,'r').forEach(r=>{
+      const sz=one(r,'sz');if(sz)size=+val(sz)/2;
+      bold=!!one(r,'b');
+      let h='';
+      Array.from(r.children).forEach(k=>{
+        if(k.localName==='tab'){h+='<span style="mso-tab-count:1">&#9;</span>';plain+='\t'}
+        else if(k.localName==='t'){h+=esc(k.textContent).replace(/ {2}/g,' &nbsp;');plain+=k.textContent}
+      });
+      inner+=bold?'<b>'+h+'</b>':h;
+    });
+    const st='margin:0 0 '+(sp?pt(val(sp,'after')):'0pt')+' '+(ind?pt(val(ind,'left')):'0')+';line-height:normal;font-family:Calibri,sans-serif;font-size:'+size+'pt;color:#000'
+      +';text-align:'+(jc?val(jc):'left')+(tabs?';tab-stops:right '+pt(val(one(tabs,'tab'),'pos')):'');
+    return {html:'<p class="MsoNormal" style="'+st+'">'+(inner||'&nbsp;')+'</p>',plain};
+  };
+  let out='';
+  Array.from(doc.documentElement.children).forEach(n=>{
+    if(n.localName==='p'){const x=para(n);out+=x.html;text.push(x.plain)}
+    else if(n.localName==='tbl'){
+      const cols=all(n,'gridCol').map(g=>+val(g,'w')),total=cols.reduce((a,b)=>a+b,0);
+      out+='<table border="1" cellspacing="0" cellpadding="0" width="'+Math.round(total/15)+'" style="border-collapse:collapse;table-layout:fixed;width:'+pt(total)+';border:solid #000 .5pt">';
+      all(n,'tr').forEach(tr=>{
+        const line=[];out+='<tr style="page-break-inside:avoid">';
+        all(tr,'tc').forEach(tc=>{
+          const w=val(one(tc,'tcW'),'w'),span=one(tc,'gridSpan'),mid=one(tc,'vAlign');
+          const ps=all(tc,'p').map(para);
+          out+='<td width="'+Math.round(w/15)+'"'+(span?' colspan="'+val(span)+'"':'')+' valign="'+(mid?'middle':'top')+'" style="width:'+pt(w)+';border:solid #000 .5pt;padding:3.5pt 7pt;vertical-align:'+(mid?'middle':'top')+'">'+ps.map(x=>x.html).join('')+'</td>';
+          line.push(ps.map(x=>x.plain).join('\n'));
+        });
+        out+='</tr>';text.push(line.join('\t'));
+      });
+      out+='</table>';
+    }
+  });
+  return {html:'<html><head><meta charset="utf-8"></head><body>'+out+'</body></html>',text:text.join('\n')};
+}
+function copyForWord(){
+  const res=calc(read());if(!res.ok)return;
+  try{
+    buildDocx(res.c);
+    const d=docxToHtml(buildDocx.body);
+    let done=false;
+    // the copy event keeps Word's tab settings, which navigator.clipboard.write would strip
+    const onCopy=e=>{e.clipboardData.setData('text/html',d.html);e.clipboardData.setData('text/plain',d.text);e.preventDefault();e.stopImmediatePropagation();done=true};
+    document.addEventListener('copy',onCopy,true);
+    try{document.execCommand('copy')}finally{document.removeEventListener('copy',onCopy,true)}
+    if(!done)throw new Error('the browser blocked clipboard access');
+    if(window.notify)notify('Working sheet copied. Open Word and press Ctrl+V.','success');
+  }catch(e){console.error(e);if(window.notify)notify('Could not copy: '+(e.message||e))}
+}
 window.wsBuildDocx=buildDocx;
 
 function syncBen(){$g('wsBenMonth').value=$g('wsBenY').value+'-'+$g('wsBenM').value}
@@ -5155,7 +5217,7 @@ function init(){
   ['wsName','wsEnrol','wsRetire','wsUnit'].forEach(i=>{$g(i).addEventListener('input',render);$g(i).addEventListener('change',render)});
   ['wsBenM','wsBenY'].forEach(i=>$g(i).addEventListener('change',()=>{syncBen();render()}));
   ['wsEnrol','wsRetire'].forEach(i=>{const el=$g(i),fix=()=>{const x=pd(el.value);if(x.txt)el.value=x.txt;render()};el.addEventListener('blur',fix);el.addEventListener('keydown',ev=>{if(ev.key==='Enter')fix()})});
-  $g('wsDl').addEventListener('click',download);$g('wsDw').addEventListener('click',downloadWord);$g('wsReset').addEventListener('click',reset);render();
+  $g('wsDl').addEventListener('click',download);$g('wsDw').addEventListener('click',downloadWord);$g('wsCp').addEventListener('click',copyForWord);$g('wsReset').addEventListener('click',reset);render();
 }
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',init);else init();
 })();

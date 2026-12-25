@@ -1,0 +1,109 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Current Affairs Desk – TNPSC</title>
+<script src="https://cdn.jsdelivr.net/npm/pdf-lib@1.17.1/dist/pdf-lib.min.js"></script>
+<style>
+:root{--bg:#f3f1ea;--card:#fff;--ink:#17202a;--line:#c9c3b3;--accent:#8a1c2b;color-scheme:light}
+@media(prefers-color-scheme:dark){:root{--bg:#14171b;--card:#1d2228;--ink:#e8e6df;--line:#3b424b;--accent:#e58a95;color-scheme:dark}}
+body{margin:0 auto;max-width:760px;padding:16px;background:var(--bg);color:var(--ink);font:16px/1.65 system-ui,"Noto Sans Tamil",sans-serif}
+h1{font:700 28px Georgia,serif;border-bottom:4px double var(--accent);margin:0 0 12px}
+button,select,input{font:inherit;padding:8px 12px;border:1px solid var(--line);border-radius:4px;background:var(--card);color:var(--ink)}
+#drop{display:block;border:2px dashed var(--accent);padding:28px;text-align:center;margin:12px 0;cursor:pointer}
+article{background:var(--card);border:1px solid var(--line);padding:14px;margin:12px 0;white-space:pre-wrap;overflow-wrap:anywhere}
+[hidden]{display:none!important}
+</style></head><body>
+<h1>Current Affairs Desk</h1>
+<p id="status">Sign in with the Super Admin account.</p>
+<button id="login">Sign in with Google</button>
+<main id="app" hidden>
+<select id="exam"><option>TNPSC Group 1</option><option>TNPSC Group 2/2A</option><option>TNPSC Group 4</option></select>
+<select id="lang"><option>Tamil and English</option><option>Tamil</option><option>English</option></select>
+<label><input type="checkbox" id="web"> Check with Google Search</label>
+<label id="drop">Drop newspaper or article PDFs here, or tap to browse<input type="file" id="file" accept="application/pdf" multiple hidden></label>
+<p><input type="date" id="day"> <button id="load">Show saved notes</button></p>
+<div id="out"></div>
+</main>
+<script type="module">
+const V="https://www.gstatic.com/firebasejs/12.4.0/firebase-";
+const [A,U,F,C,AI]=await Promise.all(["app","auth","firestore","app-check","ai"].map(n=>import(V+n+".js")));
+
+// ===== SETTINGS =====
+const RECAPTCHA_KEY="PASTE_RECAPTCHA_ENTERPRISE_SITE_KEY";
+const MODEL="gemini-4-hydrogen";
+const PAGES=2; // pages per request
+const ADMIN="praveenkumarravi147@gmail.com";
+// ====================
+
+const app=A.initializeApp({apiKey:"AIzaSyAT2ql9qB_5iOXOdSZsDTyQ6PowJ1XuIHs",authDomain:"ais-gis-monitor.firebaseapp.com",projectId:"ais-gis-monitor",appId:"1:428509856876:web:8b437f5fe625906ca2c449"});
+C.initializeAppCheck(app,{provider:new C.ReCaptchaEnterpriseProvider(RECAPTCHA_KEY),isTokenAutoRefreshEnabled:true});
+const auth=U.getAuth(app),db=F.getFirestore(app),ai=AI.getAI(app,{backend:new AI.GoogleAIBackend()});
+const $=id=>document.getElementById(id),say=t=>$("status").textContent=t;
+const today=()=>new Date().toLocaleDateString("en-CA");
+$("day").value=today();
+
+$("login").onclick=()=>U.signInWithPopup(auth,new U.GoogleAuthProvider()).catch(e=>say(e.message));
+U.onAuthStateChanged(auth,u=>{
+  const ok=!!u&&u.email.toLowerCase()===ADMIN;
+  $("app").hidden=!ok;$("login").hidden=ok;
+  say(ok?"Ready.":u?"Access denied: Super Admin only.":"Sign in with the Super Admin account.");
+});
+
+function card(title,text){
+  const a=document.createElement("article"),b=document.createElement("strong");
+  b.textContent=title;a.append(b,"\n\n"+text);$("out").append(a);
+}
+const prompt=()=>`You are a ${$("exam").value} mentor. Read every attached page, including Tamil text. Today is ${today()}.
+Cover every exam-relevant news item (skip ads, cinema, gossip, routine crime). Give Tamil Nadu items priority. Write in ${$("lang").value}, plain text without markdown symbols.
+For each item give: 1) Headline and page 2) Key facts from the paper 3) Previous background story 4) Related static GK and syllabus unit 5) Present position 6) Likely future exam angle 7) Two MCQs with answers.
+Never invent facts or figures. Mark anything not taken from the paper as "Background (verify)". Say if a page is unreadable.`;
+
+const b64=bytes=>new Promise(r=>{const f=new FileReader();f.onload=()=>r(f.result.split(",")[1]);f.readAsDataURL(new Blob([bytes]))});
+
+async function ask(data){
+  const opts={model:MODEL};
+  if($("web").checked)opts.tools=[{googleSearch:{}}];
+  const model=AI.getGenerativeModel(ai,opts);
+  for(let i=0;;i++){
+    try{return (await model.generateContent([prompt(),{inlineData:{mimeType:"application/pdf",data}}])).response.text()}
+    catch(e){if(i>=2||!/429|quota/i.test(e.message))throw e;say("Rate limit reached. Waiting 60 seconds…");await new Promise(r=>setTimeout(r,60000))}
+  }
+}
+
+let busy=false;
+async function run(files){
+  if(busy)return;busy=true;
+  for(const file of files){
+    try{
+      const src=await PDFLib.PDFDocument.load(await file.arrayBuffer(),{ignoreEncryption:true});
+      const n=src.getPageCount();
+      for(let s=0;s<n;s+=PAGES){
+        const end=Math.min(s+PAGES,n),title=`${file.name} – pages ${s+1}-${end} of ${n}`;
+        say("Reading "+title);
+        try{
+          const part=await PDFLib.PDFDocument.create();
+          (await part.copyPages(src,[...Array(end-s).keys()].map(i=>i+s))).forEach(p=>part.addPage(p));
+          const bytes=await part.save();
+          if(bytes.length>14e6)throw new Error("These pages are too large. Set PAGES to 1 or compress the PDF.");
+          const text=await ask(await b64(bytes));
+          card(title,text);
+          await F.setDoc(F.doc(db,"currentAffairs",`${today()}_${file.name.replaceAll("/","-")}_${s+1}`),{date:today(),title,text});
+        }catch(e){card(title,"Failed: "+e.message)}
+      }
+    }catch(e){card(file.name,"Could not open: "+e.message)}
+  }
+  busy=false;say("Finished.");
+}
+
+$("file").onchange=e=>run([...e.target.files]);
+["dragover","drop"].forEach(t=>window.addEventListener(t,e=>e.preventDefault()));
+$("drop").ondrop=e=>{if(!$("app").hidden)run([...e.dataTransfer.files].filter(f=>f.type==="application/pdf"))};
+$("load").onclick=async()=>{
+  try{
+    const q=F.query(F.collection(db,"currentAffairs"),F.where("date","==",$("day").value));
+    const s=await F.getDocs(q);$("out").textContent="";
+    s.forEach(d=>card(d.data().title,d.data().text));
+    say(s.size+" saved note(s).");
+  }catch(e){say(e.message)}
+};
+</script></body></html>

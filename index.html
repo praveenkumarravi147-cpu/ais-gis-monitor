@@ -2980,23 +2980,27 @@ function renderSubs(){
   }catch(e){console.error('District submissions render failed',e)}
 }
 /* ===== Service-wise count and amount tally ===== */
+const subsTallyOpen={};
 function subsTallyHtml(all){
   const list=[];all.forEach(x=>{if(x.r)x.r.officers.forEach(o=>list.push({d:x.n,o}))});
   if(!list.length)return '';
-  const fee=minFee(),sv=x=>['IAS','IPS','IFS'].includes(x.o.service)?x.o.service:'Unknown',sum=a=>a.reduce((t,x)=>t+amtNum(x.o.amount),0);
-  const line=(label,a,b)=>{const got=sum(a),diff=got-a.length*fee,t=b?'b':'span';return '<tr><td><'+t+'>'+label+'</'+t+'></td><td>'+a.length+'</td><td>'+inr(a.length*fee)+'</td><td>'+inr(got)+'</td><td>'+(diff?inr(diff):'Nil')+'</td></tr>'};
-  const groups=['IAS','IPS','IFS','Unknown'].map(s=>[s,list.filter(x=>sv(x)===s)]).filter(g=>g[0]!=='Unknown'||g[1].length);
-  const who=x=>esc(x.d+': '+(x.o.name||'(no name)')+' – '+sv(x)+', '+inr(amtNum(x.o.amount)));
-  const unk=list.filter(x=>sv(x)==='Unknown'),diff=list.filter(x=>amtNum(x.o.amount)!==fee);
+  const fee=minFee(),sv=x=>['IAS','IPS','IFS'].includes(x.o.service)?x.o.service:'Unknown',sum=a=>a.reduce((t,x)=>t+amtNum(x.o.amount),0),money=v=>'₹'+Number(v).toLocaleString('en-IN');
+  const table=(head,rows)=>'<div class="tly-wrap"><table><thead><tr>'+head.map(h=>'<th>'+h+'</th>').join('')+'</tr></thead><tbody>'+rows.join('')+'</tbody></table></div>';
+  const sec=(id,title,badge,body,cls)=>'<details class="'+cls+'" '+(subsTallyOpen[id]?'open ':'')+'ontoggle="subsTallyOpen[\''+id+'\']=this.open"><summary><span>'+title+'</span><em>'+badge+'</em></summary>'+body+'</details>';
+  const row=(label,a)=>{const got=sum(a),diff=got-a.length*fee;return '<tr><td>'+label+'</td><td>'+a.length+'</td><td>'+money(got)+'</td><td'+(diff?' class="tly-flag"':'')+'>'+(diff?(diff>0?'+':'−')+money(Math.abs(diff)):'✓')+'</td></tr>'};
+  const unk=list.filter(x=>sv(x)==='Unknown'),odd=list.filter(x=>amtNum(x.o.amount)!==fee);
   const seen={};list.forEach(x=>{const k=String(x.o.gpf||x.o.ifhrms||'').toUpperCase().replace(/[^A-Z0-9]/g,'');if(k)(seen[k]=seen[k]||[]).push(x)});
-  const dup=Object.values(seen).filter(a=>a.length>1);
-  const block=(title,rows)=>rows.length?'<p class="small" style="margin-top:8px"><b>'+title+'</b><br>'+rows.join('<br>')+'</p>':'';
-  return '<div class="notice info"><b>Count and amount tally (all submitted districts / PAOs)</b><div class="tablewrap"><table><thead><tr><th>Service</th><th>Officers</th><th>Officers × ₹'+fee+'</th><th>Received</th><th>Difference</th></tr></thead><tbody>'
-    +groups.map(g=>line(g[0],g[1])).join('')+line('Total',list,true)+'</tbody></table></div>'
-    +block('Set the service for these (tap the district in the table):',unk.map(who))
-    +block('Amount is not ₹'+fee+' (check arrears):',diff.map(who))
-    +block('Same GPF / IFHRMS number appears more than once:',dup.map(a=>a.map(who).join(' | ')))
-    +'</div>';
+  const dup=Object.values(seen).filter(a=>a.length>1),uniq=a=>[...new Set(a)];
+  const officer=a=>'<b>'+uniq(a.map(x=>String(x.o.name||'(no name)').toUpperCase())).map(esc).join('<br>')+'</b><small>'+uniq(a.map(x=>x.d)).map(esc).join(', ')+'</small>';
+  const months=a=>{const n={};a.forEach(x=>(x.o.months||[]).forEach(m=>n[m]=(n[m]||0)+1));return Object.keys(n).sort().map(m=>'<span'+(n[m]>1?' class="tly-flag"':'')+'>'+esc(monthLabel(m))+(n[m]>1?' ×'+n[m]:'')+'</span>').join(', ')||'—'};
+  const simple=a=>table(['Officer','Service','Amount'],a.map(x=>'<tr><td>'+officer([x])+'</td><td>'+sv(x)+'</td><td>'+money(amtNum(x.o.amount))+'</td></tr>'));
+  let body=table(['Service','Officers','Amount',fee?'Diff.':''],['IAS','IPS','IFS','Unknown'].map(s=>[s,list.filter(x=>sv(x)===s)]).filter(g=>g[0]!=='Unknown'||g[1].length).map(g=>row(g[0],g[1])).concat(row('Total',list).replace('<tr>','<tr class="tly-total">')));
+  if(unk.length)body+=sec('unk','Service not set',unk.length,simple(unk),'tly-sub');
+  if(odd.length)body+=sec('odd','Amount not ₹'+fee,odd.length,simple(odd),'tly-sub');
+  if(dup.length)body+=sec('dup','Repeated GPF / IFHRMS no.',dup.length,table(['Officer','Rows','Months'],dup.map(a=>'<tr><td>'+officer(a)+'</td><td>'+a.length+'</td><td>'+months(a)+'</td></tr>')),'tly-sub');
+  const issues=unk.length+odd.length+dup.length;
+  return '<style>.tly{border:1px solid rgba(128,128,128,.3);border-radius:12px;margin:12px 0;overflow:hidden}.tly summary{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:12px 14px;cursor:pointer;font-weight:700;list-style:none}.tly summary::-webkit-details-marker{display:none}.tly summary span:before{content:"▸ "}.tly details[open]>summary span:before,.tly[open]>summary span:before{content:"▾ "}.tly summary em{font-style:normal;font-size:12px;padding:2px 10px;border-radius:99px;background:rgba(201,162,39,.2);white-space:nowrap}.tly-sub{border-top:1px solid rgba(128,128,128,.3)}.tly-wrap{overflow-x:auto}.tly table{width:100%;min-width:0;border-collapse:collapse;font-size:13px}.tly th,.tly td{padding:8px 10px;text-align:right;border-top:1px solid rgba(128,128,128,.2);vertical-align:top}.tly th:first-child,.tly td:first-child{text-align:left}.tly td small{display:block;opacity:.65}.tly-total td{font-weight:800}.tly .tly-flag{color:#c2410c;font-weight:700}</style>'
+    +sec('all','Count &amp; amount tally',list.length+' officers · '+money(sum(list))+(issues?' · ⚠ '+issues:' · ✓'),body,'tly');
 }
 /* ===== View / edit a saved District / PAO submission ===== */
 document.addEventListener('click',e=>{const tr=e.target.closest&&e.target.closest('#subsRows tr[data-sub]');if(tr&&!e.target.closest('button'))subsView(tr.dataset.sub)});

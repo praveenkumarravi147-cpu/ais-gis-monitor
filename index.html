@@ -2957,17 +2957,19 @@ function renderSubs(){
     $('subsCount').textContent=submitted+' of '+(submitted+pending)+' submitted';
     $('subsCards').innerHTML='<div class="cards"><div class="metric"><small>Districts / PAOs</small><strong>'+(submitted+pending)+'</strong><em>In your list</em></div><div class="metric"><small>Submitted</small><strong>'+submitted+'</strong><em>'+esc(monthLabel(month))+'</em></div><div class="metric"><small>Pending</small><strong>'+pending+'</strong><em>Not yet submitted</em></div><div class="metric"><small>Officers'+(subsSv?' ('+subsSv+')':'')+'</small><strong>'+shownTotal+'</strong><em>From submitted districts</em></div></div><div class="cards3"><div class="metric"><small>IAS</small><strong>'+tc.IAS+'</strong><em>Officers</em></div><div class="metric"><small>IPS</small><strong>'+tc.IPS+'</strong><em>Officers</em></div><div class="metric"><small>IFS</small><strong>'+tc.IFS+'</strong><em>Officers</em></div></div>';
     const rows=all.filter(x=>(status==='S'?(x.r&&!x.na):status==='P'?(!x.r&&!x.na):true)&&(!q||norm(x.n).includes(q)));
-    const svs=subsSv?[subsSv]:['IAS','IPS','IFS'];
+    const svs=subsSv?[subsSv]:['IAS','IPS','IFS'].concat(tc.Unknown?['Unknown']:[]);
     $('subsHead').innerHTML='<tr><th class="sno">S.NO</th><th>District / PAO</th><th>Status</th>'+svs.map(s=>'<th>'+s+'</th>').join('')+(subsSv?'':'<th>Total</th>')+'<th>Amount</th><th>Submitted on</th><th>Excel name</th><th>Action</th></tr>';
-    const cs=svs.length+(subsSv?0:1)+4;let tot={IAS:0,IPS:0,IFS:0,total:0,amt:0};const fmtAmt=v=>Number(v).toLocaleString('en-IN',{minimumFractionDigits:2,maximumFractionDigits:2});
-    let bn=$('subsAmtWarn');if(!bn){bn=document.createElement('div');bn.id='subsAmtWarn';$('subsCards').after(bn)}
+    const cs=svs.length+(subsSv?0:1)+4;let tot={IAS:0,IPS:0,IFS:0,Unknown:0,total:0,amt:0};const fmtAmt=v=>Number(v).toLocaleString('en-IN',{minimumFractionDigits:2,maximumFractionDigits:2});
+    let tl=$('subsTally');if(!tl){tl=document.createElement('div');tl.id='subsTally';$('subsCards').after(tl)}
+    tl.innerHTML=subsTallyHtml(all);
+    let bn=$('subsAmtWarn');if(!bn){bn=document.createElement('div');bn.id='subsAmtWarn';tl.after(bn)}
     const bad=[];all.forEach(x=>{if(x.r)lowAmt(x.r.officers).concat(oddAmt(x.r.officers)).forEach(o=>bad.push(x.n+': '+o.name+' (₹'+amtNum(o.amount)+')'))});
     bn.innerHTML=bad.length?'<div class="notice warn"><b>⚠ '+bad.length+' amount(s) to check ('+tc.total+' officers × ₹'+minFee()+' = '+inr(tc.total*minFee())+' minimum; total received '+inr(allOff.reduce((t,o)=>t+amtNum(o.amount),0))+')</b><br>'+bad.map(esc).join('<br>')+'</div>':'';
     $('subsRows').innerHTML=rows.map((x,i)=>{
-      const r=x.r,c=r?r.counts||subsCounts(r.officers):null;
+      const r=x.r,c=r?subsCounts(r.officers):null;
       if(x.na){return '<tr><td class="sno">'+(i+1)+'</td><td><b>'+esc(x.n)+'</b></td><td><span class="pill neutral">NA</span></td>'+svs.map(()=>'<td>NA</td>').join('')+(subsSv?'':'<td>NA</td>')+'<td>NA</td><td>NA</td><td>NA</td><td></td></tr>'}
-      let amt=0;if(r)(r.officers||[]).forEach(o=>{if(!subsSv||o.service===subsSv||o.sv===subsSv||o.type===subsSv)amt+=Number(o.amount)||0});
-      if(c){tot.IAS+=c.IAS;tot.IPS+=c.IPS;tot.IFS+=c.IFS;tot.total+=c.total;tot.amt+=amt}
+      let amt=0;if(r)(r.officers||[]).forEach(o=>{if(!subsSv||o.service===subsSv||o.sv===subsSv||o.type===subsSv)amt+=amtNum(o.amount)});
+      if(c){tot.IAS+=c.IAS;tot.IPS+=c.IPS;tot.IFS+=c.IFS;tot.Unknown+=c.Unknown;tot.total+=c.total;tot.amt+=amt}
       return '<tr'+(r?' data-sub="'+esc(r.id)+'" style="cursor:pointer" title="Tap to see officers"':'')+'><td class="sno">'+(i+1)+'</td><td>'+(r?'<a href="javascript:void(0)" style="color:var(--blue);font-weight:800;text-decoration:none">'+esc(x.n)+' ›</a>':'<b>'+esc(x.n)+'</b>')+'</td><td>'+(r?'<span class="pill ok">Submitted</span>':'<span class="pill bad">Pending</span>')+'</td>'
       +svs.map(s=>'<td>'+(c?c[s]:'—')+'</td>').join('')+(subsSv?'':'<td>'+(c?'<b>'+c.total+'</b>':'—')+'</td>')+'<td>'+(r?fmtAmt(amt)+(lowAmt(r.officers).length+oddAmt(r.officers).length?' <b style="color:var(--red)" title="Check amounts">⚠</b>':''):'—')+'</td>'
       +'<td>'+(r?esc(new Date(r.time).toLocaleString('en-IN',{day:'2-digit',month:'short',year:'numeric',hour:'2-digit',minute:'2-digit'})):'—')+'</td><td>'+(r?esc(r.file):'—')+'</td>'
@@ -2976,6 +2978,25 @@ function renderSubs(){
     $('subsListCount').textContent=G.districts.length+' in list';
     $('subsList').innerHTML=G.districts.map((d,i)=>'<span class="pill neutral" style="display:inline-flex;align-items:center;gap:6px">'+esc(d)+' <a href="javascript:void(0)" onclick="subsRemoveDistrict('+i+')" title="Remove" style="text-decoration:none;color:var(--red)">✕</a></span>').join('');
   }catch(e){console.error('District submissions render failed',e)}
+}
+/* ===== Service-wise count and amount tally ===== */
+function subsTallyHtml(all){
+  const list=[];all.forEach(x=>{if(x.r)x.r.officers.forEach(o=>list.push({d:x.n,o}))});
+  if(!list.length)return '';
+  const fee=minFee(),sv=x=>['IAS','IPS','IFS'].includes(x.o.service)?x.o.service:'Unknown',sum=a=>a.reduce((t,x)=>t+amtNum(x.o.amount),0);
+  const line=(label,a,b)=>{const got=sum(a),diff=got-a.length*fee,t=b?'b':'span';return '<tr><td><'+t+'>'+label+'</'+t+'></td><td>'+a.length+'</td><td>'+inr(a.length*fee)+'</td><td>'+inr(got)+'</td><td>'+(diff?inr(diff):'Nil')+'</td></tr>'};
+  const groups=['IAS','IPS','IFS','Unknown'].map(s=>[s,list.filter(x=>sv(x)===s)]).filter(g=>g[0]!=='Unknown'||g[1].length);
+  const who=x=>esc(x.d+': '+(x.o.name||'(no name)')+' – '+sv(x)+', '+inr(amtNum(x.o.amount)));
+  const unk=list.filter(x=>sv(x)==='Unknown'),diff=list.filter(x=>amtNum(x.o.amount)!==fee);
+  const seen={};list.forEach(x=>{const k=String(x.o.gpf||x.o.ifhrms||'').toUpperCase().replace(/[^A-Z0-9]/g,'');if(k)(seen[k]=seen[k]||[]).push(x)});
+  const dup=Object.values(seen).filter(a=>a.length>1);
+  const block=(title,rows)=>rows.length?'<p class="small" style="margin-top:8px"><b>'+title+'</b><br>'+rows.join('<br>')+'</p>':'';
+  return '<div class="notice info"><b>Count and amount tally (all submitted districts / PAOs)</b><div class="tablewrap"><table><thead><tr><th>Service</th><th>Officers</th><th>Officers × ₹'+fee+'</th><th>Received</th><th>Difference</th></tr></thead><tbody>'
+    +groups.map(g=>line(g[0],g[1])).join('')+line('Total',list,true)+'</tbody></table></div>'
+    +block('Set the service for these (tap the district in the table):',unk.map(who))
+    +block('Amount is not ₹'+fee+' (check arrears):',diff.map(who))
+    +block('Same GPF / IFHRMS number appears more than once:',dup.map(a=>a.map(who).join(' | ')))
+    +'</div>';
 }
 /* ===== View / edit a saved District / PAO submission ===== */
 document.addEventListener('click',e=>{const tr=e.target.closest&&e.target.closest('#subsRows tr[data-sub]');if(tr&&!e.target.closest('button'))subsView(tr.dataset.sub)});
@@ -3127,7 +3148,7 @@ function subsDownloadOfficers(){return subsDownloadMaster()}
 
 function subsDownloadStatus(){
   const month=$('subsViewMonth').value,G=gisState(),recs=subsMonthRecs(month),names=subsNames(G);
-  const rows=names.map((n,i)=>{const r=recs[n],c=r?(r.counts||subsCounts(r.officers)):null,o={'S.NO':i+1,'District / PAO':n,'Status':r?'Submitted':'Pending'};
+  const rows=names.map((n,i)=>{const r=recs[n],c=r?subsCounts(r.officers):null,o={'S.NO':i+1,'District / PAO':n,'Status':r?'Submitted':'Pending'};
     if(subsSv)o[subsSv]=c?c[subsSv]:'';else{o.IAS=c?c.IAS:'';o.IPS=c?c.IPS:'';o.IFS=c?c.IFS:'';o.Total=c?c.total:''}
     o['Amount (₹)']=r?r.officers.reduce((t,x)=>t+(!subsSv||x.service===subsSv?amtNum(x.amount):0),0):'';o['Amounts to check']=r?lowAmt(r.officers).concat(oddAmt(r.officers)).map(x=>x.name+' (₹'+amtNum(x.amount)+')').join(', '):'';
     o['Submitted on']=r?new Date(r.time).toLocaleString('en-IN'):'';o['Excel name']=r?r.file:'';return o});

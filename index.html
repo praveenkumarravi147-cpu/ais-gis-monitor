@@ -767,7 +767,7 @@ html.dark-mode #hOfficer .tablewrap thead th:nth-child(-n+2){background-color:#2
 .om-box{width:100%;max-width:720px;background:#fff;color:var(--ink);border-radius:12px;padding:12px;display:flex;flex-direction:column;gap:8px}
 .om-head{display:flex;justify-content:space-between;align-items:center;gap:8px;position:sticky;top:-10px;background:inherit;padding:6px 0}
 .om-row{display:grid;grid-template-columns:1fr 1fr;gap:10px;border-bottom:1px solid var(--line);padding:8px 4px;cursor:pointer;overflow-wrap:anywhere}
-.om-inline{display:flex;flex-direction:column;gap:8px;margin-bottom:14px}.om-inline.hide{display:none}.om-th{font-weight:800;cursor:default}.om-hit{padding:4px 0;border-bottom:1px dashed var(--line);cursor:pointer}
+.rv-tabs{display:grid;grid-template-columns:1fr 1fr;gap:4px;padding:4px;border:1px solid var(--line);border-radius:12px;margin-bottom:10px}.rv-tabs button{border:0;border-radius:9px;padding:11px 8px;background:transparent;color:inherit;font:inherit;font-weight:700;cursor:pointer}.rv-tabs button.on{background:#2563eb;color:#fff}.rv-actions{display:flex;justify-content:flex-end;gap:8px;margin-bottom:10px}#rvPane.hide{display:none}.om-inline{display:flex;flex-direction:column;gap:8px;margin-bottom:14px}.om-inline.hide{display:none}.om-th{font-weight:800;cursor:default}.om-hit{padding:4px 0;border-bottom:1px dashed var(--line);cursor:pointer}
 .om-bad{border-left:4px solid #d97706;padding-left:6px}
 .om-card{border:1px solid var(--line);border-radius:9px;padding:9px;line-height:1.6}
 html.dark-mode .om-box{background:#172638}
@@ -862,15 +862,20 @@ html.dark-mode .om-box{background:#172638}
 
 <section class="view edit-only" id="review">
 <div class="panel"><div class="panelhead"><h2>Possible officer matches – manual verification</h2><span class="pill review" id="reviewCount">0 to review</span></div>
-<div class="notice warn">Initials and honorifics are ignored for candidate discovery. Where a monthly name can match multiple master officers, select the correct official officer. Only after confirmation will the deduction be credited to that officer and month.</div>
+<div class="rv-tabs" role="tablist"><button type="button" role="tab" id="rvTabPending" class="on" aria-selected="true" onclick="omTab(false)">Pending review</button><button type="button" role="tab" id="rvTabOld" aria-selected="false" onclick="omTab(true)">Old matches</button></div>
+<div id="omList" class="hide om-inline"></div>
+<div id="rvPane">
+<div class="rv-actions"><button class="btn dark" type="button" onclick="rematchPending()">↻ Re-run match</button><button class="btn" type="button" onclick="exportReview()">↓ Excel</button></div>
+<div class="notice warn">Honorifics (Dr, Thiru, Tmt etc.) are ignored, but initials are checked. Clear matches are credited automatically. For names listed here, select the correct officer; the deduction is credited only after you confirm.</div>
+
 <div class="row" style="margin:6px 0 12px">
 <div class="field"><label>Show</label><select id="rvStatus"><option value="">All pending</option><option value="Unmatched">Not in master list (unmatched)</option><option value="Needs selection">Needs selection</option><option value="Checked">Cross-checked / noted</option></select></div>
 <div class="field"><label>Service</label><select id="rvService"><option value="">All</option><option>IAS</option><option>IPS</option><option>IFS</option></select></div>
 <div class="field"><label>District / PAO</label><select id="rvDistrict"><option value="">All</option></select></div>
 <div class="field"><label>Sort by</label><select id="rvSort"><option value="name">Name A–Z</option><option value="district">District / PAO</option><option value="amount">Amount (high–low)</option><option value="service">Service</option><option value="month">Deduction month</option><option value="status">Status</option></select></div>
 <div class="field"><label>Search name</label><input id="rvSearch" placeholder="Type name"></div></div>
-<div class="row" style="margin-bottom:12px"><button class="btn dark" onclick="rematchPending()">Re-run auto match</button><button class="btn" onclick="omToggle()">Check old matches</button><button class="btn" onclick="exportReview()">↓ Download this list (Excel)</button></div>
-<div id="omList" class="hide om-inline"></div><div id="reviewList"><div class="empty">No possible matches waiting for review.</div></div></div>
+
+<div id="reviewList"><div class="empty">No possible matches waiting for review.</div></div></div></div>
 </section>
 
 <section class="view" id="subs">
@@ -1790,7 +1795,7 @@ function omBuild(){const g=new Map(),by=new Map();db.master.forEach(m=>{const k=
 function omShown(){const q=norm(omQ);return omList.filter(o=>(!omSvc||o.service===omSvc)&&(!q||norm([o.name,...o.ids,...o.hits.map(h=>h.e.name+' '+(h.e.district||'')+' '+(h.e.ifhrms||''))].join(' ')).includes(q)))}
 function omDraw(){const l=omShown(),box=$('omRows');if(!box)return;document.querySelectorAll('#omList [data-svc]').forEach(b=>b.className='btn'+(b.dataset.svc===omSvc?' dark':''));$('omCount').textContent=l.length+' officer(s) · '+l.reduce((t,o)=>t+o.hits.length,0)+' monthly match(es) · '+l.filter(o=>o.bad).length+' to check';box.innerHTML=l.map((o,n)=>`<div class="om-row${o.bad?' om-bad':''}"><div><b>${n+1}. ${esc(o.name)}</b><br><span class="small">${esc(o.service)}${o.ids.size?' · IFHRMS '+esc([...o.ids].join(', ')):''}</span></div><div>${o.hits.map(({e,i,bad})=>`<div class="om-hit" onclick="omDetail(this,${i})"><span class="small">${esc(monthLabel(e.month))}${bad?' · ⚠ Check':''}</span><br>${esc(e.name)}</div>`).join('')||'<span class="small">No match yet</span>'}</div></div>`).join('')||'<div class="small">No officers found.</div>'}
 let omRun=0;
-function omToggle(){const box=$('omList');if(!box.classList.contains('hide')){omRun++;box.classList.add('hide');box.innerHTML='';return}box.classList.remove('hide');openOldMatches()}
+function omTab(old){const box=$('omList');$('rvPane').classList.toggle('hide',old);box.classList.toggle('hide',!old);[['rvTabPending',!old],['rvTabOld',old]].forEach(([id,on])=>{$(id).classList.toggle('on',on);$(id).setAttribute('aria-selected',on)});if(old)openOldMatches();else{omRun++;box.innerHTML=''}}
 function openOldMatches(){omBuild();$('omList').innerHTML=`<div class="row">${['','IAS','IPS','IFS'].map(v=>`<button class="btn" type="button" data-svc="${v}" onclick="omSvc='${v}';omDraw()">${v||'All'}</button>`).join('')}<button class="btn primary" type="button" onclick="omDownload()">↓ Excel</button></div><input class="search" placeholder="Search name / district / IFHRMS" value="${esc(omQ)}" oninput="omQ=this.value;omDraw()"><div class="small" id="omCount"></div><div class="small" id="omBusy">Checking for doubtful matches…</div><button class="btn hide" type="button" id="omMove" onclick="recheckOldMatches();openOldMatches()">Move doubtful to Match Review</button><div class="om-row om-th"><div>Master list name</div><div>Monthly matched names (tap for details)</div></div><div id="omRows"></div>`;omDraw();omCheck()}
 function omCheck(){const run=++omRun,todo=omList.flatMap(o=>o.hits.map(h=>({o,h})));let k=0;const step=()=>{if(run!==omRun||!$('omBusy'))return;const t=Date.now();while(k<todo.length&&Date.now()-t<40){const{o,h}=todo[k++];if(omDoubt(h.e)){h.bad=true;o.bad++}}if(k<todo.length){$('omBusy').textContent='Checking for doubtful matches… '+k+' / '+todo.length;setTimeout(step,0);return}$('omBusy').textContent='';if(todo.some(x=>x.h.bad)){$('omMove').classList.remove('hide');omDraw()}};setTimeout(step,50)}
 function omDetail(el,i){const nx=el.nextElementSibling;if(nx&&nx.classList.contains('om-card')){nx.remove();return}const e=db.events[i];el.insertAdjacentHTML('afterend',`<div class="om-card small">₹${esc(e.amount)} · ${esc(e.district||'—')}<br>${esc(monthLabel(e.salaryMonth))} salary · IFHRMS ${esc(e.ifhrms||'—')} · ${mhHow(e)}<br><button class="btn danger" type="button" onclick="omWrong(${i})">Wrong match</button></div>`)}

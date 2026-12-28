@@ -5292,9 +5292,11 @@ function docxToHtml(body){
         if(k.localName==='tab'){h+='<span style="mso-tab-count:1">&#9;</span>';plain+='\t'}
         else if(k.localName==='t'){h+=esc(k.textContent).replace(/ {2}/g,' &nbsp;');plain+=k.textContent}
       });
+      const f=size.toFixed(1)+'pt';
+      h='<span style="font-family:Calibri,sans-serif;mso-ascii-font-family:Calibri;mso-hansi-font-family:Calibri;mso-bidi-font-family:Calibri;font-size:'+f+';mso-bidi-font-size:'+f+';color:black">'+h+'</span>';
       inner+=bold?'<b>'+h+'</b>':h;
     });
-    const st='margin:0 0 '+(sp?pt(val(sp,'after')):'0pt')+' '+(ind?pt(val(ind,'left')):'0')+';line-height:normal;font-family:Calibri,sans-serif;font-size:'+size+'pt;color:#000'
+    const st='mso-margin-top-alt:0pt;mso-margin-bottom-alt:'+(sp?pt(val(sp,'after')):'0pt')+';mso-line-height-rule:auto;mso-pagination:widow-orphan;margin:0 0 '+(sp?pt(val(sp,'after')):'0pt')+' '+(ind?pt(val(ind,'left')):'0')+';line-height:normal;font-family:Calibri,sans-serif;font-size:'+size+'pt;color:#000'
       +';text-align:'+(jc?val(jc):'left')+(tabs?';tab-stops:right '+pt(val(one(tabs,'tab'),'pos')):'');
     return {html:'<p class="MsoNormal" style="'+st+'">'+(inner||'&nbsp;')+'</p>',plain};
   };
@@ -5303,7 +5305,7 @@ function docxToHtml(body){
     if(n.localName==='p'){const x=para(n);out+=x.html;text.push(x.plain)}
     else if(n.localName==='tbl'){
       const cols=all(n,'gridCol').map(g=>+val(g,'w')),total=cols.reduce((a,b)=>a+b,0);
-      out+='<table border="1" cellspacing="0" cellpadding="0" width="'+Math.round(total/15)+'" style="border-collapse:collapse;table-layout:fixed;width:'+pt(total)+';border:solid #000 .5pt">';
+      out+='<table border="1" cellspacing="0" cellpadding="0" width="'+Math.round(total/15)+'" style="border-collapse:collapse;table-layout:fixed;mso-table-layout-alt:fixed;width:'+pt(total)+';border:solid #000 .5pt;mso-border-alt:solid black .5pt;mso-border-insideh:.5pt solid black;mso-border-insidev:.5pt solid black;mso-padding-alt:3.5pt 7pt 3.5pt 7pt">';
       all(n,'tr').forEach(tr=>{
         const line=[];out+='<tr style="page-break-inside:avoid">';
         all(tr,'tc').forEach(tc=>{
@@ -5317,7 +5319,11 @@ function docxToHtml(body){
       out+='</table>';
     }
   });
-  return {html:'<html><head><meta charset="utf-8"></head><body>'+out+'</body></html>',text:text.join('\n')};
+  const head='<html xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:w="urn:schemas-microsoft-com:office:word" xmlns="http://www.w3.org/TR/REC-html40"><head><meta charset="utf-8"><style>'
+    +'p.MsoNormal{margin:0;line-height:normal;font-size:10pt;font-family:Calibri,sans-serif;}'
+    +'@page WordSection1{size:595.3pt 841.9pt;margin:72pt;mso-header-margin:35.4pt;mso-footer-margin:35.4pt;}'
+    +'div.WordSection1{page:WordSection1;}</style></head><body><!--StartFragment--><div class="WordSection1">';
+  return {html:head+out+'</div><!--EndFragment--></body></html>',text:text.join('\n')};
 }
 function copyForWord(){
   const res=calc(read());if(!res.ok)return;

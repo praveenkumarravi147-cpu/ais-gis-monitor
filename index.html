@@ -5281,7 +5281,8 @@ function docxToHtml(body){
   const val=(n,a)=>n?n.getAttributeNS(W,a||'val'):null;
   const pt=v=>(+v/20)+'pt';
   const text=[];
-  const para=p=>{
+  const para=(p,side)=>{ // side: 0 = text before the tab, 1 = amount after it
+    let part=0;
     const pr=one(p,'pPr'),sp=pr&&one(pr,'spacing'),ind=pr&&one(pr,'ind'),jc=pr&&one(pr,'jc'),tabs=pr&&one(pr,'tabs');
     let size=10,bold=false,inner='',plain='';
     all(p,'r').forEach(r=>{
@@ -5289,15 +5290,17 @@ function docxToHtml(body){
       bold=!!one(r,'b');
       let h='';
       Array.from(r.children).forEach(k=>{
-        if(k.localName==='tab'){h+='<span style="mso-tab-count:1">&#9;</span>';plain+='\t'}
+        if(k.localName==='tab'&&side!==undefined){part=1}
+        else if(side!==undefined&&part!==side){}
+        else if(k.localName==='tab'){h+='<span style="mso-tab-count:1">&#9;</span>';plain+='\t'}
         else if(k.localName==='t'){h+=esc(k.textContent).replace(/ {2}/g,' &nbsp;');plain+=k.textContent}
       });
       const f=size.toFixed(1)+'pt';
-      h='<span style="font-family:Calibri,sans-serif;mso-ascii-font-family:Calibri;mso-hansi-font-family:Calibri;mso-bidi-font-family:Calibri;font-size:'+f+';mso-bidi-font-size:'+f+';color:black">'+h+'</span>';
-      inner+=bold?'<b>'+h+'</b>':h;
+      if(h)h='<span style="font-family:Calibri,sans-serif;mso-ascii-font-family:Calibri;mso-hansi-font-family:Calibri;mso-bidi-font-family:Calibri;font-size:'+f+';mso-bidi-font-size:'+f+';color:black">'+h+'</span>';
+      if(h)inner+=bold?'<b>'+h+'</b>':h;
     });
     const st='mso-margin-top-alt:0pt;mso-margin-bottom-alt:'+(sp?pt(val(sp,'after')):'0pt')+';mso-line-height-rule:auto;mso-pagination:widow-orphan;margin:0 0 '+(sp?pt(val(sp,'after')):'0pt')+' '+(ind?pt(val(ind,'left')):'0')+';line-height:normal;font-family:Calibri,sans-serif;font-size:'+size+'pt;color:#000'
-      +';text-align:'+(jc?val(jc):'left')+(tabs?';tab-stops:right '+pt(val(one(tabs,'tab'),'pos')):'');
+      +';text-align:'+(side===1?'right':jc?val(jc):'left')+(tabs&&side===undefined?';tab-stops:right '+pt(val(one(tabs,'tab'),'pos')):'');
     return {html:'<p class="MsoNormal" style="'+st+'">'+(inner||'&nbsp;')+'</p>',plain};
   };
   let out='';
@@ -5306,13 +5309,25 @@ function docxToHtml(body){
     else if(n.localName==='tbl'){
       const cols=all(n,'gridCol').map(g=>+val(g,'w')),total=cols.reduce((a,b)=>a+b,0);
       out+='<table border="1" cellspacing="0" cellpadding="0" width="'+Math.round(total/15)+'" style="border-collapse:collapse;table-layout:fixed;mso-table-layout-alt:fixed;width:'+pt(total)+';border:solid #000 .5pt;mso-border-alt:solid black .5pt;mso-border-insideh:.5pt solid black;mso-border-insidev:.5pt solid black;mso-padding-alt:3.5pt 7pt 3.5pt 7pt">';
-      all(n,'tr').forEach(tr=>{
+      // Word drops right tabs on paste, so tabbed cells become two cells with no line between them
+      const trs=all(n,'tr'),AMT=1520;
+      const split=trs.some(tr=>all(tr,'tc').some(tc=>all(tc,'tab').some(t=>t.parentNode.localName==='r')));
+      const last=cols.length-1;
+      const widths=split?[cols[0],cols[1]-AMT,AMT]:cols;
+      out+='<colgroup>'+widths.map(w=>'<col width="'+Math.round(w/15)+'" style="width:'+pt(w)+'">').join('')+'</colgroup>';
+      trs.forEach(tr=>{
         const line=[];out+='<tr style="page-break-inside:avoid">';
+        let col=0;
         all(tr,'tc').forEach(tc=>{
-          const w=val(one(tc,'tcW'),'w'),span=one(tc,'gridSpan'),mid=one(tc,'vAlign');
-          const ps=all(tc,'p').map(para);
-          out+='<td width="'+Math.round(w/15)+'"'+(span?' colspan="'+val(span)+'"':'')+' valign="'+(mid?'middle':'top')+'" style="width:'+pt(w)+';border:solid #000 .5pt;padding:3.5pt 7pt;vertical-align:'+(mid?'middle':'top')+'">'+ps.map(x=>x.html).join('')+'</td>';
-          line.push(ps.map(x=>x.plain).join('\n'));
+          const w=+val(one(tc,'tcW'),'w'),span=one(tc,'gridSpan'),mid=one(tc,'vAlign'),n0=span?+val(span):1;
+          const coversLast=col+n0>last;col+=n0;
+          const paras=all(tc,'p'),two=split&&all(tc,'tab').some(t=>t.parentNode.localName==='r');
+          const td=(width,cs,html,extra)=>'<td width="'+Math.round(width/15)+'"'+(cs>1?' colspan="'+cs+'"':'')+' valign="'+(mid?'middle':'top')+'" style="width:'+pt(width)+';border:solid #000 .5pt;padding:3.5pt 7pt;vertical-align:'+(mid?'middle':'top')+extra+'">'+html+'</td>';
+          if(two){
+            out+=td(w-AMT,1,paras.map(p=>para(p,0).html).join(''),';border-right:none;mso-border-right-alt:none')
+               +td(AMT,1,paras.map(p=>para(p,1).html).join(''),';border-left:none;mso-border-left-alt:none');
+          }else out+=td(w,n0+(split&&coversLast?1:0),paras.map(p=>para(p).html).join(''),'');
+          line.push(paras.map(p=>para(p).plain).join('\n'));
         });
         out+='</tr>';text.push(line.join('\t'));
       });

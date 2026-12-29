@@ -3191,7 +3191,7 @@ function subsMasterSpec(month,sv){
     items.forEach((x,i)=>rows.push({h:null,c:[V(i+1),V(x.d,{wrap:false}),V(x.o.name),V(s),V(Number(x.o.amount)||0)]}));
     const tf={fn:'Calibri',fs:12,b:1,wrap:false,h:s==='IAS'?'right':'center'};
     rows.push({h:null,c:[V('TOTAL',tf),V('',tf),V('',tf),V('',tf),V(sum(items),{fn:'Calibri',fs:12,b:1,wrap:false,f:'SUM(E4:E'+(t-1)+')'})]});
-    sheets.push({name:AB+' '+s+' (PRINT)',widths:[8.6,20.6,37.6,10.3,12.1],rows,merges:['A1:E1','A2:E2','A'+t+':D'+t]})};
+    sheets.push({name:AB+' '+s+' (PRINT)',widths:[8.6,20.6,37.6,10.3,17],rows,merges:['A1:E1','A2:E2','A'+t+':D'+t]})};
   if(!sv){
     const mrows=[{h:14.25,c:[V(TITLE,{b:1})]},{h:14.25,c:[V(SUB(sum(all)),{b:1})]},head(H11,28.5)];
     all.forEach((x,i)=>mrows.push(row11(i+1,x,50.25)));
@@ -3244,7 +3244,11 @@ async function subsSpecToXlsx(spec){
     /* keep district names fully visible, and tighten the 11-column sheets so the print is readable */
     sp.rows.forEach((rw,ri)=>{if(ri>2&&ncol!==6&&ncol>3&&rw.c[0]&&rw.c[0].v!=='TOTAL')ws.getCell(ri+1,2).alignment={horizontal:'center',vertical:'middle',wrapText:true}});
     if(ncol===11){[8,18,28,9,15,20,22,26,13,13,18].forEach((w,i)=>{ws.getColumn(i+1).width=w});
-      [1,2,3].forEach(n=>{ws.getRow(n).height=n<3?36:60;ws.getRow(n).eachCell(c=>{c.alignment={horizontal:'center',vertical:'middle',wrapText:true};if(n===3)c.font=Object.assign({},c.font,{size:11})})})}});
+      [1,2,3].forEach(n=>{ws.getRow(n).height=n<3?44:66;ws.getRow(n).eachCell(c=>{c.alignment={horizontal:'center',vertical:'middle',wrapText:true};if(n===3)c.font=Object.assign({},c.font,{size:11})})})}
+    /* auto fit: wrap every text cell; data rows get no fixed height so Excel sizes them to the content */
+    sp.rows.forEach((rw,ri)=>{const row=ws.getRow(ri+1);
+      rw.c.forEach((c,ci)=>{if(!c.skip&&typeof c.v==='string'&&c.v){const cell=row.getCell(ci+1);cell.alignment=Object.assign({},cell.alignment,{vertical:'middle',wrapText:true})}});
+      if(ri>=3&&ncol===11)row.height=undefined})});
   return wb.xlsx.writeBuffer()}
 async function subsDownloadMaster(){
   const month=$('subsViewMonth').value,recs=subsMonthRecs(month);

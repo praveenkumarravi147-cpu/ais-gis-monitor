@@ -3245,9 +3245,9 @@ async function subsSpecToXlsx(spec){
     ws.views=[Object.assign(sp.freeze?{state:'frozen',ySplit:sp.freeze}:{},{style:'pageBreakPreview',zoomScale:80,zoomScaleNormal:100})];
     /* keep district names fully visible, and tighten the 11-column sheets so the print is readable */
     sp.rows.forEach((rw,ri)=>{if(ri>2&&ncol!==6&&ncol>3&&rw.c[0]&&rw.c[0].v!=='TOTAL')ws.getCell(ri+1,2).alignment={horizontal:'center',vertical:'middle',wrapText:true}});
-    if(ncol===11){[4,13,13,6,10,11,11,12,7,7,15].forEach((w,i)=>{ws.getColumn(i+1).width=w});
-      [1,2,3].forEach(n=>{ws.getRow(n).height=n<3?44:66;ws.getRow(n).eachCell(c=>{c.alignment={horizontal:'center',vertical:'middle',wrapText:true};if(n===3)c.font=Object.assign({},c.font,{size:7})})})}
-    if(ncol===11)sp.rows.forEach((rw,ri)=>{ws.getRow(ri+1).eachCell(c=>{c.font=Object.assign({},c.font,{size:ri<2?11:ri===2?7:8})})});
+    if(ncol===11){[4,11,12,8,9,11,11,10,9,9,15].forEach((w,i)=>{ws.getColumn(i+1).width=w});
+      [1,2,3].forEach(n=>{ws.getRow(n).height=n<3?30:52;ws.getRow(n).eachCell(c=>{c.alignment={horizontal:'center',vertical:'middle',wrapText:true};if(n===3)c.font=Object.assign({},c.font,{size:8,bold:true})})})}
+    if(ncol===11)sp.rows.forEach((rw,ri)=>{ws.getRow(ri+1).eachCell(c=>{c.font=Object.assign({},c.font,{size:8})})});
     /* auto fit: wrap every text cell; data rows get no fixed height so Excel sizes them to the content */
     sp.rows.forEach((rw,ri)=>{const row=ws.getRow(ri+1);
       rw.c.forEach((c,ci)=>{if(!c.skip&&typeof c.v==='string'&&c.v){const cell=row.getCell(ci+1);cell.alignment=Object.assign({},cell.alignment,{vertical:'middle',wrapText:true})}});
@@ -3272,7 +3272,7 @@ async function subsDownloadMaster(){
   try{
     const spec=subsMasterSpec(month,subsSv),buf=await subsSpecToXlsx(spec);
     const blob=new Blob([buf],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'}),a=document.createElement('a');
-    a.href=URL.createObjectURL(blob);a.download=spec.name.replace(/\.xlsx$/,'_A4v3.xlsx');document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},1500);
+    a.href=URL.createObjectURL(blob);a.download=spec.name.replace(/\.xlsx$/,'_A4v4.xlsx');document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},1500);
     notify('Master Excel downloaded','success');
   }catch(e){console.error(e);notify('Could not create the Excel: '+(e.message||e))}
   finally{if(btn)btn.disabled=false}
